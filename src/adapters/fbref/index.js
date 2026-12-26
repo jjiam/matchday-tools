@@ -26,9 +26,11 @@ export {
     nextGame,
     ON_TABLE,
     onHistoryTab,
+    onSelection,
     panelSpot,
     readHistory,
     readUpcoming,
+    selectedMatches,
     switcherSpot,
     tellingTexts,
 } from './matchup-page.js';

@@ -137,6 +137,21 @@ export function groundOn(table, date) {
     return null;
 }
 
+// FBref's "Show Only Selected Rows": a click on a row gives it the class rowSum, the button gives the table the class isolate
+// and hides the other rows; "Show All Rows", or closing the small window, takes isolate away.
+// → the played matches in the rows left, as in readHistory; null when all rows are shown.
+export const selectedMatches = table =>
+    table.classList.contains('isolate')
+        ? playedRows(table)
+              .filter(({ row }) => row.classList.contains('rowSum'))
+              .map(matchOfRow)
+        : null;
+
+// Calls onChange when that button is used.
+export function onSelection(table, onChange) {
+    new MutationObserver(onChange).observe(table, { attributes: true, attributeFilter: ['class'] });
+}
+
 // The date cells of those rows, for marks beside a date: [{ cell, dateStr }].
 export const historyDates = table => playedRows(table).map(({ dateCell }) => ({ cell: dateCell, dateStr: dateText(dateCell) }));
 

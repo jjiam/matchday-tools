@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.14.0 — 2026-12-26
+
+- Venue Record has a third row, **Selected venue**: the rows left by FBref's "Show Only Selected Rows", for a ground that FBref lists
+  under an earlier name.
+- Tests: 363 → 364.
+
 ## 3.13.0 — 2026-12-26
 
 - Spatial Domination is now called **Venue Record**, in FBref's words: **Same venue** (all matches at the ground where this match is

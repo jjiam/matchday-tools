@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         FBref Tools — Daily Watchlist + Day Numbers
 // @namespace    http://tampermonkey.net/
-// @version      3.13.0
+// @version      3.14.0
 // @description  FBref daily pages: match watchlist with odds, xG and power dates. FBref head-to-head pages: Day Numbers (with older meetings from worldfootball.net) and the Astro board.
 // @author       AI Collaborator
 // @homepageURL  https://github.com/jjiam/matchday-tools
@@ -1060,6 +1060,10 @@
       return venue ? { host: homeCell.textContent.trim(), venue } : null;
     }
     return null;
+  }
+  var selectedMatches = (table2) => table2.classList.contains("isolate") ? playedRows(table2).filter(({ row: row4 }) => row4.classList.contains("rowSum")).map(matchOfRow) : null;
+  function onSelection(table2, onChange2) {
+    new MutationObserver(onChange2).observe(table2, { attributes: true, attributeFilter: ["class"] });
   }
   var historyDates = (table2) => playedRows(table2).map(({ dateCell }) => ({ cell: dateCell, dateStr: dateText(dateCell) }));
   function readUpcoming(table2) {
@@ -6539,7 +6543,7 @@ ${worldfootballStyles(D, t, g)}
                     ${three(shares, "fd-vr-right")}
                 </div>`;
   }
-  function recordHTML({ same, all, missing, host }, teams) {
+  function recordHTML({ same, all, selected, missing, host }, teams) {
     const names = [esc(teams[0]), esc(teams[1]), "Draw"];
     return `
             <div class="fd-vr">
@@ -6548,6 +6552,7 @@ ${worldfootballStyles(D, t, g)}
                 <span></span>${three(names)}${three(names, "fd-vr-right")}
                 ${same ? row2("Same venue", sameText(same.count), same) : ""}
                 ${row2("All venues", lastText(all.count), all)}
+                ${selected ? row2("Selected venue", matches(selected.count), selected) : ""}
             </div>
             ${missing ? `<div class="fd-vr-note fd-muted">Not counted: ${matches(missing)} hosted by ${esc(host)}, for which FBref gives no venue.</div>` : ""}`;
   }
@@ -6603,7 +6608,7 @@ ${worldfootballStyles(D, t, g)}
   }
 
   // src/domain/venue-record/box.js
-  var HINT = "Who won the matches at the venue of this match (all of them), and the last ones at all venues.";
+  var HINT = "Who won the matches at the venue of this match (all of them), and the last ones at all venues. Selected venue: the rows left by “Show Only Selected Rows”, e.g. when the ground had another name.";
   function keepWidth(box2) {
     const observer = new ResizeObserver(([{ target }]) => {
       const { width } = target.getBoundingClientRect();
@@ -6619,16 +6624,19 @@ ${worldfootballStyles(D, t, g)}
     if (!fbref.length) return;
     injectStyles2(readTheme(table2));
     const ground = date ? groundOn(table2, date) : null;
+    const known2 = {
+      same: ground && recordOf(atVenue(fbref, ground.venue), teams),
+      all: recordOf(lastMeetings(fbref), teams),
+      missing: ground ? withoutVenue(fbref, ground.host).length : 0,
+      host: ground && ground.host
+    };
     const numbers = el("div", { class: "fd-vr-paper" });
-    numbers.innerHTML = recordHTML(
-      {
-        same: ground && recordOf(atVenue(fbref, ground.venue), teams),
-        all: recordOf(lastMeetings(fbref), teams),
-        missing: ground ? withoutVenue(fbref, ground.host).length : 0,
-        host: ground && ground.host
-      },
-      teams
-    );
+    function draw() {
+      const picked = (selectedMatches(table2) || []).map(meeting).filter(Boolean);
+      numbers.innerHTML = recordHTML({ ...known2, selected: picked.length ? recordOf(picked, teams) : null }, teams);
+    }
+    draw();
+    onSelection(table2, draw);
     const venue = ground && el("span", { class: "fd-muted" }, ` · ${ground.venue}`);
     const title = el("div", { class: "fd-vr-title", title: HINT }, "Venue Record", venue);
     const box2 = el("div", { id: "fd-venue-record", class: ON_TABLE }, title, numbers);
@@ -7003,7 +7011,7 @@ ${worldfootballStyles(D, t, g)}
   }
 
   // src/main.js
-  var VERSION = "3.13.0";
+  var VERSION = "3.14.0";
   var WORLDFOOTBALL_PAGES = { test: (p) => WORLDFOOTBALL_DAY_PAGES.test(p) || WORLDFOOTBALL_H2H_PAGES.test(p) };
   var MODULES = [
     { name: "Daily Match Watchlist", host: "fbref.com", pages: DAILY_PAGES, run: () => runDaily({ version: VERSION }) },

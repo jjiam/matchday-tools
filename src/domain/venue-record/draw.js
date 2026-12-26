@@ -20,9 +20,10 @@ function row(name, which, { wins, draws, weighted }) {
                 </div>`;
 }
 
-// The counts on the left, the weighted percentages on the right. same, all: recordOf(); same is null when the venue isn't known.
+// The counts on the left, the weighted percentages on the right. same, all, selected: recordOf(); same is null when the venue isn't
+// known, selected when no rows are picked.
 // missing: how many matches the host has without a venue.
-export function recordHTML({ same, all, missing, host }, teams) {
+export function recordHTML({ same, all, selected, missing, host }, teams) {
     const names = [esc(teams[0]), esc(teams[1]), 'Draw'];
     return `
             <div class="fd-vr">
@@ -31,6 +32,7 @@ export function recordHTML({ same, all, missing, host }, teams) {
                 <span></span>${three(names)}${three(names, 'fd-vr-right')}
                 ${same ? row('Same venue', sameText(same.count), same) : ''}
                 ${row('All venues', lastText(all.count), all)}
+                ${selected ? row('Selected venue', matches(selected.count), selected) : ''}
             </div>
             ${missing ? `<div class="fd-vr-note fd-muted">Not counted: ${matches(missing)} hosted by ${esc(host)}, for which FBref gives no venue.</div>` : ''}`;
 }

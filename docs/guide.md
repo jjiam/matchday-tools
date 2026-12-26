@@ -173,9 +173,12 @@ Licence: `@swisseph/browser` is AGPL-3.0, and the Swiss Ephemeris is dual-licens
 matches (no box when the teams have never met). It says "venue" and "matches", as FBref does:
 
 - **Same venue:** all matches at the ground where this match is played (named beside the title): the match the page was opened for,
-  else the next one. The venue is compared by FBref's name for it, so a renamed ground is another one. Without a venue for the
+  else the next one. The venue is compared by FBref's name for it, so a renamed ground is another one: see *Selected venue*. Without a venue for the
   match this row is left out.
 - **All venues:** the last 5 matches, wherever they were played; fewer when there aren't as many.
+- **Selected venue:** for a ground that had another name. Click its rows in FBref's table, then FBref's own button **Show Only
+  Selected Rows**: the rows left are counted, whatever their venue. **Show All Rows** takes this row away. It works on the *All
+  Matches* tab. (FBref marks picked rows with the class `rowSum` and the table with `isolate`.)
 - **🧪 Weighted** (experimental): the same matches in percent, newer ones counting more. The weights fall evenly from the newest match
   to the oldest, which counts 3/7 as much; for 5 matches they are the Form score's (0.28, 0.24, 0.20, 0.16, 0.12). By order, not by
   age. Each percentage is rounded, so three of them can add up to 99 or 101.

@@ -9,7 +9,9 @@ import { atVenue, lastMeetings, recordOf, withoutVenue } from '../src/domain/ven
 const MATCHUP = '/en/stathead/matchup/teams/e4a775cb/8ef52968/Nottingham-Forest-vs-Sunderland-History';
 const NEVER_MET = '/en/stathead/matchup/teams/69d84c29/3ae11b52/Braga-vs-FK-Egnatia-History';
 const TABS = '/en/stathead/matchup/teams/9eb5fbc7/01888db1/Helmond-Sport-vs-Emmen-History';
+const RENAMED = '/en/stathead/matchup/teams/22222222/33333333/Oxford-United-vs-Doncaster-History';
 const ROUTES = {
+    [RENAMED]: 'matchup-oxford-doncaster.html',
     [TABS]: 'matchup-helmond-emmen.html',
     [MATCHUP]: 'matchup-sunderland-forest.html',
     [NEVER_MET]: 'matchup-braga-egnatia.html',
@@ -106,6 +108,33 @@ test('Venue Record: no match at the venue yet; matches of the host without a ven
     const old = await open(other, 'https://fbref.com' + MATCHUP);
     assert.ok((await words(old.page)).endsWith(`${ALL} Not counted: 2 matches hosted by Sunderland, for which FBref gives no venue.`));
     await other.close();
+});
+
+test('Venue Record, selected venue: a renamed ground, counted from the rows left by FBref’s "Show Only Selected Rows"', async () => {
+    const { ctx, page, errors } = await openPage(RENAMED);
+    // What FBref's script does (sr_st_statline_rowHighlight, sr_st_statline_rowSelect).
+    const pick = wanted =>
+        page.evaluate(name => {
+            for (const row of document.querySelectorAll('#games_history_all tbody tr'))
+                row.classList.toggle('rowSum', row.textContent.includes(name));
+        }, wanted);
+    const isolate = on => page.evaluate(v => document.querySelector('#games_history_all').classList.toggle('isolate', v), on);
+    const start = await words(page);
+    assert.match(start, /^Venue Record · Eco-Power Stadium .*Same venue \(no matches at this venue\)/);
+    assert.doesNotMatch(start, /Selected venue/);
+    await pick('Keepmoat Stadium');
+    assert.equal(await words(page), start, 'picked only: not yet');
+    await isolate(true);
+    // 2 wins each and a draw.
+    assert.match(await words(page), /All venues \(.*?\) .*% Selected venue \(5 matches\) 2 2 1 \d+% \d+% \d+%$/);
+    await isolate(false);
+    assert.equal(await words(page), start);
+    // A fixture still to be played doesn't count.
+    await pick('Eco-Power Stadium');
+    await isolate(true);
+    assert.equal(await words(page), start);
+    assert.deepEqual(errors, []);
+    await ctx.close();
 });
 
 test('Venue Record: without a venue for the match only the last matches; the row under the cursor is highlighted', async () => {
