@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         FBref Tools — Daily Watchlist + Day Numbers
 // @namespace    http://tampermonkey.net/
-// @version      3.14.0
+// @version      3.14.1
 // @description  FBref daily pages: match watchlist with odds, xG and power dates. FBref head-to-head pages: Day Numbers (with older meetings from worldfootball.net) and the Astro board.
 // @author       AI Collaborator
 // @homepageURL  https://github.com/jjiam/matchday-tools
@@ -3399,7 +3399,7 @@ It does not look at how strong the opponents were.`;
   function dayUrl(date, now = Date.now()) {
     const today = xgDateOf(now);
     const named2 = { [addDays2(today, -1)]: "yesterday", [today]: "today", [addDays2(today, 1)]: "tomorrow" }[date];
-    return `${XG_ORIGIN}/${named2 ? `${named2}-predictions` : `predictions/${date}`}?all=1`;
+    return `${XG_ORIGIN}/${named2 ? `${named2}-predictions` : `predictions/${date}`}`;
   }
   var MONTHS2 = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
   function titleDate(title) {
@@ -3411,11 +3411,14 @@ It does not look at how strong the opponents were.`;
     const n2 = Number.parseFloat(String(s || "").replace(/[^\d.+-]/g, ""));
     return Number.isNaN(n2) ? null : n2;
   };
+  var onXGaura = (node, attr) => {
+    const path = node ? node.getAttribute(attr) : "";
+    return /^\/(?!\/)/.test(path) ? XG_ORIGIN + path : null;
+  };
   function restOf(doc) {
-    const more = doc.querySelector(".more-wrap[data-src]");
-    const src = more ? more.getAttribute("data-src") : "";
-    return /^\/(?!\/)/.test(src) ? XG_ORIGIN + src : null;
+    return onXGaura(doc.querySelector(".more-wrap[data-src]"), "data-src");
   }
+  var fullOf = (doc) => onXGaura(doc.querySelector('a[href$="?all=1"]'), "href");
   var textIn = (node, sel) => clean((node && node.querySelector(sel) || {}).textContent);
   var readPick = (pk) => pk && {
     label: textIn(pk, "b"),
@@ -3458,7 +3461,12 @@ It does not look at how strong the opponents were.`;
         note: textIn(a, ".fm-fx-m .xt")
       });
     });
-    return { date: titleDate(doc.title), games: [...games.values()], next: restOf(doc) };
+    return {
+      date: titleDate(doc.title) || titleDate(textIn(doc, ".kick")),
+      games: [...games.values()],
+      next: restOf(doc),
+      full: fullOf(doc)
+    };
   }
 
   // src/domain/xg/xg-store.js
@@ -3476,6 +3484,7 @@ It does not look at how strong the opponents were.`;
   var FRESH_OPEN = 30 * MINUTE;
   var FRESH_DONE = DAY2;
   var GAP4 = 1500;
+  var FULL_TIMEOUT = 6e4;
   var dayOf = (info, pageDate) => info && info.utc ? xgDateOf(info.utc) : pageDate;
   function datesFor(infos, pageDate) {
     const set = new Set(infos.map((i) => dayOf(i, pageDate)));
@@ -3484,10 +3493,10 @@ It does not look at how strong the opponents were.`;
   }
   function isFresh2(rec, date, now = Date.now()) {
     if (!rec) return false;
-    if (rec.next && rec.from !== dayUrl(date, now)) return false;
+    if ((rec.next || rec.full) && rec.from !== dayUrl(date, now)) return false;
     return now - rec.at < (date < xgDateOf(now) ? FRESH_DONE : FRESH_OPEN);
   }
-  var readPage = async (url) => readDay(new DOMParser().parseFromString(await getText(url, { gapMs: GAP4 }), "text/html"));
+  var readPage = async (url, timeout) => readDay(new DOMParser().parseFromString(await getText(url, { gapMs: GAP4, timeout }), "text/html"));
   async function firstPart(date) {
     const kept = keptDay(date);
     if (isFresh2(kept, date)) return kept;
@@ -3495,40 +3504,44 @@ It does not look at how strong the opponents were.`;
       const from = dayUrl(date);
       const list2 = await readPage(from);
       if (list2.date && list2.date !== date) throw new Error(`xGaura sent the list for ${list2.date} instead of ${date}`);
-      const rec = { at: Date.now(), games: list2.games, next: list2.next, from };
+      const rec = { at: Date.now(), games: list2.games, next: list2.next, full: list2.full, from };
       keepDay(date, rec);
       return rec;
     } catch (err) {
-      if (kept) return { ...kept, next: null };
+      if (kept) return { ...kept, next: null, full: null };
       throw err;
     }
   }
-  async function loadDay(date, infos, pageDate = date) {
+  async function loadDay(date, infos, pageDate = date, onPart = null) {
+    const withDay = (list2) => list2.games.map((g) => ({ ...g, day: date }));
+    const kept = keptDay(date);
+    if (kept) onPart?.(withDay(kept));
     let rec = await firstPart(date);
-    const withDay = () => rec.games.map((g) => ({ ...g, day: date }));
     const missing = () => {
-      const games = withDay();
+      const games = withDay(rec);
       return infos.some((i) => i && dayOf(i, pageDate) === date && !xgFor(i, pageDate, games));
     };
-    for (let n2 = 0; rec.next && n2 < MAX_PARTS && missing(); n2++) {
+    for (let n2 = 0; (rec.next || rec.full) && n2 < MAX_PARTS && missing(); n2++) {
+      onPart?.(withDay(rec));
       try {
-        const part = await readPage(rec.next);
+        const part = rec.next ? await readPage(rec.next) : await readPage(rec.full, FULL_TIMEOUT);
         if (!part.games.length) throw new Error("no games in the rest of the list");
         const byId = new Map([...rec.games, ...part.games].map((g) => [g.id, g]));
-        rec = { ...rec, games: [...byId.values()], next: part.next === rec.next ? null : part.next };
+        const left2 = rec.next ? { next: part.next === rec.next ? null : part.next } : { full: null };
+        rec = { ...rec, ...left2, games: [...byId.values()] };
         keepDay(date, rec);
       } catch (err) {
         console.warn("[FBref Tools] xGaura, rest of the list:", err);
-        return { games: withDay(), short: err.message };
+        return { games: withDay(rec), short: err.message };
       }
     }
-    return { games: withDay(), short: "" };
+    return { games: withDay(rec), short: "" };
   }
-  async function loadDays(infos, pageDate) {
+  async function loadDays(infos, pageDate, onPart = null) {
     const games = [], short = [], errors = [];
     for (const date of datesFor(infos, pageDate)) {
       try {
-        const day2 = await loadDay(date, infos, pageDate);
+        const day2 = await loadDay(date, infos, pageDate, (part) => onPart?.([...games, ...part]));
         games.push(...day2.games);
         if (day2.short) short.push(date);
       } catch (err) {
@@ -3592,6 +3605,7 @@ ${sourceOf(x)}` };
   function createXgColumns({ infoOf: infoOf2, pageDate }) {
     let games = null;
     let short = false;
+    let more = false;
     let loading2 = null;
     let infosAtLoad = [];
     const paired = /* @__PURE__ */ new Map();
@@ -3613,7 +3627,8 @@ ${sourceOf(x)}` };
     function valueOf(label, x, info) {
       if (!x) {
         const partly = "Not found: part of xGaura’s list could not be read. Reload the page to try again.";
-        return { v: "", title: short ? partly : "Not on xGaura’s list" };
+        const none = short ? partly : "Not on xGaura’s list";
+        return { v: "", title: more ? "Looking through the rest of xGaura’s list…" : none };
       }
       return label === "xGdiff" ? diffContent(x, info) : { v: (label === "HxG" ? x.home : x.away).toFixed(2), title: gameTitle(x) };
     }
@@ -3645,13 +3660,18 @@ ${sourceOf(x)}` };
         render();
         return null;
       }
-      loading2 = loadDays(infos, pageDate);
+      const show = (known2) => {
+        games = known2;
+        paired.clear();
+        render();
+      };
+      more = true;
+      loading2 = loadDays(infos, pageDate, show);
       const res = await loading2;
+      more = false;
       if (res.errors.length) console.warn("[FBref Tools] xGaura:", res.errors.join("; "));
-      games = res.games;
       short = res.short.length > 0;
-      paired.clear();
-      render();
+      show(res.games);
       return res;
     }
     function apply() {
@@ -3847,10 +3867,19 @@ ${sourceOf(x)}` };
     const date = utc ? xgDateOf(utc) : match.date;
     const info = { utc, homeNames: match.homeNames, awayNames: match.awayNames };
     try {
-      const { games, short } = await loadDay(date, [info]);
-      const x = xgFor(info, date, games);
-      if (x) card(box2, match, x, star);
-      else if (short) note("Not found: part of xGaura’s list could not be read. Reload the page to try again.");
+      let shown3 = "";
+      const show = (games2) => {
+        const x = xgFor(info, date, games2);
+        if (x && JSON.stringify(x) !== shown3) card(box2, match, x, star);
+        if (x) shown3 = JSON.stringify(x);
+        return x;
+      };
+      const onPart = (games2) => {
+        if (!show(games2) && !shown3) note("Loading… Not among xGaura’s first games, looking through the rest of its list.");
+      };
+      const { games, short } = await loadDay(date, [info], date, onPart);
+      if (show(games) || short && shown3) return;
+      if (short) note("Not found: part of xGaura’s list could not be read. Reload the page to try again.");
       else note("This game is not on xGaura’s list.");
     } catch (err) {
       note(`Could not read xGaura’s list: ${err.message}`);
@@ -7011,7 +7040,7 @@ ${worldfootballStyles(D, t, g)}
   }
 
   // src/main.js
-  var VERSION = "3.14.0";
+  var VERSION = "3.14.1";
   var WORLDFOOTBALL_PAGES = { test: (p) => WORLDFOOTBALL_DAY_PAGES.test(p) || WORLDFOOTBALL_H2H_PAGES.test(p) };
   var MODULES = [
     { name: "Daily Match Watchlist", host: "fbref.com", pages: DAILY_PAGES, run: () => runDaily({ version: VERSION }) },

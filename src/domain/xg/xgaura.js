@@ -13,11 +13,12 @@ const addDays = (date, n) => ymd(Date.parse(date + 'T12:00:00Z') + n * DAY);
 export const xgDateOf = utc => ymd(utc + WAT);
 
 // The list for a date: the named pages around today (xGaura's today), else /predictions/<date>.
-// ?all=1 lists every game (dated pages show the top 100 otherwise).
+// xGaura has the page itself ready (about a second); the list of every game it makes anew each time, which takes 10 seconds and
+// more: see fullOf().
 export function dayUrl(date, now = Date.now()) {
     const today = xgDateOf(now);
     const named = { [addDays(today, -1)]: 'yesterday', [today]: 'today', [addDays(today, 1)]: 'tomorrow' }[date];
-    return `${XG_ORIGIN}/${named ? `${named}-predictions` : `predictions/${date}`}?all=1`;
+    return `${XG_ORIGIN}/${named ? `${named}-predictions` : `predictions/${date}`}`;
 }
 
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
@@ -41,13 +42,19 @@ const num = s => {
     return Number.isNaN(n) ? null : n;
 };
 
+const onXGaura = (node, attr) => {
+    const path = node ? node.getAttribute(attr) : '';
+    return /^\/(?!\/)/.test(path) ? XG_ORIGIN + path : null;
+};
+
 // The address of the games xGaura leaves out until "Show all N matches" is clicked, or null when the list is whole.
 // Only an address on xGaura itself is accepted.
 function restOf(doc) {
-    const more = doc.querySelector('.more-wrap[data-src]');
-    const src = more ? more.getAttribute('data-src') : '';
-    return /^\/(?!\/)/.test(src) ? XG_ORIGIN + src : null;
+    return onXGaura(doc.querySelector('.more-wrap[data-src]'), 'data-src');
 }
+
+// "Showing the top 104 of 145 matches. Show every match": the address of the list with every game, or null when none are left out.
+const fullOf = doc => onXGaura(doc.querySelector('a[href$="?all=1"]'), 'href');
 
 const textIn = (node, sel) => clean(((node && node.querySelector(sel)) || {}).textContent);
 
@@ -61,7 +68,8 @@ const readPick = pk =>
         verdict: textIn(pk, 'small'),
     };
 
-// A day's list → { date (from the page title, or null), games: XgGame[], next (address of the rest, or null) }. Rows without both xG values are skipped.
+// A day's list → { date (from the page's title or the line above its heading, or null), games: XgGame[],
+//   next (address of the rest, or null), full (address of the list with every game, or null) }. Rows without both xG values are skipped.
 //   t        kick-off (ms) for upcoming games; finished and live rows show no time
 //   p        model probabilities 1 · X · 2 (%); o25, btts (%)
 //   pick     { label "Under 3.5", prob 68, odds 1.62, ev "+10%", verdict "Model pick" | "Correct ✓" | "Wrong ✗" }
@@ -101,5 +109,10 @@ export function readDay(doc) {
             note: textIn(a, '.fm-fx-m .xt'),
         });
     });
-    return { date: titleDate(doc.title), games: [...games.values()], next: restOf(doc) };
+    return {
+        date: titleDate(doc.title) || titleDate(textIn(doc, '.kick')),
+        games: [...games.values()],
+        next: restOf(doc),
+        full: fullOf(doc),
+    };
 }
