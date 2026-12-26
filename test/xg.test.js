@@ -53,8 +53,8 @@ const xgRequests = page => page.evaluate(() => (window.__xgReqs || []).map(r => 
 const day16 = async () => {
     const ctx = await fbrefContext(browser, ROUTES, { now: '2026-12-20T09:00:00' });
     const mock = [
-        ['xgaura\\.com/predictions/2026-12-16\\?all=1', DAY16],
-        ['xgaura\\.com/predictions/2026-12-17\\?all=1', DAY17],
+        ['xgaura\\.com/predictions/2026-12-16', DAY16],
+        ['xgaura\\.com/predictions/2026-12-17', DAY17],
     ];
     const { page, errors } = await open(ctx, 'https://fbref.com/en/matches/2026-12-16', { mock });
     await xgSettled(page, 2);
@@ -65,8 +65,8 @@ test('HxG · AxG filled from the xGaura days the games fall on, after the odds c
     const { ctx, page, errors } = await day16();
 
     assert.deepEqual(await xgRequests(page), [
-        'https://www.xgaura.com/predictions/2026-12-16?all=1',
-        'https://www.xgaura.com/predictions/2026-12-17?all=1',
+        'https://www.xgaura.com/predictions/2026-12-16',
+        'https://www.xgaura.com/predictions/2026-12-17',
     ]);
     const heads = await page.$$eval('#sched_2026-2027_690 thead th', t => t.slice(-3).map(c => c.getAttribute('data-label')));
     assert.deepEqual(heads, ['HxG', 'AxG', 'xGdiff'], 'last three columns');
@@ -107,10 +107,7 @@ test("today's page reads xGaura's today and tomorrow lists", async () => {
     ];
     const { page, errors } = await open(ctx, 'https://fbref.com/en/matches/2026-12-16', { mock });
     await xgSettled(page, 2);
-    assert.deepEqual(await xgRequests(page), [
-        'https://www.xgaura.com/today-predictions?all=1',
-        'https://www.xgaura.com/tomorrow-predictions?all=1',
-    ]);
+    assert.deepEqual(await xgRequests(page), ['https://www.xgaura.com/today-predictions', 'https://www.xgaura.com/tomorrow-predictions']);
     const xg = await xgCells(page);
     assert.equal(xg['Crystal Palace v Sunderland'], '1.45/1.05');
     assert.equal(xg['Bucaramanga v Santa Fe'], '1.37/1.11');
@@ -134,13 +131,14 @@ test('xGaura days, page names and title dates', () => {
     assert.equal(xgDateOf(Date.parse('2026-12-16T22:59:00Z')), '2026-12-16');
     assert.equal(xgDateOf(Date.parse('2026-12-16T23:00:00Z')), '2026-12-17', 'UTC+1');
     const now = Date.parse('2026-12-17T10:00:00Z');
-    assert.equal(dayUrl('2026-12-16', now), 'https://www.xgaura.com/yesterday-predictions?all=1');
-    assert.equal(dayUrl('2026-12-17', now), 'https://www.xgaura.com/today-predictions?all=1');
-    assert.equal(dayUrl('2026-12-18', now), 'https://www.xgaura.com/tomorrow-predictions?all=1');
-    assert.equal(dayUrl('2026-12-21', now), 'https://www.xgaura.com/predictions/2026-12-21?all=1');
+    assert.equal(dayUrl('2026-12-16', now), 'https://www.xgaura.com/yesterday-predictions');
+    assert.equal(dayUrl('2026-12-17', now), 'https://www.xgaura.com/today-predictions');
+    assert.equal(dayUrl('2026-12-18', now), 'https://www.xgaura.com/tomorrow-predictions');
+    assert.equal(dayUrl('2026-12-21', now), 'https://www.xgaura.com/predictions/2026-12-21');
     assert.equal(titleDate("Today's Football Predictions (17 Dec 2026) – Model Probabilities for Every Match | xGaura"), '2026-12-17');
     assert.equal(titleDate('Football Predictions & Results – Tuesday 15 December 2026 | xGaura'), '2026-12-15');
     assert.equal(titleDate('xGaura'), null);
+    assert.equal(titleDate('Sunday 27 December 2026'), '2026-12-27', 'the line above the heading');
 });
 
 test('real pages, 17 Dec: every game xGaura lists is paired, the odd names included', async () => {
@@ -174,8 +172,8 @@ test('real pages, 17 Dec: every game xGaura lists is paired, the odd names inclu
 test('⚙️ xG: all three columns, HxG · AxG only, xGdiff only, or off (then nothing is asked from xGaura)', async () => {
     const ctx = await fbrefContext(browser, ROUTES, { now: '2026-12-20T09:00:00' });
     const mock = [
-        ['xgaura\\.com/predictions/2026-12-16\\?all=1', DAY16],
-        ['xgaura\\.com/predictions/2026-12-17\\?all=1', DAY17],
+        ['xgaura\\.com/predictions/2026-12-16', DAY16],
+        ['xgaura\\.com/predictions/2026-12-17', DAY17],
     ];
     const heads = p => p.$$eval('#sched_2026-2027_690 thead th.fd-xg-col', t => t.map(c => c.getAttribute('data-label')));
     const setShow = async (p, v) => {
@@ -243,6 +241,8 @@ const open17 = async (mock, ctx) => {
     await page.waitForFunction(() => document.querySelectorAll('td.fd-xg-col[data-v]:not([data-v=""])').length > 0, null, {
         timeout: 12000,
     });
+    // The columns fill in steps: until nothing is on its way any more.
+    await page.waitForFunction(() => !document.querySelector('td.fd-xg-col[title^="Looking through"]'), null, { timeout: 12000 });
     await settled(page, 400);
     return { ctx, page, errors };
 };
@@ -273,8 +273,8 @@ test('"Show all": no second request when the first part has every game', async (
     const ctx = await fbrefContext(browser, ROUTES, { now: '2026-12-20T09:00:00' });
     const only = DAY17.replace('</body>', `${REST}</body>`);
     const mock = [
-        ['xgaura\\.com/predictions/2026-12-16\\?all=1', DAY16],
-        ['xgaura\\.com/predictions/2026-12-17\\?all=1', only],
+        ['xgaura\\.com/predictions/2026-12-16', DAY16],
+        ['xgaura\\.com/predictions/2026-12-17', only],
         ['part=next', DAY17],
     ];
     const { page, errors } = await open(ctx, 'https://fbref.com/en/matches/2026-12-16', { mock });

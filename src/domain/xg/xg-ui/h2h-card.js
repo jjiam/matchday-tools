@@ -218,10 +218,20 @@ export async function showXgCard(wrap, match, star = null) {
     const date = utc ? xgDateOf(utc) : match.date;
     const info = { utc, homeNames: match.homeNames, awayNames: match.awayNames };
     try {
-        const { games, short } = await loadDay(date, [info]);
-        const x = xgFor(info, date, games);
-        if (x) card(box, match, x, star);
-        else if (short) note('Not found: part of xGaura’s list could not be read. Reload the page to try again.');
+        // The card is there as soon as the game is in what is known, and drawn again when newer numbers come.
+        let shown = '';
+        const show = games => {
+            const x = xgFor(info, date, games);
+            if (x && JSON.stringify(x) !== shown) card(box, match, x, star);
+            if (x) shown = JSON.stringify(x);
+            return x;
+        };
+        const onPart = games => {
+            if (!show(games) && !shown) note('Loading… Not among xGaura’s first games, looking through the rest of its list.');
+        };
+        const { games, short } = await loadDay(date, [info], date, onPart);
+        if (show(games) || (short && shown)) return;
+        if (short) note('Not found: part of xGaura’s list could not be read. Reload the page to try again.');
         else note('This game is not on xGaura’s list.');
     } catch (err) {
         note(`Could not read xGaura’s list: ${err.message}`);

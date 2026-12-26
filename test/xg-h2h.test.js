@@ -1,7 +1,7 @@
 // R36: xGaura's card for the game on head-to-head pages, beside Recent form.
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { launch, fbrefContext, open, settled, fixture, gmSet, event } from './helpers/browser.js';
+import { launch, fbrefContext, open, settled, fixture, gmGet, gmSet, event } from './helpers/browser.js';
 
 const MATCHUP = '/en/stathead/matchup/teams/69d84c29/3ae11b52/Braga-vs-FK-Egnatia-History';
 const ROUTES = { '/en/matches/2026-12-17': 'daily-2026-12-17.html', [MATCHUP]: 'matchup-braga-egnatia.html' };
@@ -78,8 +78,34 @@ test('opened another way: the page’s next fixture finds the game', async () =>
     const { page, errors } = await open(ctx, 'https://fbref.com' + MATCHUP, { mock: MOCK });
     const c = await readCard(page);
     for (const [k, v] of Object.entries(BRAGA)) assert.deepEqual(c[k], v, k);
-    assert.deepEqual(await xgRequests(page), ['https://www.xgaura.com/today-predictions?all=1']);
+    assert.deepEqual(await xgRequests(page), ['https://www.xgaura.com/today-predictions']);
     assert.match(await page.locator('#fd-form').innerText(), /Open this page from the day’s matches/, 'Recent form still needs the click');
+    assert.deepEqual(errors, []);
+    await ctx.close();
+});
+
+test('an older kept list is shown at once, without waiting for xGaura, and drawn again with the new numbers', async () => {
+    const ctx = await fbrefContext(browser, ROUTES, NOW);
+    const first = await open(ctx, 'https://fbref.com' + MATCHUP, { mock: MOCK });
+    await readCard(first.page);
+    const days = await gmGet(first.page, 'fbt_xgDays');
+    await first.page.close();
+    const day = days['2026-12-17'];
+    day.at -= 5 * 3600e3;
+    day.games.find(g => g.h === 'SC Braga').xh = 1.11;
+    // xGaura answers only when it is let.
+    const hold = async p => {
+        await gmSet(p, 'fbt_xgDays', days);
+        await p.evaluate(() => {
+            const send = window.GM_xmlhttpRequest;
+            window.GM_xmlhttpRequest = o => void (/xgaura/.test(o.url) ? (window.__letGo = () => send(o)) : send(o));
+        });
+    };
+    const { page, errors } = await open(ctx, 'https://fbref.com' + MATCHUP, { mock: MOCK, before: hold });
+    assert.equal((await readCard(page)).teams[1], '1.11', 'the kept numbers, while xGaura has not answered');
+    await page.waitForFunction(() => window.__letGo);
+    await page.evaluate(() => window.__letGo());
+    await page.waitForFunction(() => /1\.75/.test(document.querySelector('#fd-xg .fd-xg-teams').textContent), null, { timeout: 5000 });
     assert.deepEqual(errors, []);
     await ctx.close();
 });

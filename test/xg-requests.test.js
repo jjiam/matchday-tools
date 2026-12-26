@@ -8,7 +8,7 @@ import { loadDay } from '../src/domain/xg/xg.js';
 // The pause between requests is remembered from test to test, so each test starts later than the one before.
 let clock = Date.parse('2026-12-17T09:00:00Z');
 const KO = Date.parse('2026-12-17T20:00:00Z');
-const LIST = 'https://www.xgaura.com/today-predictions?all=1';
+const LIST = 'https://www.xgaura.com/today-predictions';
 const MINUTE = 60e3;
 const HOUR = 60 * MINUTE;
 
@@ -20,13 +20,16 @@ const row = name => ({
     querySelector: sel => (sel === 'time[data-ts]' ? { getAttribute: () => String(KO / 1000) } : null),
     querySelectorAll: sel => texts({ '.fm-fx-m .fm-fx-r b': name.split(' v '), '.xgr-xg b': ['1.50', '1.00'] }[sel] || []),
 });
-const pageOf = ({ games, rest = '' }) => ({
+const pageOf = ({ games, rest = '', full = '' }) => ({
     title: '',
     querySelectorAll: () => games.map(row),
-    querySelector: () => (rest ? { getAttribute: () => rest } : null),
+    querySelector: sel => {
+        const address = { '.more-wrap[data-src]': rest, 'a[href$="?all=1"]': full }[sel];
+        return address ? { getAttribute: () => address } : null;
+    },
 });
 
-// answer(address) → { games, rest }. Returns what was asked for, and a call that lets time pass until the day is loaded.
+// answer(address) → { games, rest, full }. Returns what was asked for, and a call that lets time pass until the day is loaded.
 function xGaura(answer) {
     mock.timers.enable({ apis: ['Date', 'setTimeout'], now: clock });
     const start = clock;
@@ -43,9 +46,9 @@ function xGaura(answer) {
             }
         }
     );
-    const load = async (date, game) => {
+    const load = async (date, game, onPart = null) => {
         const [home, away] = game.split(' v ');
-        const loaded = loadDay(date, [{ utc: Date.parse(`${date}T20:00:00Z`), homeNames: [home], awayNames: [away] }]);
+        const loaded = loadDay(date, [{ utc: Date.parse(`${date}T20:00:00Z`), homeNames: [home], awayNames: [away] }], date, onPart);
         loaded.catch(() => {}); // handled by the test, after the wait
         await pass(20000);
         return loaded;
@@ -89,6 +92,49 @@ test('a rest that points to itself is asked for once', async () => {
     const { asked, load } = xGaura(() => ({ games: ['Lens v Lille'], rest: '/today-predictions?part=1' }));
     await load('2026-12-17', 'Braga v Porto');
     assert.equal(asked.length, 2);
+});
+
+// xGaura on a busy day: the first games, the rest, and those only the list with every game has.
+const FULL = `${LIST}?all=1`;
+const busy = url => {
+    if (url === FULL) return { games: ['Lens v Lille', 'Braga v Porto', 'Ajax v Twente'] };
+    if (url.endsWith('part=done')) return { games: ['Braga v Porto'] };
+    return { games: ['Lens v Lille'], rest: '/today-predictions?part=done', full: '/today-predictions?all=1' };
+};
+
+test('the slow list with every game is asked for only when the game is in neither quick part, and once', async () => {
+    const { store, asked, load } = xGaura(busy);
+    await load('2026-12-17', 'Lens v Lille');
+    assert.deepEqual(
+        asked.map(x => x.url),
+        [LIST],
+    );
+    await load('2026-12-17', 'Braga v Porto');
+    assert.deepEqual(
+        asked.map(x => x.url),
+        [LIST, `${LIST}?part=done`],
+    );
+    await load('2026-12-17', 'Ajax v Twente');
+    await load('2026-12-17', 'Nobody v Noone');
+    assert.deepEqual(
+        asked.map(x => x.url),
+        [LIST, `${LIST}?part=done`, FULL],
+    );
+    const kept = JSON.parse(store.get('fbt_xgDays'))['2026-12-17'];
+    assert.deepEqual([kept.next, kept.full, kept.games.length], [null, null, 3]);
+});
+
+test('what is known is told before each wait: an old kept list at once, then each part', async () => {
+    const { store, asked, load } = xGaura(busy);
+    const game = { id: '1', path: '/m', h: 'Ajax', a: 'Twente', xh: 1.5, xa: 1, t: null, p: [], o25: null, btts: null };
+    store.set('fbt_xgDays', JSON.stringify({ '2026-12-17': { at: Date.now() - 5 * HOUR, from: LIST, next: null, games: [game] } }));
+    const told = [];
+    await load('2026-12-17', 'Ajax v Twente', games => told.push([asked.length, games.map(g => g.h).join()]));
+    assert.deepEqual(told, [
+        [0, 'Ajax'],
+        [1, 'Lens'],
+        [2, 'Lens,Braga'],
+    ]);
 });
 
 // Is the list of `date` asked for when one read `age` ms ago is kept?

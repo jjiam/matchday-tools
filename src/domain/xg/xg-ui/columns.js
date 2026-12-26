@@ -33,6 +33,7 @@ function diffContent(x, info) {
 export function createXgColumns({ infoOf, pageDate }) {
     let games = null; // null until a list has been read
     let short = false; // part of a list could not be read
+    let more = false; // parts of the lists are still on their way
     let loading = null;
     let infosAtLoad = [];
     const paired = new Map(); // info.id → pairing (or null)
@@ -59,7 +60,8 @@ export function createXgColumns({ infoOf, pageDate }) {
     function valueOf(label, x, info) {
         if (!x) {
             const partly = 'Not found: part of xGaura’s list could not be read. Reload the page to try again.';
-            return { v: '', title: short ? partly : 'Not on xGaura’s list' };
+            const none = short ? partly : 'Not on xGaura’s list';
+            return { v: '', title: more ? 'Looking through the rest of xGaura’s list…' : none };
         }
         return label === 'xGdiff' ? diffContent(x, info) : { v: (label === 'HxG' ? x.home : x.away).toFixed(2), title: gameTitle(x) };
     }
@@ -96,13 +98,18 @@ export function createXgColumns({ infoOf, pageDate }) {
             render();
             return null;
         }
-        loading = loadDays(infos, pageDate);
+        const show = known => {
+            games = known;
+            paired.clear();
+            render();
+        };
+        more = true;
+        loading = loadDays(infos, pageDate, show); // what is known is shown while the rest is on its way
         const res = await loading;
+        more = false;
         if (res.errors.length) console.warn('[FBref Tools] xGaura:', res.errors.join('; '));
-        games = res.games;
         short = res.short.length > 0;
-        paired.clear();
-        render();
+        show(res.games);
         return res;
     }
 

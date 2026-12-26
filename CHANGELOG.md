@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.14.1 — 2026-12-26
+
+- The xG card on head-to-head pages, and the xG columns, no longer wait for xGaura's slow list. The two quick parts of its list are
+  read first; the list with every game only when a game is in neither, and what is known is shown meanwhile.
+- A kept list, even an old one, is shown at once and brought up to date afterwards.
+- xGaura left the date out of some page titles: it is read from the line above the heading, so that another day's list isn't used.
+- Tests: 364 → 368.
+
 ## 3.14.0 — 2026-12-26
 
 - Venue Record has a third row, **Selected venue**: the rows left by FBref's "Show Only Selected Rows", for a ground that FBref lists
