@@ -16,6 +16,7 @@ const browser = Object.fromEntries(
         'getComputedStyle',
         'crypto',
         'MutationObserver',
+        'ResizeObserver',
         'URL',
         'URLSearchParams',
         'fetch',

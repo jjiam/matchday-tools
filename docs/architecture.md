@@ -14,7 +14,7 @@ holds no logic. Files inside a module import each other directly.
 | hide the team names | `domain/hidden-names/hidden-names.js` | `domain/hidden-names/rows.js`, `domain/watchlist/item.js`, `pages/matchup-names.js` |
 | see both teams' recent form and Form score | `domain/form/form.js`, `domain/form/form-score.js` | `domain/form/form-ui/box.js` |
 | look at past meetings by day number, and find power dates | `domain/day-numbers/analysis.js` | `domain/day-numbers/panel.js` |
-| see who won the last or the picked meetings (Spatial Domination) | `domain/spatial/spatial.js` | `domain/spatial/box.js` |
+| see who won at the venue of the match, and lately (Venue Record) | `domain/venue-record/record.js` | `domain/venue-record/box.js` |
 | add older meetings from worldfootball | `domain/past-meetings/history-merge.js` | `pages/worldfootball.js`, `domain/past-meetings/worldfootball-ui/line.js` |
 | compare the teams' goals over their meetings | `domain/meetings-summary/tally.js` | `domain/meetings-summary/average.js`, `domain/meetings-summary/scorebox.js` |
 | draw the chart of the next game | `astro/significators.js`, `astro/sripati.js`, `astro/geo.js` | `astro/panel/board.js` |
@@ -35,7 +35,7 @@ The script shows and compares; it does not predict results or work out value bet
 | `domain/hidden-names` | codes in place of team names | infrastructure, shared, adapters |
 | `domain/form` | recent form and the Form score | infrastructure, shared, adapters |
 | `domain/day-numbers` | past meetings by day of the month ("DD"): exact, family and power numbers | the same, and `domain/past-meetings` |
-| `domain/spatial` | Spatial Domination: who won the picked and the last meetings | the same, and `domain/past-meetings` |
+| `domain/venue-record` | Venue Record: who won at the venue of the match, and the last meetings | the same, and `domain/past-meetings` |
 | `domain/meetings-summary` | head-to-head average, figures beside the scorebox | the same, and `domain/past-meetings` |
 | `astro` | charts, venue look-up, Astro tab | infrastructure, shared, adapters |
 | `match-browser` | the second tab beside the day's matches | infrastructure, shared, adapters |

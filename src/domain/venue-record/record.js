@@ -1,6 +1,15 @@
-// Spatial Domination: who won a few chosen meetings of two teams, as counts and weighted. Pure: meetings in, numbers out.
+// Venue Record: who won the meetings of two teams at the venue of their match, and the last ones at all venues, as counts and
+// weighted. Pure: meetings in, numbers out.
 
-// The last few meetings, on any ground.
+const plain = venue => venue.trim().toLowerCase();
+
+// The meetings at a venue, by the name FBref gives it: a ground that was renamed is another one.
+export const atVenue = (meetings, venue) => meetings.filter(m => m.venue && plain(m.venue) === plain(venue));
+
+// The meetings a team hosted, for which FBref gives no venue.
+export const withoutVenue = (meetings, host) => meetings.filter(m => m.home === host && !m.venue);
+
+// The last few meetings, at all venues.
 const LAST = 5;
 export const lastMeetings = meetings => [...meetings].sort((a, b) => b.time - a.time).slice(0, LAST);
 
@@ -11,7 +20,7 @@ const OLDEST = 3;
 const weightOf = (i, n) => (n === 1 ? NEWEST : NEWEST - ((NEWEST - OLDEST) * i) / (n - 1));
 
 // → { count, wins: [first team, second team], draws, weighted: { wins, draws } in %, newer meetings counting more; null without any }
-export function spatial(meetings, teams) {
+export function recordOf(meetings, teams) {
     const newestFirst = [...meetings].sort((a, b) => b.time - a.time);
     const weights = newestFirst.map((_, i) => weightOf(i, newestFirst.length));
     const sum = numbers => numbers.reduce((a, b) => a + b, 0);

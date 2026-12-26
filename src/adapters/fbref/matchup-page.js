@@ -126,19 +126,15 @@ export function readHistory(table) {
     return { matches, teams: [t[0] || 'Home Team', t[1] || 'Away Team'] };
 }
 
-// FBref's "Show Only Selected Rows": a click on a row gives it the class rowSum, the button gives the table the class isolate
-// and hides the other rows; "Show All Rows", or closing the small window, takes isolate away.
-// → the played matches in the rows left, as in readHistory; null when all rows are shown.
-export const selectedMatches = table =>
-    table.classList.contains('isolate')
-        ? playedRows(table)
-              .filter(({ row }) => row.classList.contains('rowSum'))
-              .map(matchOfRow)
-        : null;
-
-// Calls onChange when that button is used.
-export function onSelection(table, onChange) {
-    new MutationObserver(onChange).observe(table, { attributes: true, attributeFilter: ['class'] });
+// Where the match on a day is played: { host, venue }, played or not; null when the table has no such match or no venue for it.
+export function groundOn(table, date) {
+    for (const row of table.querySelectorAll('tbody tr')) {
+        const { dateCell, homeCell } = cells(row);
+        if (!dateCell || !homeCell || dateText(dateCell) !== date) continue;
+        const venue = cellText(row.querySelector('[data-stat="venue"]'));
+        return venue ? { host: homeCell.textContent.trim(), venue } : null;
+    }
+    return null;
 }
 
 // The date cells of those rows, for marks beside a date: [{ cell, dateStr }].

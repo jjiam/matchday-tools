@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         FBref Tools — Daily Watchlist + Day Numbers
 // @namespace    http://tampermonkey.net/
-// @version      3.12.0
+// @version      3.13.0
 // @description  FBref daily pages: match watchlist with odds, xG and power dates. FBref head-to-head pages: Day Numbers (with older meetings from worldfootball.net) and the Astro board.
 // @author       AI Collaborator
 // @homepageURL  https://github.com/jjiam/matchday-tools
@@ -870,7 +870,7 @@
   var nameIn = (table2) => cellText(table2.querySelector("caption a") || table2.querySelector("caption")).replace(/ ?Table$/i, "");
   var compNameOf = (table2) => nameIn(table2) || "Unknown Competition";
   var gamesToPlay = (table2) => [...table2.querySelectorAll("tbody tr")].filter(
-    (row3) => row3.querySelector('[data-stat="home_team"]') && !cellText(row3.querySelector('[data-stat="score"]')) && !UNPLAYABLE.test(cellText(row3.querySelector('[data-stat="notes"]')))
+    (row4) => row4.querySelector('[data-stat="home_team"]') && !cellText(row4.querySelector('[data-stat="score"]')) && !UNPLAYABLE.test(cellText(row4.querySelector('[data-stat="notes"]')))
   ).length;
   function pageCompetitions() {
     const out = [];
@@ -882,16 +882,16 @@
     return out;
   }
   var teamName = (cell) => cellText(cell.querySelector("a") || cell);
-  function readRow(row3, about) {
-    const homeCell = row3.querySelector('[data-stat="home_team"]');
-    const awayCell = row3.querySelector('[data-stat="away_team"]');
+  function readRow(row4, about) {
+    const homeCell = row4.querySelector('[data-stat="home_team"]');
+    const awayCell = row4.querySelector('[data-stat="away_team"]');
     if (!homeCell || !awayCell) return null;
     const home = teamName(homeCell);
     const away = teamName(awayCell);
     if (!home || !away) return null;
-    const timeCell = row3.querySelector('[data-stat="start_time"]');
-    const reportLink = row3.querySelector('[data-stat="match_report"] a[href]');
-    const h2hLink = matchupLinks(row3)[0];
+    const timeCell = row4.querySelector('[data-stat="start_time"]');
+    const reportLink = row4.querySelector('[data-stat="match_report"] a[href]');
+    const h2hLink = matchupLinks(row4)[0];
     return {
       ...about,
       home,
@@ -900,44 +900,44 @@
       awayNames: [away, fullNameOf(awayCell)],
       utc: kickOffOf(timeCell),
       time: timeCell ? cellText(timeCell.querySelector(".venuetime") || timeCell) : "",
-      score: cellText(row3.querySelector('[data-stat="score"]')),
-      notes: cellText(row3.querySelector('[data-stat="notes"]')),
+      score: cellText(row4.querySelector('[data-stat="score"]')),
+      notes: cellText(row4.querySelector('[data-stat="notes"]')),
       url: reportLink ? reportLink.href : "",
       // Its head-to-head link, else its two team IDs.
       h2hKey: h2hLink && keyFromHref(h2hLink.getAttribute("href")) || pairKey(squadIdOf(homeCell), squadIdOf(awayCell))
     };
   }
-  var nameCells = (row3) => ({
-    home: row3.querySelector('[data-stat="home_team"]'),
-    away: row3.querySelector('[data-stat="away_team"]'),
-    venue: row3.querySelector('[data-stat="venue"]'),
-    star: starCell(row3)
+  var nameCells = (row4) => ({
+    home: row4.querySelector('[data-stat="home_team"]'),
+    away: row4.querySelector('[data-stat="away_team"]'),
+    venue: row4.querySelector('[data-stat="venue"]'),
+    star: starCell(row4)
   });
   function gameOfMatchupLink(link) {
-    const row3 = link.closest("tr");
-    if (!row3) return null;
-    const home = teamOf(row3.querySelector('[data-stat="home_team"]'));
-    const away = teamOf(row3.querySelector('[data-stat="away_team"]'));
+    const row4 = link.closest("tr");
+    if (!row4) return null;
+    const home = teamOf(row4.querySelector('[data-stat="home_team"]'));
+    const away = teamOf(row4.querySelector('[data-stat="away_team"]'));
     const key = keyFromHref(link.getAttribute("href"));
     if (!home || !away || !key) return null;
-    const table2 = row3.closest("table");
-    return { key, row: row3, home, away, utc: kickOffOf(row3), compId: table2 ? compIdOf(table2) : null };
+    const table2 = row4.closest("table");
+    return { key, row: row4, home, away, utc: kickOffOf(row4), compId: table2 ? compIdOf(table2) : null };
   }
   function headingOf(table2) {
     const wrap = document.getElementById(`all_${table2.id}`) || table2.closest(".table_wrapper");
     return wrap && wrap.querySelector(".section_heading h2");
   }
   var isHeaderRow = (tr) => tr.classList.contains("thead");
-  function extraCells(row3, { cls, columns, heading: heading2, onNew }) {
-    const old = [...row3.querySelectorAll(`:scope > .${cls}`)];
+  function extraCells(row4, { cls, columns, heading: heading2, onNew }) {
+    const old = [...row4.querySelectorAll(`:scope > .${cls}`)];
     if (old.length === columns.length) return old;
     old.forEach((cell) => cell.remove());
     return columns.map((column2) => {
-      const cell = document.createElement(heading2 || isHeaderRow(row3) ? "th" : "td");
+      const cell = document.createElement(heading2 || isHeaderRow(row4) ? "th" : "td");
       cell.className = cls;
       if (heading2) asHeading(cell, column2);
       onNew(cell, column2);
-      row3.append(cell);
+      row4.append(cell);
       return cell;
     });
   }
@@ -952,7 +952,7 @@
     cell.addEventListener("click", keepFromSorting, true);
   }
   var SPARE_COLUMNS = ["score", "attendance", "referee", "gameweek", "round"].map((name) => `[data-stat="${name}"]`);
-  var starCell = (row3) => row3.querySelector('[data-stat="notes"]') || row3.querySelector('[data-stat="match_report"]') || row3.lastElementChild;
+  var starCell = (row4) => row4.querySelector('[data-stat="notes"]') || row4.querySelector('[data-stat="match_report"]') || row4.lastElementChild;
 
   // src/adapters/fbref/scorebox.js
   var KINDS = { win: "w", draw: "d", loss: "l", goal: "goals" };
@@ -1010,11 +1010,11 @@
     const before = document.getElementById("switcher_games_history") || document.getElementById("div_games_history_all") || table2 && table2.closest(".table_container");
     return before && before.parentElement ? { parent: before.parentElement, before } : null;
   }
-  var cells = (row3) => ({
-    dateCell: row3.querySelector('td[data-stat="date"]') || row3.querySelector('th[data-stat="date"]') || row3.querySelector("td"),
-    scoreCell: row3.querySelector('td[data-stat="score"]'),
-    homeCell: row3.querySelector('td[data-stat="home_team"]') || row3.querySelector('td[data-stat="home"]'),
-    awayCell: row3.querySelector('td[data-stat="away_team"]') || row3.querySelector('td[data-stat="away"]')
+  var cells = (row4) => ({
+    dateCell: row4.querySelector('td[data-stat="date"]') || row4.querySelector('th[data-stat="date"]') || row4.querySelector("td"),
+    scoreCell: row4.querySelector('td[data-stat="score"]'),
+    homeCell: row4.querySelector('td[data-stat="home_team"]') || row4.querySelector('td[data-stat="home"]'),
+    awayCell: row4.querySelector('td[data-stat="away_team"]') || row4.querySelector('td[data-stat="away"]')
   });
   function namesWithoutMeetings(table2) {
     const two = (list2) => {
@@ -1026,7 +1026,7 @@
     return two(fixtures.flatMap((c) => [c.homeCell.textContent, c.awayCell.textContent])) || two(scoreboxTeamNames()) || two(rest === void 0 ? [] : teams.split(/ vs\.? /i)) || [];
   }
   function tellingTexts(table2) {
-    const rows = [...table2.querySelectorAll("tbody tr")].map((row3) => ({ venue: row3.querySelector('[data-stat="venue"]'), ...cells(row3) }));
+    const rows = [...table2.querySelectorAll("tbody tr")].map((row4) => ({ venue: row4.querySelector('[data-stat="venue"]'), ...cells(row4) }));
     const teamCells = rows.flatMap(({ homeCell, awayCell }) => [homeCell, awayCell]).filter(Boolean);
     const [teams, rest] = cellText(document.querySelector("h1")).split(/ (?:Historical|Head-to-Head)/i);
     const inHeading = rest === void 0 ? [] : teams.split(/ vs\.? /i);
@@ -1034,10 +1034,10 @@
     const tidy = (texts) => [...new Set(texts.map((text3) => text3.trim()).filter(Boolean))];
     return { names: tidy(names), venues: tidy(rows.map(({ venue }) => cellText(venue))) };
   }
-  var playedRows = (table2) => [...table2.querySelectorAll("tbody tr")].map((row3) => ({ row: row3, ...cells(row3) })).filter((c) => c.dateCell && c.scoreCell && c.homeCell && c.awayCell && /[–-]/.test(c.scoreCell.textContent));
+  var playedRows = (table2) => [...table2.querySelectorAll("tbody tr")].map((row4) => ({ row: row4, ...cells(row4) })).filter((c) => c.dateCell && c.scoreCell && c.homeCell && c.awayCell && /[–-]/.test(c.scoreCell.textContent));
   var dateText = (cell) => (cell.textContent.match(/\d{4}[-/]\d{1,2}[-/]\d{1,2}/) || [cell.textContent.trim()])[0];
-  var matchOfRow = ({ row: row3, dateCell, scoreCell: scoreCell2, homeCell, awayCell }) => {
-    const venueCell = row3.querySelector('[data-stat="venue"]');
+  var matchOfRow = ({ row: row4, dateCell, scoreCell: scoreCell2, homeCell, awayCell }) => {
+    const venueCell = row4.querySelector('[data-stat="venue"]');
     return {
       dateStr: dateText(dateCell),
       score: scoreCell2.textContent.trim(),
@@ -1047,33 +1047,38 @@
     };
   };
   function readHistory(table2) {
-    const matches = playedRows(table2).map(matchOfRow);
-    const teams = [...new Set(matches.flatMap((m) => [m.home, m.away]))];
+    const matches2 = playedRows(table2).map(matchOfRow);
+    const teams = [...new Set(matches2.flatMap((m) => [m.home, m.away]))];
     const t = teams.length ? teams : namesWithoutMeetings(table2);
-    return { matches, teams: [t[0] || "Home Team", t[1] || "Away Team"] };
+    return { matches: matches2, teams: [t[0] || "Home Team", t[1] || "Away Team"] };
   }
-  var selectedMatches = (table2) => table2.classList.contains("isolate") ? playedRows(table2).filter(({ row: row3 }) => row3.classList.contains("rowSum")).map(matchOfRow) : null;
-  function onSelection(table2, onChange2) {
-    new MutationObserver(onChange2).observe(table2, { attributes: true, attributeFilter: ["class"] });
+  function groundOn(table2, date) {
+    for (const row4 of table2.querySelectorAll("tbody tr")) {
+      const { dateCell, homeCell } = cells(row4);
+      if (!dateCell || !homeCell || dateText(dateCell) !== date) continue;
+      const venue = cellText(row4.querySelector('[data-stat="venue"]'));
+      return venue ? { host: homeCell.textContent.trim(), venue } : null;
+    }
+    return null;
   }
   var historyDates = (table2) => playedRows(table2).map(({ dateCell }) => ({ cell: dateCell, dateStr: dateText(dateCell) }));
   function readUpcoming(table2) {
     const out = [];
     const women = isWomenMatchup(table2);
-    const txt = (row3, stat) => {
-      const c = row3.querySelector(`[data-stat="${stat}"]`);
+    const txt = (row4, stat) => {
+      const c = row4.querySelector(`[data-stat="${stat}"]`);
       return c ? c.textContent.trim() : "";
     };
-    table2.querySelectorAll("tbody tr").forEach((row3) => {
-      const { dateCell, scoreCell: scoreCell2, homeCell, awayCell } = cells(row3);
+    table2.querySelectorAll("tbody tr").forEach((row4) => {
+      const { dateCell, scoreCell: scoreCell2, homeCell, awayCell } = cells(row4);
       if (!dateCell || !homeCell || !awayCell) return;
       const date = (dateCell.textContent.match(/\d{4}-\d{2}-\d{2}/) || [])[0];
       const home = homeCell.textContent.trim(), away = awayCell.textContent.trim();
       if (!date || !home || !away || scoreCell2 && /\d/.test(scoreCell2.textContent)) return;
-      const vt = row3.querySelector(".venuetime[data-venue-epoch]");
+      const vt = row4.querySelector(".venuetime[data-venue-epoch]");
       out.push({
         date,
-        utc: kickOffOf(row3),
+        utc: kickOffOf(row4),
         localTime: vt ? vt.getAttribute("data-venue-time") || "" : "",
         home,
         away,
@@ -1081,11 +1086,11 @@
         awayNames: [away, fullNameOf(awayCell)].filter(Boolean),
         homeSquad: squadIdOf(homeCell),
         awaySquad: squadIdOf(awayCell),
-        comp: txt(row3, "comp"),
-        compId: compIdOfHref(row3.querySelector(`[data-stat="comp"] ${COMP_LINK}`)?.getAttribute("href")),
-        round: txt(row3, "round"),
-        day: txt(row3, "dayofweek"),
-        venue: txt(row3, "venue"),
+        comp: txt(row4, "comp"),
+        compId: compIdOfHref(row4.querySelector(`[data-stat="comp"] ${COMP_LINK}`)?.getAttribute("href")),
+        round: txt(row4, "round"),
+        day: txt(row4, "dayofweek"),
+        venue: txt(row4, "venue"),
         women
       });
     });
@@ -1103,17 +1108,17 @@
     if (!table2) return null;
     const games = [];
     let next = null;
-    table2.querySelectorAll("tbody tr").forEach((row3) => {
-      const txt = (stat) => cellText(row3.querySelector(`[data-stat="${stat}"]`));
+    table2.querySelectorAll("tbody tr").forEach((row4) => {
+      const txt = (stat) => cellText(row4.querySelector(`[data-stat="${stat}"]`));
       const date = (txt("date").match(/\d{4}-\d{2}-\d{2}/) || [])[0];
       if (!date) return;
-      const utc = kickOffOf(row3);
+      const utc = kickOffOf(row4);
       const result = txt("result").charAt(0);
       if (!result || !"WDL".includes(result)) {
         if (next === null) next = utc || Date.parse(date + "T12:00:00Z");
         return;
       }
-      const oppCell = row3.querySelector('[data-stat="opponent"]');
+      const oppCell = row4.querySelector('[data-stat="opponent"]');
       const oppLink = oppCell && oppCell.querySelector("a");
       games.push({
         date,
@@ -1663,9 +1668,9 @@
   // src/domain/hidden-names/rows.js
   var MARK = "data-fd-code";
   function createHiddenRows({ infoOf: infoOf2, onToggle }) {
-    function mark(row3, info) {
+    function mark(row4, info) {
       const { hidden, home, away, notes } = shownNames({ id: info.id, ...info.record });
-      const cells3 = nameCells(row3);
+      const cells3 = nameCells(row4);
       const codes = [
         [cells3.home, home],
         [cells3.away, away],
@@ -1677,7 +1682,7 @@
         else cell.removeAttribute(MARK);
       }
       cells3.star.classList.toggle("fd-hidden-note", hidden && notes !== info.record.notes);
-      const eye = row3.querySelector(".fd-eye");
+      const eye = row4.querySelector(".fd-eye");
       if (eye) eye.remove();
       if (!isHiding()) return;
       const toggle = () => {
@@ -1688,9 +1693,9 @@
     }
     function render() {
       for (const table2 of scheduleTables())
-        for (const row3 of table2.querySelectorAll("tbody tr")) {
-          const info = infoOf2(row3);
-          if (info) mark(row3, info);
+        for (const row4 of table2.querySelectorAll("tbody tr")) {
+          const info = infoOf2(row4);
+          if (info) mark(row4, info);
         }
     }
     return { render };
@@ -2433,15 +2438,15 @@
   // src/domain/odds/odds-ui/columns.js
   var COLUMNS = OUTCOMES.map(({ label, tip }, i) => ({ label, tip: tip + (i >= 3 ? " — calculated from the 1X2 prices" : "") }));
   function createOddsColumns({ infoOf: infoOf2, onPick }) {
-    function place(row3, heading2) {
+    function place(row4, heading2) {
       const onNew = (cell, { label }) => {
         if (cell.tagName !== "TD") return;
         cell.addEventListener("click", () => {
-          const info = infoOf2(row3);
+          const info = infoOf2(row4);
           if (info && cell.getAttribute("data-v")) onPick(info, label);
         });
       };
-      return extraCells(row3, { cls: "fd-odds-col", columns: COLUMNS, heading: heading2, onNew });
+      return extraCells(row4, { cls: "fd-odds-col", columns: COLUMNS, heading: heading2, onNew });
     }
     function render() {
       const on = Odds.settings().enabled;
@@ -2852,17 +2857,17 @@
   }
 
   // src/domain/watchlist/saved-matches.js
-  function matchOf(row3) {
-    const { pageDate, comp, home, away, time, score, notes, url } = row3;
+  function matchOf(row4) {
+    const { pageDate, comp, home, away, time, score, notes, url } = row4;
     return {
       id: `${pageDate}|${comp}|${home}|${away}`,
       // women: shown as "(Women)" + W; not part of the id, so saved entries keep matching.
-      record: { date: pageDate, comp, home, away, time, score, notes, url, ...row3.women ? { women: true } : {} },
-      h2hKey: row3.h2hKey,
-      compId: row3.compId,
-      utc: row3.utc,
-      homeNames: row3.homeNames,
-      awayNames: row3.awayNames
+      record: { date: pageDate, comp, home, away, time, score, notes, url, ...row4.women ? { women: true } : {} },
+      h2hKey: row4.h2hKey,
+      compId: row4.compId,
+      utc: row4.utc,
+      homeNames: row4.homeNames,
+      awayNames: row4.awayNames
     };
   }
   function toggleMatch(list2, info, look2, now = Date.now()) {
@@ -3005,7 +3010,7 @@
         )
       );
     }
-    function matches(list2, today) {
+    function matches2(list2, today) {
       if (!list2.length) return el("div", { class: "fd-empty" }, "No matches saved.", el("br"), "Click the ☆ on any row to add one.");
       const picked = selectedOdds();
       const hiding = isHiding();
@@ -3025,7 +3030,7 @@
     }
     function render(list2 = loadWatchlist()) {
       const today = todayISO();
-      const content = view === "settings" ? [settings3()] : [strip(), matches(list2, today)].flat();
+      const content = view === "settings" ? [settings3()] : [strip(), matches2(list2, today)].flat();
       redraw(panel, view, header(list2, today), el("div", { class: "fd-panel-body" }, content));
     }
     return {
@@ -3328,18 +3333,18 @@ Last ${FORM_GAMES} results as one number, newer ones count more: 0 = all lost, 0
 It does not look at how strong the opponents were.`;
     return el("span", { class: `fd-form-score fd-${level}`, title }, score.toFixed(2));
   }
-  function fill(row3, team, side, result) {
+  function fill(row4, team, side, result) {
     const games = result.rec.games.slice(-FORM_GAMES);
-    row3.replaceChildren(
+    row4.replaceChildren(
       teamCell(team, side),
       games.length ? el("span", { class: "fd-form-chips" }, games.map(chip)) : el("span", { class: "fd-form-note" }, "No results this season yet."),
       scoreCell(games),
       result.stale ? el("span", { class: "fd-form-err", title: result.stale.message }, "(older copy)") : ""
     );
   }
-  function failed(row3, team, side, err) {
+  function failed(row4, team, side, err) {
     const msg = err instanceof FormError ? err.message : "Could not read the team page.";
-    row3.replaceChildren(teamCell(team, side), el("span", { class: "fd-form-err" }, msg));
+    row4.replaceChildren(teamCell(team, side), el("span", { class: "fd-form-err" }, msg));
   }
   function formPart(links, more) {
     const part = el("div", { id: "fd-form" }, el("div", { class: "fd-form-h" }, "Recent form", more));
@@ -3353,11 +3358,11 @@ It does not look at how strong the opponents were.`;
       [links.away, "away"]
     ];
     for (const [team, side] of sides) {
-      const row3 = el("div", { class: "fd-form-row" }, teamCell(team, side), el("span", { class: "fd-form-note" }, "Loading…"));
-      part.append(row3);
+      const row4 = el("div", { class: "fd-form-row" }, teamCell(team, side), el("span", { class: "fd-form-note" }, "Loading…"));
+      part.append(row4);
       formOf(team).then(
-        (result) => fill(row3, team, side, result),
-        (err) => failed(row3, team, side, err)
+        (result) => fill(row4, team, side, result),
+        (err) => failed(row4, team, side, err)
       );
     }
     return part;
@@ -3368,9 +3373,9 @@ It does not look at how strong the opponents were.`;
     const link = matchupLinkAt(e.target);
     const game = link && gameOfMatchupLink(link);
     if (!game) return;
-    const { key, row: row3, home, away, utc, compId } = game;
+    const { key, row: row4, home, away, utc, compId } = game;
     try {
-      saveLinks(key, { home, away, utc, compId, date: getPageDate(), matchId: idOf(row3) });
+      saveLinks(key, { home, away, utc, compId, date: getPageDate(), matchId: idOf(row4) });
     } catch (err) {
       console.warn("[FBref Tools] Could not save team links:", err);
     }
@@ -3586,10 +3591,10 @@ ${sourceOf(x)}` };
     let loading2 = null;
     let infosAtLoad = [];
     const paired = /* @__PURE__ */ new Map();
-    function place(row3, heading2, columns) {
+    function place(row4, heading2, columns) {
       const onNew = (cell, { label }) => cell.setAttribute("data-col", label);
-      const cells3 = extraCells(row3, { cls: "fd-xg-col", columns, heading: heading2, onNew });
-      row3.append(...cells3);
+      const cells3 = extraCells(row4, { cls: "fd-xg-col", columns, heading: heading2, onNew });
+      row4.append(...cells3);
       return cells3;
     }
     function pairing(info) {
@@ -4136,12 +4141,12 @@ ${sourceOf(x)}` };
     const table2 = [];
     for (const { label, chart, rows } of charts) {
       for (const x of significatorAspects(chart, rows)) {
-        let row3 = table2.find((r) => r.key === x.key);
-        if (!row3) {
-          row3 = { key: x.key, sig: x.sig, text: x.text, orbs: {} };
-          table2.push(row3);
+        let row4 = table2.find((r) => r.key === x.key);
+        if (!row4) {
+          row4 = { key: x.key, sig: x.sig, text: x.text, orbs: {} };
+          table2.push(row4);
         }
-        row3.orbs[label] = formatOrb(x.orb);
+        row4.orbs[label] = formatOrb(x.orb);
       }
     }
     table2.sort((p, q) => SIG_SORT.indexOf(p.sig) - SIG_SORT.indexOf(q.sig) || ascending(p.text, q.text));
@@ -4601,7 +4606,7 @@ ${sourceOf(x)}` };
     }
     return teamPromises.get(squadId);
   }
-  function groundOn(grounds, date) {
+  function groundOn2(grounds, date) {
     if (!grounds || !grounds.length) return null;
     const covering = grounds.filter((g) => (!g.start || g.start <= date) && (!g.end || g.end >= date));
     if (covering.length) return { ground: covering[0], dated: !!(covering[0].start || covering[0].end) || grounds.length === 1 };
@@ -4610,7 +4615,7 @@ ${sourceOf(x)}` };
   }
   var rowPromises = /* @__PURE__ */ new Map();
   function groundAnswer(team, venue, date) {
-    const on = team && groundOn(team.grounds, date);
+    const on = team && groundOn2(team.grounds, date);
     if (!on) return null;
     return {
       level: "medium",
@@ -4623,19 +4628,19 @@ ${sourceOf(x)}` };
     };
   }
   var cachedTeam = (squadId) => (keptTeam2(squadId) || { team: null }).team;
-  async function resolvePlace(row3) {
-    const k = placeKey(row3.venue, row3.homeSquad);
-    const fix = fixFor(row3.venue);
-    if (fix) return { level: "high", lat: fix.lat, lon: fix.lon, label: fix.label || row3.venue, source: "manual", note: "Your fix" };
-    if (!row3.venue) return { level: "none", note: "FBref gives no venue for this match." };
-    const forDate = (base) => base.source === "ground" ? groundAnswer(cachedTeam(row3.homeSquad), row3.venue, row3.date) || { level: "none", note: "Home ground not known." } : base;
+  async function resolvePlace(row4) {
+    const k = placeKey(row4.venue, row4.homeSquad);
+    const fix = fixFor(row4.venue);
+    if (fix) return { level: "high", lat: fix.lat, lon: fix.lon, label: fix.label || row4.venue, source: "manual", note: "Your fix" };
+    if (!row4.venue) return { level: "none", note: "FBref gives no venue for this match." };
+    const forDate = (base) => base.source === "ground" ? groundAnswer(cachedTeam(row4.homeSquad), row4.venue, row4.date) || { level: "none", note: "Home ground not known." } : base;
     const hit = keptPlace(k);
-    const fresh2 = hit && (hit.level !== "none" || Date.now() - hit.at < MISS_TTL) && (hit.source !== "ground" || cachedTeam(row3.homeSquad));
+    const fresh2 = hit && (hit.level !== "none" || Date.now() - hit.at < MISS_TTL) && (hit.source !== "ground" || cachedTeam(row4.homeSquad));
     if (fresh2) return forDate(hit);
     if (!rowPromises.has(k)) {
       rowPromises.set(
         k,
-        lookUp(row3).then((res) => {
+        lookUp(row4).then((res) => {
           if (!res.failed) keepPlace(k, res.source === "ground" ? { source: "ground", level: "medium" } : res);
           return res;
         }).finally(() => rowPromises.delete(k))
@@ -5071,10 +5076,10 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
       [...document.querySelectorAll(".fd-save-btn")]
     );
     const infoOf2 = (tr) => infoOfStar.get(tr.querySelector(".fd-save-btn")) || null;
-    function addStar(row3, info) {
+    function addStar(row4, info) {
       const star = starButton(() => onToggle(info));
       infoOfStar.set(star, info);
-      starCell(row3).appendChild(star);
+      starCell(row4).appendChild(star);
     }
     function addMissing() {
       const fresh2 = [];
@@ -5083,12 +5088,12 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
         const league2 = Odds.leagueForComp(compId);
         const women = isWomenTable(table2, compId);
         if (women) markWomen(headingOf(table2));
-        table2.querySelectorAll("tbody tr").forEach((row3) => {
-          if (row3.querySelector(".fd-save-btn")) return;
-          const read2 = readRow(row3, { pageDate, comp: compNameOf(table2), compId, women });
+        table2.querySelectorAll("tbody tr").forEach((row4) => {
+          if (row4.querySelector(".fd-save-btn")) return;
+          const read2 = readRow(row4, { pageDate, comp: compNameOf(table2), compId, women });
           if (!read2) return;
           const info = { ...matchOf(read2), leagueKey: league2 ? league2.key : null };
-          addStar(row3, info);
+          addStar(row4, info);
           fresh2.push(info);
         });
       });
@@ -5100,8 +5105,8 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
         if (!info) return;
         const saved = savedIds.has(info.id);
         fillStar(star, saved);
-        const row3 = star.closest("tr");
-        if (row3) row3.classList.toggle("fd-saved-row", saved);
+        const row4 = star.closest("tr");
+        if (row4) row4.classList.toggle("fd-saved-row", saved);
       });
     }
     const infos = () => stars().map((star) => infoOfStar.get(star)).filter(Boolean);
@@ -5367,8 +5372,8 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
   var tables = /* @__PURE__ */ new WeakMap();
   function fbrefPart(table2) {
     if (!tables.has(table2)) {
-      const { matches, teams } = readHistory(table2);
-      tables.set(table2, { teams, fbref: matches.map(meeting).filter(Boolean) });
+      const { matches: matches2, teams } = readHistory(table2);
+      tables.set(table2, { teams, fbref: matches2.map(meeting).filter(Boolean) });
     }
     return tables.get(table2);
   }
@@ -5497,14 +5502,14 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
     });
     if ((!teams[0] || !teams[1]) && rows.length) teams = rows[0]._names;
     const ids = new Set(teams.filter(Boolean).map((x) => x.id));
-    const matches = rows.filter((m2) => ids.has(m2.home) && ids.has(m2.away)).map(({ _names, ...m2 }) => m2);
-    matches.sort((x, y) => x.date < y.date ? 1 : x.date > y.date ? -1 : 0);
+    const matches2 = rows.filter((m2) => ids.has(m2.home) && ids.has(m2.away)).map(({ _names, ...m2 }) => m2);
+    matches2.sort((x, y) => x.date < y.date ? 1 : x.date > y.date ? -1 : 0);
     const m = path.match(/\/ma(\d+)\//);
     return {
       matchId: board ? board.getAttribute("data-match_id") : m ? m[1] : null,
       utc: board ? Date.parse(board.getAttribute("data-datetime") || "") || null : null,
       teams: teams.every(Boolean) ? teams : null,
-      matches,
+      matches: matches2,
       url: path
     };
   }
@@ -5711,12 +5716,12 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
     return digits.split("").reduce((a, b) => a + Number.parseInt(b, 10), 0);
   }
   function daysWithRoot(targetRoot) {
-    const matches = [];
+    const matches2 = [];
     for (let i = 1; i <= 31; i++) {
       const raw = digitSum(String(i));
-      if (reduceToRoot(raw) === targetRoot) matches.push(i);
+      if (reduceToRoot(raw) === targetRoot) matches2.push(i);
     }
-    return matches;
+    return matches2;
   }
   var powerLabel = (monthIndex, dd) => `${String(monthIndex + 1).padStart(2, "0")}-${String(dd).padStart(2, "0")}`;
 
@@ -6334,92 +6339,6 @@ ${worldfootballStyles(D, t, g)}
     });
   }
 
-  // src/domain/spatial/draw.js
-  var SPATIAL_HINT = "Spatial Domination: who won these matches. Exact: the rows left by “Show Only Selected Rows”. Any: the last games on any ground.";
-  var WEIGHTED_HINT = "Experimental: the same matches in percent, newer ones counting more (weights as in the Form score)";
-  var rowsText = (count2) => `${count2} selected ${count2 === 1 ? "row" : "rows"}`;
-  var lastText = (count2) => count2 === 1 ? "last game" : `last ${count2} games`;
-  function spatialHTML({ exact, any }, teams) {
-    const classes = ["fd-team-a", "fd-team-b", "fd-drawn"];
-    const three = (texts, half = "") => texts.map((s, i) => `<strong class="${classes[i]} ${i ? "" : half}">${s}</strong>`).join("");
-    const names = [esc(teams[0]), esc(teams[1]), "Draw"];
-    const row3 = (name, games, { wins, draws, weighted }) => `
-                <span class="fd-sp-row"><strong>${name}</strong> <span class="fd-muted">(${games})</span></span>
-                ${three([...wins, draws])}
-                ${three(
-      [...weighted.wins, weighted.draws].map((n2) => `${n2}%`),
-      "fd-sp-right"
-    )}`;
-    return `
-            <div class="fd-sp">
-                <span></span><span class="fd-sp-head">Count</span>
-                <span class="fd-sp-head fd-sp-right" title="${WEIGHTED_HINT}">🧪 Weighted</span>
-                <span></span>${three(names)}${three(names, "fd-sp-right")}
-                ${exact ? row3("Spatial exact", rowsText(exact.count), exact) : ""}
-                ${any ? row3("Spatial any", lastText(any.count), any) : ""}
-            </div>`;
-  }
-
-  // src/domain/spatial/spatial.js
-  var LAST = 5;
-  var lastMeetings = (meetings2) => [...meetings2].sort((a, b) => b.time - a.time).slice(0, LAST);
-  var NEWEST = 7;
-  var OLDEST = 3;
-  var weightOf = (i, n2) => n2 === 1 ? NEWEST : NEWEST - (NEWEST - OLDEST) * i / (n2 - 1);
-  function spatial(meetings2, teams) {
-    const newestFirst = [...meetings2].sort((a, b) => b.time - a.time);
-    const weights = newestFirst.map((_, i) => weightOf(i, newestFirst.length));
-    const sum = (numbers) => numbers.reduce((a, b) => a + b, 0);
-    const wonBy = (winner) => meetings2.filter((m) => m.winner === winner).length;
-    const share = (winner) => Math.round(100 * sum(weights.filter((_, i) => newestFirst[i].winner === winner)) / sum(weights));
-    return {
-      count: meetings2.length,
-      wins: teams.map(wonBy),
-      draws: wonBy("Draw"),
-      weighted: meetings2.length ? { wins: teams.map(share), draws: share("Draw") } : null
-    };
-  }
-
-  // src/domain/spatial/styles.js
-  var BOX = "#fd-spatial";
-  function injectStyles2(t) {
-    addStyles(
-      "fd-spatial-css",
-      `${paperPanel(BOX, t)}
-        ${BOX} { margin: 0 0 10px; padding: 10px 12px; line-height: 1.45; }
-        ${BOX} .fd-sp-title { margin: 0 0 6px; font-size: 14px; font-weight: bold; }
-        ${BOX} .fd-sp-paper { overflow-x: auto; padding: 10px; background: ${t.bg}; border: 1px solid ${t.border}; border-radius: 4px; }
-        ${BOX} .fd-muted { color: ${t.muted}; }
-        ${BOX} .fd-team-a { color: ${t.teamA}; }
-        ${BOX} .fd-team-b { color: ${t.teamB}; }
-        ${BOX} .fd-drawn { color: ${t.draw}; }
-        ${BOX} .fd-sp { display: grid; grid-template-columns: repeat(7, max-content); text-align: center; }
-        ${BOX} .fd-sp > * { padding: 5px 12px; }
-        ${BOX} .fd-sp > .fd-sp-row { padding-left: 0; text-align: left; }
-        ${BOX} .fd-sp-row, ${BOX} .fd-sp-row ~ strong { border-top: 1px solid ${t.border}; }
-        ${BOX} .fd-sp-head { grid-column: span 3; color: ${t.muted}; font-size: 11px; text-transform: uppercase; letter-spacing: .5px; }
-        ${BOX} .fd-sp > .fd-sp-right { border-left: 1px solid ${t.border}; }`
-    );
-  }
-
-  // src/domain/spatial/box.js
-  function showSpatial(table2) {
-    const { fbref, teams } = matchHistory(table2);
-    if (!fbref.length) return;
-    injectStyles2(readTheme(table2));
-    const numbers = el("div", { class: "fd-sp-paper" });
-    const title = el("div", { class: "fd-sp-title", title: SPATIAL_HINT }, "Spatial Domination");
-    const box2 = el("div", { id: "fd-spatial", class: ON_TABLE }, title, numbers);
-    const any = spatial(lastMeetings(fbref), teams);
-    function draw() {
-      const picked = (selectedMatches(table2) || []).map(meeting).filter(Boolean);
-      numbers.innerHTML = spatialHTML({ exact: picked.length ? spatial(picked, teams) : null, any }, teams);
-    }
-    draw();
-    onSelection(table2, draw);
-    onHistoryTab(table2, (shown3) => shown3.before(box2));
-  }
-
   // src/pages/kick-offs.js
   function kickOffsOf(game) {
     const odds = keptKickOff(game);
@@ -6604,6 +6523,122 @@ ${worldfootballStyles(D, t, g)}
     onHistoryChange(draw);
   }
 
+  // src/domain/venue-record/draw.js
+  var WEIGHTED_HINT = "Experimental: the same matches in percent, newer ones counting more (weights as in the Form score)";
+  var matches = (count2) => `${count2} ${count2 === 1 ? "match" : "matches"}`;
+  var lastText = (count2) => count2 === 1 ? "last match" : `last ${count2} matches`;
+  var sameText = (count2) => count2 ? matches(count2) : "no matches at this venue";
+  var CLASSES = ["fd-team-a", "fd-team-b", "fd-drawn"];
+  var three = (texts, half = "") => texts.map((s, i) => `<strong class="${CLASSES[i]} ${i ? "" : half}">${s}</strong>`).join("");
+  function row2(name, which, { wins, draws, weighted }) {
+    const shares = weighted ? [...weighted.wins, weighted.draws].map((n2) => `${n2}%`) : ["–", "–", "–"];
+    return `
+                <div class="fd-vr-row">
+                    <span><strong>${name}</strong> <span class="fd-muted">(${which})</span></span>
+                    ${three([...wins, draws])}
+                    ${three(shares, "fd-vr-right")}
+                </div>`;
+  }
+  function recordHTML({ same, all, missing, host }, teams) {
+    const names = [esc(teams[0]), esc(teams[1]), "Draw"];
+    return `
+            <div class="fd-vr">
+                <span></span><span class="fd-vr-head">Count</span>
+                <span class="fd-vr-head fd-vr-right" title="${WEIGHTED_HINT}">🧪 Weighted</span>
+                <span></span>${three(names)}${three(names, "fd-vr-right")}
+                ${same ? row2("Same venue", sameText(same.count), same) : ""}
+                ${row2("All venues", lastText(all.count), all)}
+            </div>
+            ${missing ? `<div class="fd-vr-note fd-muted">Not counted: ${matches(missing)} hosted by ${esc(host)}, for which FBref gives no venue.</div>` : ""}`;
+  }
+
+  // src/domain/venue-record/record.js
+  var plain = (venue) => venue.trim().toLowerCase();
+  var atVenue = (meetings2, venue) => meetings2.filter((m) => m.venue && plain(m.venue) === plain(venue));
+  var withoutVenue = (meetings2, host) => meetings2.filter((m) => m.home === host && !m.venue);
+  var LAST = 5;
+  var lastMeetings = (meetings2) => [...meetings2].sort((a, b) => b.time - a.time).slice(0, LAST);
+  var NEWEST = 7;
+  var OLDEST = 3;
+  var weightOf = (i, n2) => n2 === 1 ? NEWEST : NEWEST - (NEWEST - OLDEST) * i / (n2 - 1);
+  function recordOf(meetings2, teams) {
+    const newestFirst = [...meetings2].sort((a, b) => b.time - a.time);
+    const weights = newestFirst.map((_, i) => weightOf(i, newestFirst.length));
+    const sum = (numbers) => numbers.reduce((a, b) => a + b, 0);
+    const wonBy = (winner) => meetings2.filter((m) => m.winner === winner).length;
+    const share = (winner) => Math.round(100 * sum(weights.filter((_, i) => newestFirst[i].winner === winner)) / sum(weights));
+    return {
+      count: meetings2.length,
+      wins: teams.map(wonBy),
+      draws: wonBy("Draw"),
+      weighted: meetings2.length ? { wins: teams.map(share), draws: share("Draw") } : null
+    };
+  }
+
+  // src/domain/venue-record/styles.js
+  var BOX = "#fd-venue-record";
+  var HIGHLIGHT = { light: "#ff8", dark: "#45431c" };
+  function injectStyles2(t) {
+    addStyles(
+      "fd-venue-record-css",
+      `${paperPanel(BOX, t)}
+        ${BOX} { margin: 0 0 10px; padding: 10px 12px; line-height: 1.45; }
+        ${BOX} .fd-vr-title { margin: 0 0 6px; font-size: 14px; font-weight: bold; }
+        ${BOX} .fd-vr-title span { font-size: 13px; font-weight: normal; }
+        ${BOX} .fd-vr-paper { overflow-x: auto; padding: 10px; background: ${t.bg}; border: 1px solid ${t.border}; border-radius: 4px; }
+        ${BOX} .fd-vr-note { margin-top: 6px; font-size: 12px; }
+        ${BOX} .fd-muted { color: ${t.muted}; }
+        ${BOX} .fd-team-a { color: ${t.teamA}; }
+        ${BOX} .fd-team-b { color: ${t.teamB}; }
+        ${BOX} .fd-drawn { color: ${t.draw}; }
+        ${BOX} .fd-vr { display: grid; grid-template-columns: repeat(7, max-content); text-align: center; }
+        ${BOX} .fd-vr-row { display: contents; }
+        ${BOX} .fd-vr > :not(.fd-vr-row), ${BOX} .fd-vr-row > * { padding: 5px 12px; }
+        ${BOX} .fd-vr-row > * { border-top: 1px solid ${t.border}; }
+        ${BOX} .fd-vr-row > span { padding-left: 6px; text-align: left; }
+        ${BOX} .fd-vr-row:hover > * { background: ${t.dark ? HIGHLIGHT.dark : HIGHLIGHT.light}; }
+        ${BOX} .fd-vr-head { grid-column: span 3; color: ${t.muted}; font-size: 11px; text-transform: uppercase; letter-spacing: .5px; }
+        ${BOX} .fd-vr .fd-vr-right { border-left: 1px solid ${t.border}; }`
+    );
+  }
+
+  // src/domain/venue-record/box.js
+  var HINT = "Who won the matches at the venue of this match (all of them), and the last ones at all venues.";
+  function keepWidth(box2) {
+    const observer = new ResizeObserver(([{ target }]) => {
+      const { width } = target.getBoundingClientRect();
+      if (width) box2.style.maxWidth = `${width}px`;
+    });
+    return (table2) => {
+      observer.disconnect();
+      observer.observe(table2);
+    };
+  }
+  function showVenueRecord(table2, date) {
+    const { fbref, teams } = matchHistory(table2);
+    if (!fbref.length) return;
+    injectStyles2(readTheme(table2));
+    const ground = date ? groundOn(table2, date) : null;
+    const numbers = el("div", { class: "fd-vr-paper" });
+    numbers.innerHTML = recordHTML(
+      {
+        same: ground && recordOf(atVenue(fbref, ground.venue), teams),
+        all: recordOf(lastMeetings(fbref), teams),
+        missing: ground ? withoutVenue(fbref, ground.host).length : 0,
+        host: ground && ground.host
+      },
+      teams
+    );
+    const venue = ground && el("span", { class: "fd-muted" }, ` · ${ground.venue}`);
+    const title = el("div", { class: "fd-vr-title", title: HINT }, "Venue Record", venue);
+    const box2 = el("div", { id: "fd-venue-record", class: ON_TABLE }, title, numbers);
+    const follow = keepWidth(box2);
+    onHistoryTab(table2, (shown3) => {
+      shown3.before(box2);
+      follow(shown3);
+    });
+  }
+
   // src/pages/matchup-names.js
   var HIDDEN = "fd-names-hidden";
   var SILENT = ".fd-fm, .fd-xg-n";
@@ -6668,9 +6703,9 @@ ${worldfootballStyles(D, t, g)}
   // src/pages/matchup-star.js
   function infoOf(game, table2) {
     const { matchId, date, home, away, women } = game;
-    const row3 = readUpcoming(table2).find((u) => u.date === date);
+    const row4 = readUpcoming(table2).find((u) => u.date === date);
     const url = location.origin + location.pathname;
-    const record = { date, comp: matchId.split("|")[1] || "", home, away, time: row3 ? row3.localTime : "", score: "", notes: "", url };
+    const record = { date, comp: matchId.split("|")[1] || "", home, away, time: row4 ? row4.localTime : "", score: "", notes: "", url };
     const league2 = Odds.leagueForComp(game.compId);
     return {
       ...game,
@@ -6774,6 +6809,11 @@ ${worldfootballStyles(D, t, g)}
     } catch (err) {
       console.error("[FBref Tools] Hiding the team names failed:", err);
     }
+    try {
+      showVenueRecord(table2, game && game.date);
+    } catch (err) {
+      console.error("[FBref Tools] Venue Record failed:", err);
+    }
     showXgCard(box2, game, matchupStar(game, table2)).catch((err) => console.warn("[FBref Tools] xGaura card:", err));
     showSummary({ box: form, table: table2, game });
   }
@@ -6805,12 +6845,6 @@ ${worldfootballStyles(D, t, g)}
         showMatchupBox();
       } catch (err) {
         console.error("[FBref Tools] Recent form failed:", err);
-      }
-      try {
-        const table2 = historyTable();
-        if (table2) showSpatial(table2);
-      } catch (err) {
-        console.error("[FBref Tools] Spatial Domination failed:", err);
       }
       openIfReturning();
     };
@@ -6861,7 +6895,7 @@ ${worldfootballStyles(D, t, g)}
     { class: "fd-wf-btn fd-wf-soft", href: "https://fbref.com" + p.fbrefUrl },
     `← Back to FBref${p.teams.length ? ` (${p.teams.join(" v ")})` : ""}`
   );
-  var row2 = (...content) => el("div", { class: "fd-wf-row" }, ...content);
+  var row3 = (...content) => el("div", { class: "fd-wf-row" }, ...content);
   var h2hPageOf = (game) => `${game.u}head-to-head/`;
   function runDay() {
     const { date, games } = readDayPage();
@@ -6880,7 +6914,7 @@ ${worldfootballStyles(D, t, g)}
   }
   function showSaved(date, games, detour) {
     const saved = `saved ${games.length} games for ${dottedDate(date)}. FBref head-to-head pages can now link to them.`;
-    bar(el("span", {}, el("b", {}, "FBref Tools: "), saved), detour ? row2(backLink(detour)) : null);
+    bar(el("span", {}, el("b", {}, "FBref Tools: "), saved), detour ? row3(backLink(detour)) : null);
   }
   function showFound(game, detour) {
     saveWorldfootballDetour({ ...detour, wfMatchId: game.id });
@@ -6889,7 +6923,7 @@ ${worldfootballStyles(D, t, g)}
     onPage?.scrollIntoView({ block: "center" });
     bar(
       el("div", {}, el("b", {}, "FBref Tools: "), `found ${game.h} – ${game.a}.`),
-      row2(el("a", { class: "fd-wf-btn", href: h2hPageOf(game) }, "Open head-to-head →"), backLink(detour))
+      row3(el("a", { class: "fd-wf-btn", href: h2hPageOf(game) }, "Open head-to-head →"), backLink(detour))
     );
   }
   function askWhichGame(date, games, detour) {
@@ -6898,7 +6932,7 @@ ${worldfootballStyles(D, t, g)}
     bar(
       el("div", { class: "fd-wf-warn" }, `Couldn't recognise ${detour.teams.join(" v ")} in the ${dottedDate(date)} list.`),
       picks.length ? pickList(picks, detour) : null,
-      row2(
+      row3(
         near2.map((d) => el("a", { class: "fd-wf-btn fd-wf-soft", href: `/matches-today/dn${d}/` }, `Try ${dottedDate(d)}`)),
         backLink(detour)
       )
@@ -6954,14 +6988,14 @@ ${worldfootballStyles(D, t, g)}
   }
   function wayBack(p, sameGame, h) {
     if (!p) return [el("div", {}, "They'll be used on the FBref head-to-head page for these teams.")];
-    if (sameGame) return [row2(Object.assign(backLink(p), { className: "fd-wf-btn" }))];
+    if (sameGame) return [row3(Object.assign(backLink(p), { className: "fd-wf-btn" }))];
     const use = () => {
       saveHistory(h, p.pairKey);
       location.href = backLink(p).href;
     };
     const [home, away] = p.teams;
     const question = home ? `Is this ${home} v ${away}, the game you came from?` : "Are these the two teams you came from?";
-    return [el("div", {}, question), row2(button("Yes, use them there", use, { class: "fd-wf-btn" }), backLink(p))];
+    return [el("div", {}, question), row3(button("Yes, use them there", use, { class: "fd-wf-btn" }), backLink(p))];
   }
   function runWorldfootball() {
     if (WORLDFOOTBALL_H2H_PAGES.test(location.pathname)) runH2H();
@@ -6969,7 +7003,7 @@ ${worldfootballStyles(D, t, g)}
   }
 
   // src/main.js
-  var VERSION = "3.12.0";
+  var VERSION = "3.13.0";
   var WORLDFOOTBALL_PAGES = { test: (p) => WORLDFOOTBALL_DAY_PAGES.test(p) || WORLDFOOTBALL_H2H_PAGES.test(p) };
   var MODULES = [
     { name: "Daily Match Watchlist", host: "fbref.com", pages: DAILY_PAGES, run: () => runDaily({ version: VERSION }) },

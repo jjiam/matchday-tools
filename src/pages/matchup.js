@@ -1,9 +1,7 @@
 // Head-to-head page (/en/stathead/matchup/teams/<id>/<id>/...): adds the "Analyze" and "Astro" tabs
-// the box with recent form and xG, and the Spatial Domination box.
-import { historyTable } from '../adapters/fbref/index.js';
+// the box with recent form and xG, and the Venue Record box.
 import { registerTab, mountTabs, refreshTabs } from './tabs.js';
 import { openDayNumbers } from '../domain/day-numbers/index.js';
-import { showSpatial } from '../domain/spatial/index.js';
 import { RETURN_HASH } from '../domain/past-meetings/index.js';
 import { openAstroPanel } from '../astro/index.js';
 import { kickOffsOf } from './kick-offs.js';
@@ -41,12 +39,6 @@ export function runMatchup() {
             showMatchupBox();
         } catch (err) {
             console.error('[FBref Tools] Recent form failed:', err);
-        }
-        try {
-            const table = historyTable();
-            if (table) showSpatial(table);
-        } catch (err) {
-            console.error('[FBref Tools] Spatial Domination failed:', err);
         }
         openIfReturning();
     };

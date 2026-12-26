@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.13.0 — 2026-12-26
+
+- Spatial Domination is now called **Venue Record**, in FBref's words: **Same venue** (all matches at the ground where this match is
+  played, counted without a click) and **All venues** (the last 5 matches).
+- The count of rows picked with "Show Only Selected Rows" is gone.
+- The row under the cursor is highlighted, and the box is never wider than the match table.
+- Tests: 359 → 363.
+
 ## 3.12.0 — 2026-12-26
 
 - Spatial Domination is a box of its own, always there right above FBref's match table, on each of its tabs; no click on Analyze

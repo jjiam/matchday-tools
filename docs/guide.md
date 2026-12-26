@@ -169,18 +169,19 @@ about 2 MB from jsDelivr, once per page) and calculates with them: these files a
 ephemeris. If they can't be loaded, the built-in Moshier ephemeris is used. The line under the board title says which one was used.
 Licence: `@swisseph/browser` is AGPL-3.0, and the Swiss Ephemeris is dual-licensed by Astrodienst (AGPL or commercial).
 
-**Spatial Domination.** The box right above FBref's match table, there on each of FBref's tabs without a click, counts who won a few
-chosen meetings (no box when the teams have never met):
+**Venue Record.** The box right above FBref's match table, there on each of FBref's tabs without a click, tells who won the past
+matches (no box when the teams have never met). It says "venue" and "matches", as FBref does:
 
-- **Spatial exact:** click rows in FBref's table, then FBref's own button **Show Only Selected Rows**: the rows left are counted.
-  **Show All Rows** takes this row of the table away. It works on the *All Matches* tab. (FBref marks picked rows with the class `rowSum` and the
-  table with `isolate`.)
-- **Spatial any:** the last 5 games in FBref's table, on any ground; fewer when there aren't as many.
-- **🧪 weighted** (experimental): the same games in percent, newer ones counting more. The weights fall evenly from the newest game to
-  the oldest, which counts 3/7 as much; for 5 games they are the Form score's (0.28, 0.24, 0.20, 0.16, 0.12). By order, not by age.
-  Each percentage is rounded, so three of them can add up to 99 or 101.
+- **Same venue:** all matches at the ground where this match is played (named beside the title): the match the page was opened for,
+  else the next one. The venue is compared by FBref's name for it, so a renamed ground is another one. Without a venue for the
+  match this row is left out.
+- **All venues:** the last 5 matches, wherever they were played; fewer when there aren't as many.
+- **🧪 Weighted** (experimental): the same matches in percent, newer ones counting more. The weights fall evenly from the newest match
+  to the oldest, which counts 3/7 as much; for 5 matches they are the Form score's (0.28, 0.24, 0.20, 0.16, 0.12). By order, not by
+  age. Each percentage is rounded, so three of them can add up to 99 or 101.
 
-Fixtures without a score don't count, and neither do worldfootball's meetings. Nothing is saved.
+FBref gives no venue for many matches before about 1992. They are not counted for the same venue; a note tells how many of the
+host's matches that are. worldfootball's meetings don't count. Nothing is saved.
 
 ## Older meetings from worldfootball.net
 
@@ -284,10 +285,10 @@ src/
       power-store.js        saved power dates (⚡)
       texts.js, draw.js     what the panel says; its markup
       panel.js, styles.js   the panel: clicks, and what is saved
-    spatial/              Spatial Domination: who won the rows picked, and the last 5 meetings; as counts and weighted
-      spatial.js            the numbers
+    venue-record/         Venue Record: who won at the venue of the match, and the last 5 matches; as counts and weighted
+      record.js             the numbers
       box.js, draw.js, styles.js   the box above the match table
-    past-meetings/        all earlier meetings of two teams: data, used by day-numbers/, spatial/ and meetings-summary/
+    past-meetings/        all earlier meetings of two teams: data, used by day-numbers/, venue-record/ and meetings-summary/
       match-history.js      the one place to ask: FBref's meetings plus the saved older ones, once checked
       meeting.js            one meeting as plain data
       history-merge.js      merging worldfootball meetings into FBref's (with the safety checks)
@@ -352,7 +353,7 @@ test/
   form.test.js          recent form: links saved from the day's matches, team pages read once and kept, refusals;
                         head-to-head average
   backup.test.js        Export / Import
-  spatial.test.js       Spatial Domination: counts, weights, the box above the table and its place on each tab
+  venue-record.test.js  Venue Record: counts, weights, venues, the box above the table, its width and place on each tab
   day-numbers.test.js   match history as data; exact, family and power numbers, verdict
   history-uses.test.js  Day Numbers panel, averages and scorebox against a record of 2.27.1: every day, six pages
   odds-requests.test.js every request to both providers, and what is saved, as 2.29.0 did
