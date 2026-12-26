@@ -189,6 +189,18 @@ host's matches that are. worldfootball's meetings don't count. Nothing is saved.
 
 ## Older meetings from worldfootball.net
 
+**From the day's matches page** (a trial; the plan is in `docs/roadmap.md`, R44): the **History** column reads them in a background tab.
+
+- **🌐 Warm up worldfootball**, above the leagues, opens worldfootball's list of the page's day in front. Confirm its browser check, if
+  there is one. When the list has come, the tab closes and the line says **✓ ready**. That holds for 30 minutes after its last answer.
+- **read** on a row reads that match: several clicks queue up, 3 seconds apart. **✓ 52** = 52 past meetings saved; they are used on the
+  match's head-to-head page, after the usual check against FBref's.
+- **⚠** = it didn't work; the hover text says why. A click opens the page by hand, and the row follows when it is saved there. When
+  nothing comes any more, the rows still waiting are dropped and a warm-up is asked for.
+
+**From a match's head-to-head page:**
+
+
 1. Open worldfootball's **Today** page (or any day: `/matches-today/dnYYYY-MM-DD/`). The script saves that day's games; a small bar confirms it.
 2. On the FBref head-to-head page, click **Analyze**. Under "Parsed … matches" there is a link:
    - **Older matches on worldfootball →** when the game is in a saved day list (matched by team names and kick-off time), or
@@ -237,6 +249,7 @@ src/
   pages/                what runs on each page
     daily.js              daily pages: puts the parts together, says what is redrawn when
     daily-stars.js        the ☆ on every row, and what was read from it
+    daily-history.js      older meetings from the page: the warm-up, and the History column
     daily-odds.js         buying odds from the page; "Enable <league>?" after a star
     matchup.js            head-to-head pages: adds the Analyze and Astro tabs and the box above the table
     matchup-star.js       the ☆ there; match-look.js: what the watchlist takes over about a match
@@ -298,6 +311,7 @@ src/
       history-merge.js      merging worldfootball meetings into FBref's (with the safety checks)
       worldfootball.js      everything that reads worldfootball.net (day lists, head-to-head)
       worldfootball-store.js      saved day lists, head-to-head lists, the detour to worldfootball
+      worldfootball-tab.js  opens its pages in a tab, waits for them and closes it: the warm-up, one match
       worldfootball-ui/     the worldfootball line in the Day Numbers panel, review of a list that fails the check
     meetings-summary/     head-to-head average, and the older meetings beside FBref's scorebox
   astro/
@@ -358,6 +372,7 @@ test/
                         head-to-head average
   backup.test.js        Export / Import
   venue-record.test.js  Venue Record: counts, weights, venues, the box above the table, its width and place on each tab
+  daily-history.test.js the warm-up and the History column, with stand-ins for the tabs
   day-numbers.test.js   match history as data; exact, family and power numbers, verdict
   history-uses.test.js  Day Numbers panel, averages and scorebox against a record of 2.27.1: every day, six pages
   odds-requests.test.js every request to both providers, and what is saved, as 2.29.0 did
@@ -441,6 +456,7 @@ the new file).
 | `fbt_worldfootballDays` | worldfootball day lists | 5 days after that day | no | `domain/past-meetings/worldfootball-store.js` |
 | `fbt_worldfootballLists` | older meetings of two teams, linked to FBref pages | the 300 saved last | yes | `domain/past-meetings/worldfootball-store.js` |
 | `fbt_worldfootballDetour` | during a detour to worldfootball: the FBref page to return to, and the game | 3 hours | no | `domain/past-meetings/worldfootball-store.js` |
+| `fbt_worldfootballVisit` | when a page of worldfootball last came, and what it had | the last one | no | `domain/past-meetings/worldfootball-store.js` |
 | `fbt_venueTeams` | teams and their grounds from Wikidata; looked up again after 90 days | always | no | `astro/place-store.js` |
 | `fbt_venues` | places found for venue names | always | no | `astro/place-store.js` |
 | `fbt_venueFixes` | your own coordinates for a venue | until you remove them | yes | `astro/place-store.js` |

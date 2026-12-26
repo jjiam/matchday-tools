@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.15.0 — 2026-12-26
+
+- **A trial on the day's matches page:** past meetings from worldfootball without leaving the page. **Warm up worldfootball** opens its
+  list of the day in front, for a browser check if there is one; then a click on **read** in the new History column reads a match in a
+  background tab. ⚠ says what went wrong and opens the page by hand.
+- Tests: 368 → 374.
+
 ## 3.14.1 — 2026-12-26
 
 - The xG card on head-to-head pages, and the xG columns, no longer wait for xGaura's slow list. The two quick parts of its list are

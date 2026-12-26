@@ -22,6 +22,10 @@ export function keyFromHref(href) {
     return m ? pairKey(m[1], m[2]) : null;
 }
 
+// The head-to-head page of a pair: the address of a link when it leads there, else one made from the two team IDs.
+export const matchupPath = (href, key) =>
+    keyFromHref(href) === key ? new URL(href, FBREF).pathname : `/en/stathead/matchup/teams/${key}/`;
+
 // ── Competitions: /en/comps/<id>/... ──
 export const COMP_LINK = 'a[href*="/en/comps/"]';
 export const compIdOfHref = href => (String(href || '').match(/\/en\/comps\/(\d+)\//) || [])[1] || null;

@@ -4,8 +4,7 @@ Ideas that are agreed but not built. What is built is in `CHANGELOG.md`.
 
 ## R44 — Power numbers for a whole league, from worldfootball
 
-The owner agreed to the flow (26 Dec 2026). The warm-up was the owner's idea; its picture was shown, the go-ahead for building it is
-still open.
+The owner agreed to the flow (26 Dec 2026); the warm-up was the owner's idea. Step 1 is on `develop` (3.15.0) for the owner to try.
 
 **What for:** older meetings need a detour by hand for every match. Here one click on a league of the day's matches page reads
 worldfootball's head-to-head lists of all its matches in a background tab, and marks the rows with power numbers.
@@ -43,7 +42,7 @@ head-to-head page is opened; until then the hover text says "not checked yet".
 
 ### Steps, each tried by the owner on `develop`
 
-- [ ] 1. Trial: the warm-up, then one match in a background tab. To find out: does the tab close by itself in Firefox and Chrome,
+- [ ] 1. (built, being tried) Trial: the warm-up, then one match in a background tab. To find out: does the tab close by itself in Firefox and Chrome,
       does a page in the background load and save, does a check show up?
 - [ ] 2. A whole league: queue, row states, errors and the way by hand.
 - [ ] 3. Power numbers on the rows and in the watchlist. Exact and family numbers can follow from the same lists.

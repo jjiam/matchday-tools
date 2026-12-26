@@ -17,6 +17,7 @@ const SAVED = {
     worldfootballDetour: worldfootballTrip, // renamed in 3.3.0
     hiddenNames: { on: true, secret: 'secret' }, // new in 3.6.0
     revealedNames: { '2026-12-26|Premier League|Crystal Palace|Manchester Utd': 1 },
+    worldfootballVisit: { at: NOW, url: '/matches-today/dn2026-12-20/', count: 142, check: false }, // new in 3.15.0
 };
 const BACKUP = fixture('backup-3.0.0.json');
 const GUIDE = readFileSync(new URL('../docs/guide.md', import.meta.url), 'utf8');

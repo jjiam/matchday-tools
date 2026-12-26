@@ -1,10 +1,21 @@
 // What other modules may import from adapters/fbref/ (re-exports only).
-export { DAILY_PAGES, FBREF, MATCHUP_PAGES, dateOfDayPath, dayPath, keyFromHref, matchupLinkAt, matchupLinks } from './addresses.js';
+export {
+    DAILY_PAGES,
+    FBREF,
+    MATCHUP_PAGES,
+    dateOfDayPath,
+    dayPath,
+    keyFromHref,
+    matchupLinkAt,
+    matchupLinks,
+    matchupPath,
+} from './addresses.js';
 export {
     SPARE_COLUMNS,
     compIdOf,
     compNameOf,
     extraCells,
+    firstCompetition,
     gameOfMatchupLink,
     gamesToPlay,
     getPageDate,

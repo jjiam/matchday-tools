@@ -29,6 +29,9 @@ function reportPath(href) {
     return m ? m[1] : null;
 }
 
+// Something else in place of worldfootball's own page: Cloudflare's browser check ("Just a moment…"), or a refusal.
+export const isBrowserCheck = (doc = document) => !doc.getElementById('hs-content');
+
 // The date a day list shows (YYYY-MM-DD).
 function dayPageDate(doc = document, path = location.pathname) {
     const m = path.match(/\/dn(\d{4}-\d{2}-\d{2})\/?/);

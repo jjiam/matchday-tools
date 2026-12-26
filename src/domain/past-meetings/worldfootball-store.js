@@ -20,6 +20,9 @@ export function saveDay(date, games) {
 
 const savedDays = () => read('worldfootballDays');
 
+// How many games the saved list of a day has.
+export const savedGames = date => ((savedDays()[date] || {}).games || []).length;
+
 // ── Finding a game ──
 const fixtureOf = fx => ({ utc: fx.utc, date: fx.date, women: fx.women, home: withAliases(fx.homeNames), away: withAliases(fx.awayNames) });
 const candidateOf = g => ({
@@ -71,6 +74,10 @@ export function endWorldfootballDetour() {
     write('worldfootballDetour', null);
 }
 
+// ── Visits ── every page of worldfootball the script runs on says that it has come.
+export const noteVisit = visit => write('worldfootballVisit', { at: Date.now(), url: location.pathname, count: 0, check: false, ...visit });
+export const lastVisit = () => read('worldfootballVisit');
+
 // ── Head-to-head lists ──
 // rec: { teams: [{id,name},{id,name}], matches, url, matchId }; fbrefPair links it to an FBref page.
 export function saveHistory(rec, fbrefPair = null) {
@@ -96,6 +103,18 @@ export function linkHistory(wfKey, fbrefPair) {
     if (!rec || (rec.fbrefPairs || []).includes(fbrefPair)) return;
     rec.fbrefPairs = [...(rec.fbrefPairs || []), fbrefPair];
     write('worldfootballLists', all);
+}
+
+// The list read from the head-to-head page of a game (as in the day lists) → { key, at } or null.
+export function listOfGame(game) {
+    const hit = Object.entries(read('worldfootballLists')).find(([, rec]) => rec.url.includes(`/ma${game.id}/`));
+    return hit ? { key: hit[0], at: hit[1].at } : null;
+}
+
+// "<FBref pair>" → how many meetings the list linked to it has.
+export function linkedLists() {
+    const lists = Object.values(read('worldfootballLists'));
+    return new Map(lists.flatMap(rec => (rec.fbrefPairs || []).map(pair => [pair, rec.matches.length])));
 }
 
 // Your decision on a list that failed the check, for one FBref page. names: { wfId: FBref name }, or null to take it back.

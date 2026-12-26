@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         FBref Tools — Daily Watchlist + Day Numbers
 // @namespace    http://tampermonkey.net/
-// @version      3.14.1
+// @version      3.15.0
 // @description  FBref daily pages: match watchlist with odds, xG and power dates. FBref head-to-head pages: Day Numbers (with older meetings from worldfootball.net) and the Astro board.
 // @author       AI Collaborator
 // @homepageURL  https://github.com/jjiam/matchday-tools
@@ -157,6 +157,8 @@
     ),
     // The detour to worldfootball: where to return to, and for which game (3 hours)
     worldfootballDetour: single(shape({ at: number, pairKey: optional(text), teams: listOf(text) })),
+    // The last page of worldfootball the script ran on: how many games or meetings it had; check: a browser check came instead
+    worldfootballVisit: single(shape({ at: number, url: text, count: number, check: flag })),
     // "<date>": xGaura lists (5 days after they were read)
     xgDays: forDays(
       entries(shape({ at: number, from: text, games: listOf(shape({ id: text, h: text, a: text, xh: number, xa: number })) })),
@@ -715,6 +717,47 @@
     if (style.textContent !== css) style.textContent = css;
   }
 
+  // src/infrastructure/dom/dialog.js
+  var DIALOG_CSS = `
+    .fd-ask-overlay { position: fixed; inset: 0; z-index: ${LAYER.overPage}; background: rgba(0,0,0,.35); }
+    .fd-ask-overlay .fd-ask { max-width: 380px; margin: 18vh auto 0; padding: 18px 20px; border-radius: 10px;
+        background: #fff; color: ${COLOR.text}; box-shadow: 0 10px 40px rgba(0,0,0,.35); font: 14px/1.45 ${FONT}; }
+    .fd-ask h3 { margin: 0 0 8px; font-size: 16px; }
+    .fd-ask p { margin: 0 0 6px; }
+    .fd-ask p.fd-ask-note { margin: 0 0 14px; color: ${COLOR.quiet}; font-size: 12px; }
+    .fd-ask-buttons { display: flex; gap: 8px; justify-content: flex-end; }
+    .fd-ask .fd-ask-buttons button { padding: 6px 14px; border: 1px solid ${COLOR.buttonLine}; border-radius: 6px;
+        background: #fff; color: ${COLOR.text}; font: bold 13px ${FONT}; cursor: pointer; }
+    .fd-ask .fd-ask-buttons .fd-ask-yes { ${buttonColours().solid} }
+`;
+  function ask({ title, body, yes }) {
+    return new Promise((resolve) => {
+      const done = (answer) => {
+        document.removeEventListener("keydown", onKey, true);
+        overlay.remove();
+        resolve(answer);
+      };
+      const onKey = (e) => {
+        if (e.key === "Escape") {
+          e.stopPropagation();
+          done(false);
+        }
+      };
+      const go = button(yes, () => done(true), { class: "fd-ask-yes" });
+      const buttons = el(
+        "div",
+        { class: "fd-ask-buttons" },
+        button("Not now", () => done(false), { class: "fd-ask-no" }),
+        go
+      );
+      const box2 = el("div", { class: "fd-ask", role: "dialog", "aria-modal": "true" }, el("h3", {}, ...title), ...body, buttons);
+      const overlay = el("div", { class: "fd-ask-overlay", on: { click: (e) => e.target === overlay && done(false) } }, box2);
+      document.addEventListener("keydown", onKey, true);
+      document.body.append(overlay);
+      go.focus();
+    });
+  }
+
   // src/infrastructure/dom/time.js
   function utcOffsetMinutes(utcMs, localHHMM) {
     const m = String(localHHMM || "").match(/^(\d{1,2}):(\d{2})/);
@@ -799,6 +842,7 @@
     const m = String(href || "").match(/\/en\/stathead\/matchup\/teams\/([A-Za-z0-9]{8})\/([A-Za-z0-9]{8})/);
     return m ? pairKey(m[1], m[2]) : null;
   }
+  var matchupPath = (href, key) => keyFromHref(href) === key ? new URL(href, FBREF).pathname : `/en/stathead/matchup/teams/${key}/`;
   var COMP_LINK = 'a[href*="/en/comps/"]';
   var compIdOfHref = (href) => (String(href || "").match(/\/en\/comps\/(\d+)\//) || [])[1] || null;
 
@@ -922,6 +966,10 @@
     if (!home || !away || !key) return null;
     const table2 = row4.closest("table");
     return { key, row: row4, home, away, utc: kickOffOf(row4), compId: table2 ? compIdOf(table2) : null };
+  }
+  function firstCompetition() {
+    const [table2] = scheduleTables();
+    return table2 ? document.getElementById(`all_${table2.id}`) || table2.closest(".table_wrapper") || table2 : null;
   }
   function headingOf(table2) {
     const wrap = document.getElementById(`all_${table2.id}`) || table2.closest(".table_wrapper");
@@ -1309,12 +1357,12 @@
     const channel = typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel(CHANNEL);
     const send = (message) => channel && channel.postMessage({ from: "opener", ...message });
     let count2 = 0;
-    const waiting = /* @__PURE__ */ new Map();
+    const waiting2 = /* @__PURE__ */ new Map();
     const heard = {
       pong: (m) => change(answered(now, m, Date.now())),
       ack({ n: n2 }) {
-        clearTimeout(waiting.get(n2));
-        waiting.delete(n2);
+        clearTimeout(waiting2.get(n2));
+        waiting2.delete(n2);
       },
       // "OTHER FIXTURES" in the second tab: show that day here.
       day({ url }) {
@@ -1352,13 +1400,13 @@
     function sendLink(url) {
       const n2 = ++count2;
       const noAnswer = () => {
-        waiting.delete(n2);
+        waiting2.delete(n2);
         now = gone(now);
         openTab(url);
         change(now);
       };
       send({ type: "go", url, n: n2 });
-      waiting.set(n2, setTimeout(noAnswer, ACK_WAIT));
+      waiting2.set(n2, setTimeout(noAnswer, ACK_WAIT));
       change(linkSent(now, split()));
     }
     let beat = 0;
@@ -1377,8 +1425,8 @@
       clearInterval(beat);
       beat = 0;
       document.removeEventListener("click", onClick, false);
-      for (const timer of waiting.values()) clearTimeout(timer);
-      waiting.clear();
+      for (const timer of waiting2.values()) clearTimeout(timer);
+      waiting2.clear();
     }
     const makeRoom = () => document.body.classList.toggle("fd-mb-compact", now.on);
     function turn(on) {
@@ -1547,7 +1595,7 @@
   var COVER = "fd-cover";
   var LEAVE = "script, style, noscript, textarea, select";
   var HINTS = ["title", "aria-label"];
-  function createCover({ swap, silent, mute, muted }) {
+  function createCover({ swap, silent: silent2, mute, muted }) {
     const hints = /* @__PURE__ */ new Map();
     let observer = null;
     function texts() {
@@ -1588,7 +1636,7 @@
       for (const e of document.body.querySelectorAll("[title], [aria-label]"))
         for (const name of HINTS) {
           const text3 = e.getAttribute(name);
-          const shown3 = e.matches(silent) ? "" : swap(text3 || "");
+          const shown3 = e.matches(silent2) ? "" : swap(text3 || "");
           if (!text3 || shown3 === text3) continue;
           hints.set(e, { ...hints.get(e), [name]: { was: text3, shown: shown3 } });
           e.setAttribute(name, shown3);
@@ -2149,7 +2197,7 @@
       return {};
     }
   }
-  async function ask(path, params = {}) {
+  async function ask2(path, params = {}) {
     const key = settings2().apiKey;
     if (!key) throw new OddsError("no key", "No API key set");
     const answer = await request(`${API}${path}?${new URLSearchParams(params)}`, {
@@ -2161,7 +2209,7 @@
     throw new OddsError(kindOf(answer.status, code), `HTTP ${answer.status}${message ? ` — ${message}` : ""}`);
   }
   async function checkTheOddsApi() {
-    const { headers } = await ask("/v4/sports");
+    const { headers } = await ask2("/v4/sports");
     if (headers["x-requests-remaining"] === void 0) throw new Error("No credit count in the answer");
   }
   async function buyFromTheOddsApi(keys, { onStep, save, onError }) {
@@ -2170,7 +2218,7 @@
       const { name } = leagueByKey(key) || { name: key };
       onStep(name);
       try {
-        const answer = await ask(`/v4/sports/${key}/odds`, {
+        const answer = await ask2(`/v4/sports/${key}/odds`, {
           bookmakers: books.join(","),
           markets: "h2h",
           // 1X2 only: double chance is worked out from it
@@ -2483,50 +2531,16 @@
 
   // src/domain/odds/odds-ui/enable-dialog.js
   function askEnableLeague({ league: league2, keptAgo, cost, canFetch, womenOff }) {
-    return new Promise((resolve) => {
-      const done = (yes2) => {
-        document.removeEventListener("keydown", onKey, true);
-        overlay.remove();
-        resolve(yes2);
-      };
-      const onKey = (e) => {
-        if (e.key === "Escape") {
-          e.stopPropagation();
-          done(false);
-        }
-      };
-      const what = keptAgo ? `Its odds are already kept (fetched ${keptAgo} ago) and will fill the table. No credits.` : canFetch ? cost === "1 req" ? "Its odds will be fetched: 1 OddsPapi request." : `Its odds will be fetched: ${cost === "1 cr" ? "1 credit" : cost} (free if it has no games).` : "No odds are kept for it yet. Add its provider key in ⚙️ to fetch them.";
-      const yes = button("Enable", () => done(true), { class: "fd-enable-yes" });
-      const box2 = el(
-        "div",
-        {
-          class: "fd-enable-dialog",
-          role: "dialog",
-          "aria-modal": "true"
-        },
-        el("h3", {}, `Enable ${league2.name}?`, league2.women ? womenBadge() : null),
+    const what = keptAgo ? `Its odds are already kept (fetched ${keptAgo} ago) and will fill the table. No credits.` : canFetch ? cost === "1 req" ? "Its odds will be fetched: 1 OddsPapi request." : `Its odds will be fetched: ${cost === "1 cr" ? "1 credit" : cost} (free if it has no games).` : "No odds are kept for it yet. Add its provider key in ⚙️ to fetch them.";
+    return ask({
+      title: [`Enable ${league2.name}?`, league2.women ? womenBadge() : null],
+      body: [
         el("p", {}, `${league2.name} is one of your exceptions, so its odds aren't fetched or shown.`),
         el("p", {}, what),
         womenOff ? el("p", {}, "This also turns on Include women's competitions.") : null,
-        el("p", { class: "fd-enable-note" }, "The game stays in your watchlist either way."),
-        el(
-          "div",
-          { class: "fd-enable-buttons" },
-          button("Not now", () => done(false), { class: "fd-enable-no" }),
-          yes
-        )
-      );
-      const overlay = el(
-        "div",
-        {
-          class: "fd-enable-overlay",
-          on: { click: (e) => e.target === overlay && done(false) }
-        },
-        box2
-      );
-      document.addEventListener("keydown", onKey, true);
-      document.body.append(overlay);
-      yes.focus();
+        el("p", { class: "fd-ask-note" }, "The game stays in your watchlist either way.")
+      ],
+      yes: "Enable"
     });
   }
 
@@ -2773,16 +2787,6 @@
         border-radius: 4px !important; background: #fff !important; cursor: pointer !important; font: 12px/18px ${FONT} !important;
         vertical-align: middle !important; color: ${COLOR.text} !important; }
 
-    .fd-enable-overlay { position: fixed; inset: 0; z-index: ${LAYER.overPage}; background: rgba(0,0,0,.35); }
-    .fd-enable-overlay .fd-enable-dialog { max-width: 380px; margin: 18vh auto 0; padding: 18px 20px; border-radius: 10px;
-        background: #fff; color: ${COLOR.text}; box-shadow: 0 10px 40px rgba(0,0,0,.35); font: 14px/1.45 ${FONT}; }
-    .fd-enable-dialog h3 { margin: 0 0 8px; font-size: 16px; }
-    .fd-enable-dialog p { margin: 0 0 6px; }
-    .fd-enable-dialog p.fd-enable-note { margin: 0 0 14px; color: ${COLOR.quiet}; font-size: 12px; }
-    .fd-enable-buttons { display: flex; gap: 8px; justify-content: flex-end; }
-    .fd-enable-dialog .fd-enable-buttons button { padding: 6px 14px; border: 1px solid ${COLOR.buttonLine}; border-radius: 6px;
-        background: #fff; color: ${COLOR.text}; font: bold 13px ${FONT}; cursor: pointer; }
-    .fd-enable-dialog .fd-enable-buttons .fd-enable-yes { ${buttonColours().solid} }
 `;
 
   // src/domain/odds/odds-ui/strip.js
@@ -4708,9 +4712,9 @@ ${sourceOf(x)}` };
   }
   async function lookUp({ venue, homeSquad, date }) {
     const errors = [];
-    const tryTo = async (what, ask2) => {
+    const tryTo = async (what, ask3) => {
       try {
-        return await ask2();
+        return await ask3();
       } catch (e) {
         errors.push(`${what}: ${e.message}`);
         return null;
@@ -5282,6 +5286,7 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
     return days[date].games.length;
   }
   var savedDays = () => read("worldfootballDays");
+  var savedGames = (date) => ((savedDays()[date] || {}).games || []).length;
   var fixtureOf2 = (fx) => ({ utc: fx.utc, date: fx.date, women: fx.women, home: withAliases(fx.homeNames), away: withAliases(fx.awayNames) });
   var candidateOf = (g) => ({
     utc: g.tk ? g.t : null,
@@ -5318,6 +5323,8 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
   function endWorldfootballDetour() {
     write("worldfootballDetour", null);
   }
+  var noteVisit = (visit) => write("worldfootballVisit", { at: Date.now(), url: location.pathname, count: 0, check: false, ...visit });
+  var lastVisit = () => read("worldfootballVisit");
   function saveHistory(rec, fbrefPair = null) {
     if (!rec.teams) return null;
     const key = wfPairKey(rec.teams[0].id, rec.teams[1].id);
@@ -5337,6 +5344,14 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
     if (!rec || (rec.fbrefPairs || []).includes(fbrefPair)) return;
     rec.fbrefPairs = [...rec.fbrefPairs || [], fbrefPair];
     write("worldfootballLists", all);
+  }
+  function listOfGame(game) {
+    const hit = Object.entries(read("worldfootballLists")).find(([, rec]) => rec.url.includes(`/ma${game.id}/`));
+    return hit ? { key: hit[0], at: hit[1].at } : null;
+  }
+  function linkedLists() {
+    const lists = Object.values(read("worldfootballLists"));
+    return new Map(lists.flatMap((rec) => (rec.fbrefPairs || []).map((pair) => [pair, rec.matches.length])));
   }
   function acceptHistory(wfKey, fbrefPair, names) {
     const all = read("worldfootballLists");
@@ -5461,6 +5476,7 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
     const m = String(href || "").match(/(\/match-report\/[^/]+\/[^/]+\/ma\d+\/[^/]+\/)/);
     return m ? m[1] : null;
   }
+  var isBrowserCheck = (doc = document) => !doc.getElementById("hs-content");
   function dayPageDate(doc = document, path = location.pathname) {
     const m = path.match(/\/dn(\d{4}-\d{2}-\d{2})\/?/);
     if (m) return m[1];
@@ -5545,6 +5561,89 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
       matches: matches2,
       url: path
     };
+  }
+
+  // src/domain/past-meetings/worldfootball-tab.js
+  var READY = 30 * MINUTE;
+  var WAIT = 4e4;
+  var SETTLE2 = 200;
+  var LOOKS = 15;
+  var dayPath2 = (date) => `/matches-today/dn${date}/`;
+  var matchPath = (game) => `${game.u}head-to-head/`;
+  var silent = false;
+  var tab = null;
+  var waiting = null;
+  function onVisit(fn) {
+    onChange("worldfootballVisit", () => {
+      const visit = lastVisit();
+      if (visit && !visit.check) silent = false;
+      if (visit && waiting) waiting(visit);
+      fn();
+    });
+  }
+  function worldfootballState(date, now = Date.now()) {
+    const visit = lastVisit();
+    const at = visit && !visit.check ? visit.at : null;
+    const games = savedGames(date);
+    return { ready: !silent && games > 0 && at !== null && now - at < READY, at, games, silent };
+  }
+  function closeTab() {
+    const old = tab;
+    tab = null;
+    if (old && old.close) old.close();
+  }
+  var hasList = (game) => {
+    const list2 = listOfGame(game);
+    return !!list2 && Date.now() - list2.at < DAY2;
+  };
+  function openPage(path, { front, answers }) {
+    closeTab();
+    return new Promise((resolve) => {
+      const done = (visit) => {
+        waiting = null;
+        clearTimeout(timer);
+        resolve(visit);
+      };
+      const timer = front ? void 0 : setTimeout(() => done(null), WAIT);
+      waiting = (visit) => answers(visit) && done(visit);
+      const mine = GM_openInTab(WORLDFOOTBALL + path, { active: front, insert: true });
+      tab = mine;
+      if (!mine) return;
+      mine.onclose = () => {
+        if (tab !== mine) return;
+        tab = null;
+        done(null);
+      };
+    });
+  }
+  async function warmUp(date) {
+    const visit = await openPage(dayPath2(date), { front: true, answers: (v) => v.count > 0 && v.url.startsWith("/matches-today/") });
+    if (visit) closeTab();
+    return !!visit && savedGames(date) > 0;
+  }
+  async function readMeetings(match) {
+    const game = findGame(match);
+    if (!game) return "not recognised";
+    if (hasList(game)) {
+      linkHistory(listOfGame(game).key, match.pairKey);
+      return "";
+    }
+    const visit = await openPage(matchPath(game), { front: false, answers: (v) => v.url.includes(`/ma${game.id}/`) });
+    if (!visit || visit.check) {
+      silent = true;
+      return visit ? "check" : "no answer";
+    }
+    closeTab();
+    if (!visit.count) return "no meetings";
+    for (let n2 = 0; n2 < LOOKS && !hasList(game); n2++) await sleep(SETTLE2);
+    const list2 = listOfGame(game);
+    if (!list2) return "no meetings";
+    linkHistory(list2.key, match.pairKey);
+    return "";
+  }
+  function pageByHand(match) {
+    const game = findGame(match);
+    return { url: WORLDFOOTBALL + (game ? matchPath(game) : dayPath2(match.date)), wfMatchId: game ? game.id : null };
   }
 
   // src/domain/past-meetings/worldfootball-ui/review.js
@@ -5735,6 +5834,146 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
         ${D} .fd-review-line:last-child { margin: 10px 0 0; }
         ${D} .fd-review-pairs { font-weight: bold; }
         ${D} .fd-review .fd-btn { font-size: 13px; padding: 6px 14px; }`;
+
+  // src/pages/daily-history.js
+  var GAP6 = 3e3;
+  var COLUMN = { label: "History", tip: "All past meetings of the two teams, from worldfootball" };
+  var WRONG = {
+    "not recognised": "This match was not recognised in worldfootball’s list of the day. Click to find it by hand; your pick is remembered.",
+    "no meetings": "No past meetings found on worldfootball’s page. Click to look at it.",
+    check: "worldfootball asks for a browser check. Warm up again, or click to open the page.",
+    "no answer": "No answer from worldfootball. Warm up again, or click to open the page."
+  };
+  var HISTORY_CSS = `
+    #fd-warm { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 4px 14px; font-size: 13px; color: ${COLOR.quiet}; }
+    #fd-warm button { padding: 5px 11px; border-radius: 4px; font-size: 13px; font-weight: 600; cursor: pointer; ${buttonColours().soft} }
+    #fd-warm b { color: ${COLOR.panelGreen}; }
+    #fd-warm .fd-warm-wrong { color: ${COLOR.red}; }
+    /* Drawn from data attributes, so FBref's own cell text (and its CSV export) is unchanged. */
+    th.fd-hist-col, td.fd-hist-col { text-align: center !important; white-space: nowrap; }
+    th.fd-hist-col::after { content: attr(data-label); }
+    td.fd-hist-col button { padding: 0 6px; border: 0; background: none; color: ${COLOR.quiet}; font-size: inherit; cursor: pointer; }
+    td.fd-hist-col button::before { content: attr(data-v); }
+    td.fd-hist-col button:hover:not(:disabled) { text-decoration: underline; }
+    td.fd-hist-col button:disabled { cursor: default; }
+    td.fd-hist-col button[data-look="done"] { color: ${COLOR.panelGreen}; font-weight: 600; }
+    td.fd-hist-col button[data-look="wrong"] { color: ${COLOR.red}; font-weight: 600; }
+`;
+  var matchOfRow2 = (info) => ({
+    date: info.record.date,
+    utc: info.utc,
+    women: info.record.women,
+    homeNames: info.homeNames,
+    awayNames: info.awayNames,
+    pairKey: info.h2hKey
+  });
+  function createHistory({ infoOf: infoOf2, pageDate }) {
+    const running = /* @__PURE__ */ new Map();
+    const queue = [];
+    let busy = false;
+    let warming = false;
+    const bar2 = el("div", { id: "fd-warm" });
+    function status() {
+      const { ready, at, games, silent: silent2 } = worldfootballState(pageDate);
+      if (warming) return ["waiting for worldfootball’s page: confirm its browser check, if there is one"];
+      if (silent2) return [el("span", { class: "fd-warm-wrong" }, "worldfootball doesn’t answer any more: warm up again")];
+      const list2 = games ? ` · list of the day saved, ${games} matches` : "";
+      if (ready) return [el("b", {}, "✓ ready"), `last answer ${localClock(at)}${list2}`];
+      return [at ? `last answer ${localClock(at)}${list2}` : "not visited yet"];
+    }
+    function renderBar() {
+      const place = firstCompetition();
+      if (!place) return;
+      if (bar2.nextElementSibling !== place) place.before(bar2);
+      const title = "Opens worldfootball’s list of this day in front, so that you can pass a browser check";
+      bar2.replaceChildren(button("🌐 Warm up worldfootball", warm, { title }), ...status());
+    }
+    async function warm() {
+      warming = true;
+      renderBar();
+      const came = await warmUp(pageDate);
+      warming = false;
+      renderBar();
+      return came;
+    }
+    const wantsToWarm = () => ask({
+      title: ["Warm up worldfootball first?"],
+      body: [
+        el(
+          "p",
+          { class: "fd-ask-note" },
+          "Its list of the day opens in front. If it asks for a browser check, confirm it. The tab then closes, and the match is read by itself."
+        )
+      ],
+      yes: "Open worldfootball"
+    });
+    async function read2(info) {
+      if (warming || running.get(info.id) === "waiting") return;
+      if (!worldfootballState(pageDate).ready && !(await wantsToWarm() && await warm())) return;
+      running.set(info.id, "waiting");
+      queue.push(info);
+      render();
+      if (!busy) await work();
+    }
+    async function work() {
+      busy = true;
+      while (queue.length) {
+        const info = queue.shift();
+        running.set(info.id, "reading");
+        render();
+        const wrong = await readMeetings(matchOfRow2(info));
+        if (wrong) running.set(info.id, wrong);
+        else running.delete(info.id);
+        if (worldfootballState(pageDate).silent) queue.splice(0).forEach(({ id }) => running.delete(id));
+        render();
+        if (queue.length) await sleep(GAP6);
+      }
+      busy = false;
+    }
+    function openByHand(info) {
+      const match = matchOfRow2(info);
+      const { url, wfMatchId } = pageByHand(match);
+      const fbrefUrl = matchupPath(info.record.url, info.h2hKey) + RETURN_HASH;
+      saveWorldfootballDetour({ ...match, teams: [info.record.home, info.record.away], fbrefUrl, wfMatchId });
+      GM_openInTab(url, { active: true, insert: true });
+    }
+    function lookOf(info, lists) {
+      const state = running.get(info.id);
+      const count2 = lists.get(info.h2hKey);
+      if (state === "waiting") return { v: "waiting", state, title: "After the matches before it" };
+      if (state === "reading") return { v: "⏳", state, title: "Reading worldfootball in a background tab…" };
+      if (count2) return { v: `✓ ${count2}`, state: "done", title: `${count2} past meetings saved from worldfootball` };
+      if (state) return { v: "⚠", state: "wrong", title: WRONG[state], click: () => openByHand(info) };
+      return {
+        v: "read",
+        state: "none",
+        title: "Read all past meetings from worldfootball, in a background tab",
+        click: () => read2(info)
+      };
+    }
+    function fill2(cell, info, lists) {
+      if (!info || !info.h2hKey) return cell.replaceChildren();
+      const { v, state, title, click } = lookOf(info, lists);
+      const props = { "data-v": v, "data-look": state, title, "aria-label": `${v}: ${title}`, disabled: !click };
+      return cell.replaceChildren(button("", () => click && click(), props));
+    }
+    function render() {
+      renderBar();
+      const lists = linkedLists();
+      scheduleTables().forEach((table2) => {
+        table2.querySelectorAll("tr").forEach((row4) => {
+          const heading2 = !!row4.closest("thead");
+          const cells3 = extraCells(row4, { cls: "fd-hist-col", columns: [COLUMN], heading: heading2, onNew: () => {
+          } });
+          if (!heading2) fill2(cells3[0], infoOf2(row4), lists);
+        });
+      });
+    }
+    onVisit(renderBar);
+    onChange("worldfootballLists", render);
+    onChange("worldfootballDays", renderBar);
+    return { render };
+  }
 
   // src/domain/day-numbers/numbers.js
   function reduceToRoot(n2) {
@@ -6188,7 +6427,7 @@ ${worldfootballStyles(D, t, g)}
   function runDaily({ version }) {
     const pageDate = getPageDate();
     if (!pageDate) return;
-    addStyles("fd-daily-css", WATCHLIST_CSS + ODDS_CSS + XG_COLUMNS_CSS + HIDDEN_NAMES_CSS + MATCH_BROWSER_CSS);
+    addStyles("fd-daily-css", WATCHLIST_CSS + DIALOG_CSS + ODDS_CSS + HISTORY_CSS + XG_COLUMNS_CSS + HIDDEN_NAMES_CSS + MATCH_BROWSER_CSS);
     const stars = createStars({ pageDate, onToggle: toggle });
     const { infoOf: infoOf2 } = stars;
     captureFormLinks({ idOf: (tr) => (infoOf2(tr) || {}).id || null });
@@ -6197,6 +6436,7 @@ ${worldfootballStyles(D, t, g)}
     const oddsColumns = createOddsColumns({ infoOf: infoOf2, onPick: (info, label) => pick(info.id, label) });
     const xgColumns = createXgColumns({ infoOf: infoOf2, pageDate });
     const hiddenRows = createHiddenRows({ infoOf: infoOf2, onToggle: showNames });
+    const history2 = createHistory({ infoOf: infoOf2, pageDate });
     const panel = createWatchlistPanel({
       update: (fn) => save(fn(loadWatchlist())),
       onPick: pick,
@@ -6222,6 +6462,7 @@ ${worldfootballStyles(D, t, g)}
       panel.renderIfOpen(list2);
     }
     function showColumns() {
+      history2.render();
       oddsColumns.render();
       xgColumns.render();
       hiddenRows.render();
@@ -6296,8 +6537,8 @@ ${worldfootballStyles(D, t, g)}
 
   // src/pages/tabs.js
   var tabs = [];
-  function registerTab(tab) {
-    if (!tabs.some((t) => t.id === tab.id)) tabs.push(tab);
+  function registerTab(tab2) {
+    if (!tabs.some((t) => t.id === tab2.id)) tabs.push(tab2);
   }
   var FLOAT_CSS = `
     .fd-float-tab { position: fixed !important; right: 30px !important; bottom: calc(100px + 50px * var(--nth)) !important;
@@ -6305,22 +6546,22 @@ ${worldfootballStyles(D, t, g)}
         border-radius: 5px !important; font-weight: bold !important; text-decoration: none !important;
         box-shadow: 0 4px 8px rgba(0,0,0,0.3) !important; }
 `;
-  function makeLink(tab) {
+  function makeLink(tab2) {
     const a = document.createElement("a");
-    a.id = tab.id;
+    a.id = tab2.id;
     a.href = "javascript:void(0)";
-    a.textContent = tab.label;
+    a.textContent = tab2.label;
     a.addEventListener("click", (e) => {
       e.preventDefault();
       e.stopPropagation();
-      const panel = tab.panelId && document.getElementById(tab.panelId);
+      const panel = tab2.panelId && document.getElementById(tab2.panelId);
       if (panel) panel.scrollIntoView({ behavior: "smooth", block: "start" });
-      else tab.open();
+      else tab2.open();
       refreshTabs();
     });
     return a;
   }
-  var wrapOf = (tab) => document.getElementById(tab.wrapId);
+  var wrapOf = (tab2) => document.getElementById(tab2.wrapId);
   function refreshTabs() {
     const own = document.querySelector("[data-fd-switcher]");
     if (!own) return;
@@ -6937,10 +7178,12 @@ ${worldfootballStyles(D, t, g)}
   function runDay() {
     const { date, games } = readDayPage();
     if (!date || !games.length) {
+      noteVisit({ check: isBrowserCheck() });
       console.info(`${LOG3} No games read on this page.`);
       return;
     }
     const total = saveDay(date, games);
+    noteVisit({ count: games.length });
     console.info(`${LOG3} Saved ${games.length} games for ${date} (${total} that day).`);
     const detour = currentWorldfootballDetour();
     const lookingFor = detour && detour.teams.length === 2 && detour.date;
@@ -7004,6 +7247,7 @@ ${worldfootballStyles(D, t, g)}
   function runH2H() {
     const h = readH2HPage();
     if (!h.teams || !h.matches.length) {
+      noteVisit({ check: isBrowserCheck() });
       console.info(`${LOG3} No meetings read on this page.`);
       bar(el("span", { class: "fd-wf-warn" }, "FBref Tools: no past meetings found on this page."));
       return;
@@ -7011,6 +7255,7 @@ ${worldfootballStyles(D, t, g)}
     const p = currentWorldfootballDetour();
     const sameGame = p && (p.wfMatchId && p.wfMatchId === h.matchId || p.teams.length === 2 && sameTeams(p.teams, h.teams));
     saveHistory(h, sameGame ? p.pairKey : null);
+    noteVisit({ count: h.matches.length });
     const span = `${h.matches[h.matches.length - 1].date.slice(0, 4)}–${h.matches[0].date.slice(0, 4)}`;
     console.info(`${LOG3} Saved ${h.matches.length} meetings (${span}).`);
     bar(
@@ -7040,7 +7285,7 @@ ${worldfootballStyles(D, t, g)}
   }
 
   // src/main.js
-  var VERSION = "3.14.1";
+  var VERSION = "3.15.0";
   var WORLDFOOTBALL_PAGES = { test: (p) => WORLDFOOTBALL_DAY_PAGES.test(p) || WORLDFOOTBALL_H2H_PAGES.test(p) };
   var MODULES = [
     { name: "Daily Match Watchlist", host: "fbref.com", pages: DAILY_PAGES, run: () => runDaily({ version: VERSION }) },

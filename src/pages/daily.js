@@ -1,6 +1,6 @@
 // Daily fixtures page (/en/matches/YYYY-MM-DD): ☆ stars, the 📋 watchlist, odds and xG columns, ⚡ marks.
 // This file puts the parts together and says what is redrawn when something changes.
-import { addStyles } from '../infrastructure/dom/index.js';
+import { DIALOG_CSS, addStyles } from '../infrastructure/dom/index.js';
 import { onChange } from '../infrastructure/storage/index.js';
 import {
     WATCHLIST_CSS,
@@ -19,6 +19,7 @@ import { isViewer, createMatchBrowser, MATCH_BROWSER_CSS } from '../match-browse
 import { settingsView } from './settings-view.js';
 import { createStars, onLateTables } from './daily-stars.js';
 import { createOddsBuying } from './daily-odds.js';
+import { HISTORY_CSS, createHistory } from './daily-history.js';
 import { look } from './match-look.js';
 
 const LOG = '[FBref Watchlist]';
@@ -28,7 +29,7 @@ export { DAILY_PAGES };
 export function runDaily({ version }) {
     const pageDate = getPageDate();
     if (!pageDate) return;
-    addStyles('fd-daily-css', WATCHLIST_CSS + ODDS_CSS + XG_COLUMNS_CSS + HIDDEN_NAMES_CSS + MATCH_BROWSER_CSS);
+    addStyles('fd-daily-css', WATCHLIST_CSS + DIALOG_CSS + ODDS_CSS + HISTORY_CSS + XG_COLUMNS_CSS + HIDDEN_NAMES_CSS + MATCH_BROWSER_CSS);
 
     // ── The parts ──
     const stars = createStars({ pageDate, onToggle: toggle });
@@ -45,6 +46,8 @@ export function runDaily({ version }) {
     const xgColumns = createXgColumns({ infoOf, pageDate });
     // ⚙️ Hide team names: codes in the tables, and the eye beside each match.
     const hiddenRows = createHiddenRows({ infoOf, onToggle: showNames });
+    // Older meetings from worldfootball: the warm-up, and the History column.
+    const history = createHistory({ infoOf, pageDate });
     const panel = createWatchlistPanel({
         update: fn => save(fn(loadWatchlist())),
         onPick: pick,
@@ -74,6 +77,7 @@ export function runDaily({ version }) {
         panel.renderIfOpen(list);
     }
     function showColumns() {
+        history.render(); // first: the odds and xG columns move to the end
         oddsColumns.render();
         xgColumns.render();
         hiddenRows.render();
