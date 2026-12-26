@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.12.0 — 2026-12-26
+
+- Spatial Domination is a box of its own, always there right above FBref's match table, on each of its tabs; no click on Analyze
+  needed. Day Numbers and Astro open above it. Its numbers are the same as before.
+- Tests: 356 → 359.
+
 ## 3.11.1 — 2026-12-26
 
 - Spatial Domination is one table: the counts on the left, the weighted percentages on the right.

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         FBref Tools — Daily Watchlist + Day Numbers
 // @namespace    http://tampermonkey.net/
-// @version      3.11.1
+// @version      3.12.0
 // @description  FBref daily pages: match watchlist with odds, xG and power dates. FBref head-to-head pages: Day Numbers (with older meetings from worldfootball.net) and the Astro board.
 // @author       AI Collaborator
 // @homepageURL  https://github.com/jjiam/matchday-tools
@@ -980,6 +980,24 @@
   function fbrefSwitcher() {
     const el2 = document.querySelector(SWITCHER);
     return el2 && el2.getClientRects().length > 0 ? el2 : null;
+  }
+  function onHistoryTab(table2, onShow) {
+    const parts = [...document.querySelectorAll(`${SWITCHED} > *`)].filter((part) => part.querySelector("table"));
+    let last = null;
+    const look2 = () => {
+      const open = parts.find((part) => part.getClientRects().length > 0);
+      const shown3 = open && open.querySelector("table") || table2;
+      if (shown3 !== last) onShow(shown3);
+      last = shown3;
+    };
+    look2();
+    const observer = new MutationObserver(look2);
+    parts.forEach((part) => observer.observe(part, { attributes: true, attributeFilter: ["class", "style"] }));
+  }
+  var ON_TABLE = "fd-on-table";
+  function panelSpot(table2) {
+    const above = table2.previousElementSibling;
+    return above && above.classList.contains(ON_TABLE) ? above : table2;
   }
   var SWITCHER_LINK = "sr_preset";
   function makeSwitcher() {
@@ -4838,7 +4856,7 @@ ${sourceOf(x)}` };
     injectAstroStyles(readTheme(table2));
     const panel = el("div", { id: "fd-astro" });
     const close = button("✕", () => panel.remove(), { class: "fa-close", title: "Close" });
-    const anchor = document.getElementById("fd-dashboard") || table2;
+    const anchor = document.getElementById("fd-dashboard") || panelSpot(table2);
     anchor.parentNode.insertBefore(panel, anchor);
     const game = nextGame(readUpcoming(table2), todayISO());
     if (!game) {
@@ -5748,24 +5766,6 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
     const records = teams.map((t) => teamRecord(found, t));
     return { mode, day: dayNumber(dd), meetings: [...found].sort((a, b) => a.time - b.time), records, verdict: verdict(records[0]) };
   }
-  var LAST = 5;
-  var lastMeetings = (meetings2) => [...meetings2].sort((a, b) => b.time - a.time).slice(0, LAST);
-  var NEWEST = 7;
-  var OLDEST = 3;
-  var weightOf = (i, n2) => n2 === 1 ? NEWEST : NEWEST - (NEWEST - OLDEST) * i / (n2 - 1);
-  function spatial(meetings2, teams) {
-    const newestFirst = [...meetings2].sort((a, b) => b.time - a.time);
-    const weights = newestFirst.map((_, i) => weightOf(i, newestFirst.length));
-    const sum = (numbers) => numbers.reduce((a, b) => a + b, 0);
-    const wonBy = (winner) => meetings2.filter((m) => m.winner === winner).length;
-    const share = (winner) => Math.round(100 * sum(weights.filter((_, i) => newestFirst[i].winner === winner)) / sum(weights));
-    return {
-      count: meetings2.length,
-      wins: teams.map(wonBy),
-      draws: wonBy("Draw"),
-      weighted: meetings2.length ? { wins: teams.map(share), draws: share("Draw") } : null
-    };
-  }
 
   // src/domain/day-numbers/texts.js
   var ERRORS = {
@@ -5801,10 +5801,6 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
 ${games}
 Saved: matching watchlist entries get ⚡.`;
   }
-  var SPATIAL_HINT = "Spatial Domination: who won these matches. Exact: the rows left by “Show Only Selected Rows”. Any: the last games on any ground.";
-  var WEIGHTED_HINT = "Experimental: the same matches in percent, newer ones counting more (weights as in the Form score)";
-  var rowsText = (count2) => `${count2} selected ${count2 === 1 ? "row" : "rows"}`;
-  var lastText = (count2) => count2 === 1 ? "last game" : `last ${count2} games`;
 
   // src/domain/day-numbers/draw.js
   function shellHTML(history2) {
@@ -5835,26 +5831,6 @@ Saved: matching watchlist entries get ⚡.`;
             <span class="fd-idle">Awaiting input…</span>
         </div>
     `;
-  }
-  function spatialHTML({ exact, any }, teams) {
-    const classes = ["fd-team-a", "fd-team-b", "fd-drawn"];
-    const three = (texts, half = "") => texts.map((s, i) => `<strong class="${classes[i]} ${i ? "" : half}">${s}</strong>`).join("");
-    const names = [esc(teams[0]), esc(teams[1]), "Draw"];
-    const row3 = (name, games, { wins, draws, weighted }) => `
-                <span class="fd-sp-row"><strong>${name}</strong> <span class="fd-muted">(${games})</span></span>
-                ${three([...wins, draws])}
-                ${three(
-      [...weighted.wins, weighted.draws].map((n2) => `${n2}%`),
-      "fd-sp-right"
-    )}`;
-    return `
-            <div class="fd-sp">
-                <span></span><span class="fd-sp-head">Count</span>
-                <span class="fd-sp-head fd-sp-right" title="${WEIGHTED_HINT}">🧪 Weighted</span>
-                <span></span>${three(names)}${three(names, "fd-sp-right")}
-                ${exact ? row3("Spatial exact", rowsText(exact.count), exact) : ""}
-                ${any ? row3("Spatial any", lastText(any.count), any) : ""}
-            </div>`;
   }
   var errorHTML = (error) => `<span class="fd-error">${errorText(error)}</span>`;
   var powerHTML = ({ label, hits }) => `Power dates found <strong>${hits.length}</strong> <span class="fd-muted">(${label})</span>.`;
@@ -6050,13 +6026,6 @@ ${worldfootballStyles(D, t, g)}
         ${D} .fd-lost { color: ${t.muted}; }
 
         /* Advice line */
-        ${D} #fd-spatial { margin-top: 10px; overflow-x: auto; }
-        ${D} .fd-sp { display: grid; grid-template-columns: repeat(7, max-content); text-align: center; }
-        ${D} .fd-sp > * { padding: 5px 12px; }
-        ${D} .fd-sp > .fd-sp-row { padding-left: 0; text-align: left; }
-        ${D} .fd-sp-row, ${D} .fd-sp-row ~ strong { border-top: 1px solid ${t.border}; }
-        ${D} .fd-sp-head { grid-column: span 3; color: ${t.muted}; font-size: 11px; text-transform: uppercase; letter-spacing: .5px; }
-        ${D} .fd-sp > .fd-sp-right { border-left: 1px solid ${t.border}; }
         ${D} .fd-advice { background: ${t.bg}; padding: 10px; border: 1px solid ${t.border}; border-radius: 4px; font-size: 13px; }
 
         .fd-badge { display: inline-block; margin-left: 5px; padding: 0 4px; font-size: 10px; font-weight: bold;
@@ -6093,7 +6062,7 @@ ${worldfootballStyles(D, t, g)}
     dashboard.id = "fd-dashboard";
     dashboard.innerHTML = shellHTML(history2);
     if (isWomenMatchup(table2)) dashboard.querySelector(".fd-title")?.append(womenBadge());
-    table2.parentNode.insertBefore(dashboard, table2);
+    panelSpot(table2).before(dashboard);
     return dashboard;
   }
   function openDayNumbers() {
@@ -6111,18 +6080,6 @@ ${worldfootballStyles(D, t, g)}
     const dashboard = createDashboard(history2, table2);
     const part = (id) => dashboard.querySelector(id);
     const results = part("#fd-results-area");
-    const spatialPart = el("div", { id: "fd-spatial", class: "fd-advice", title: SPATIAL_HINT });
-    function showSpatial() {
-      const count2 = (meetings2) => meetings2.length ? spatial(meetings2, teams) : null;
-      const picked = selectedMatches(table2) || [];
-      const lines = { exact: count2(picked.map(meeting).filter(Boolean)), any: count2(lastMeetings(history2.fbref)) };
-      spatialPart.hidden = !lines.any;
-      if (lines.any) spatialPart.innerHTML = spatialHTML(lines, teams);
-    }
-    const showResults = (html) => {
-      results.innerHTML = html;
-      results.append(spatialPart);
-    };
     let mode = null;
     let result = null;
     let openTeam = null;
@@ -6136,14 +6093,14 @@ ${worldfootballStyles(D, t, g)}
       const { dd, error } = readDay2(input);
       if (error) {
         results.classList.remove("fd-has-results");
-        showResults(errorHTML(error));
+        results.innerHTML = errorHTML(error);
         return;
       }
       findPower(dd);
       result = analyze(history2.meetings, teams, dd, mode);
       openTeam = null;
       results.classList.add("fd-has-results");
-      showResults(resultsHTML(result, { input, teams, colors: [theme.teamA, theme.teamB] }));
+      results.innerHTML = resultsHTML(result, { input, teams, colors: [theme.teamA, theme.teamB] });
     }
     function findPower(dd) {
       const power = powerDate(history2.meetings, dd, (/* @__PURE__ */ new Date()).getMonth());
@@ -6174,9 +6131,6 @@ ${worldfootballStyles(D, t, g)}
       part("#fd-wf").replaceChildren(...worldfootballLine(history2, { upcoming: readUpcoming(table2), onToggle: reload, onDecide }));
     }
     showWorldfootball();
-    results.append(spatialPart);
-    showSpatial();
-    onSelection(table2, showSpatial);
     results.addEventListener("click", (e) => {
       const card2 = e.target instanceof Element && e.target.closest(".fd-team-card");
       if (card2) toggleTeam(card2.getAttribute("data-teamkey"));
@@ -6378,6 +6332,92 @@ ${worldfootballStyles(D, t, g)}
       a.style.setProperty("--nth", String(i));
       document.body.appendChild(a);
     });
+  }
+
+  // src/domain/spatial/draw.js
+  var SPATIAL_HINT = "Spatial Domination: who won these matches. Exact: the rows left by “Show Only Selected Rows”. Any: the last games on any ground.";
+  var WEIGHTED_HINT = "Experimental: the same matches in percent, newer ones counting more (weights as in the Form score)";
+  var rowsText = (count2) => `${count2} selected ${count2 === 1 ? "row" : "rows"}`;
+  var lastText = (count2) => count2 === 1 ? "last game" : `last ${count2} games`;
+  function spatialHTML({ exact, any }, teams) {
+    const classes = ["fd-team-a", "fd-team-b", "fd-drawn"];
+    const three = (texts, half = "") => texts.map((s, i) => `<strong class="${classes[i]} ${i ? "" : half}">${s}</strong>`).join("");
+    const names = [esc(teams[0]), esc(teams[1]), "Draw"];
+    const row3 = (name, games, { wins, draws, weighted }) => `
+                <span class="fd-sp-row"><strong>${name}</strong> <span class="fd-muted">(${games})</span></span>
+                ${three([...wins, draws])}
+                ${three(
+      [...weighted.wins, weighted.draws].map((n2) => `${n2}%`),
+      "fd-sp-right"
+    )}`;
+    return `
+            <div class="fd-sp">
+                <span></span><span class="fd-sp-head">Count</span>
+                <span class="fd-sp-head fd-sp-right" title="${WEIGHTED_HINT}">🧪 Weighted</span>
+                <span></span>${three(names)}${three(names, "fd-sp-right")}
+                ${exact ? row3("Spatial exact", rowsText(exact.count), exact) : ""}
+                ${any ? row3("Spatial any", lastText(any.count), any) : ""}
+            </div>`;
+  }
+
+  // src/domain/spatial/spatial.js
+  var LAST = 5;
+  var lastMeetings = (meetings2) => [...meetings2].sort((a, b) => b.time - a.time).slice(0, LAST);
+  var NEWEST = 7;
+  var OLDEST = 3;
+  var weightOf = (i, n2) => n2 === 1 ? NEWEST : NEWEST - (NEWEST - OLDEST) * i / (n2 - 1);
+  function spatial(meetings2, teams) {
+    const newestFirst = [...meetings2].sort((a, b) => b.time - a.time);
+    const weights = newestFirst.map((_, i) => weightOf(i, newestFirst.length));
+    const sum = (numbers) => numbers.reduce((a, b) => a + b, 0);
+    const wonBy = (winner) => meetings2.filter((m) => m.winner === winner).length;
+    const share = (winner) => Math.round(100 * sum(weights.filter((_, i) => newestFirst[i].winner === winner)) / sum(weights));
+    return {
+      count: meetings2.length,
+      wins: teams.map(wonBy),
+      draws: wonBy("Draw"),
+      weighted: meetings2.length ? { wins: teams.map(share), draws: share("Draw") } : null
+    };
+  }
+
+  // src/domain/spatial/styles.js
+  var BOX = "#fd-spatial";
+  function injectStyles2(t) {
+    addStyles(
+      "fd-spatial-css",
+      `${paperPanel(BOX, t)}
+        ${BOX} { margin: 0 0 10px; padding: 10px 12px; line-height: 1.45; }
+        ${BOX} .fd-sp-title { margin: 0 0 6px; font-size: 14px; font-weight: bold; }
+        ${BOX} .fd-sp-paper { overflow-x: auto; padding: 10px; background: ${t.bg}; border: 1px solid ${t.border}; border-radius: 4px; }
+        ${BOX} .fd-muted { color: ${t.muted}; }
+        ${BOX} .fd-team-a { color: ${t.teamA}; }
+        ${BOX} .fd-team-b { color: ${t.teamB}; }
+        ${BOX} .fd-drawn { color: ${t.draw}; }
+        ${BOX} .fd-sp { display: grid; grid-template-columns: repeat(7, max-content); text-align: center; }
+        ${BOX} .fd-sp > * { padding: 5px 12px; }
+        ${BOX} .fd-sp > .fd-sp-row { padding-left: 0; text-align: left; }
+        ${BOX} .fd-sp-row, ${BOX} .fd-sp-row ~ strong { border-top: 1px solid ${t.border}; }
+        ${BOX} .fd-sp-head { grid-column: span 3; color: ${t.muted}; font-size: 11px; text-transform: uppercase; letter-spacing: .5px; }
+        ${BOX} .fd-sp > .fd-sp-right { border-left: 1px solid ${t.border}; }`
+    );
+  }
+
+  // src/domain/spatial/box.js
+  function showSpatial(table2) {
+    const { fbref, teams } = matchHistory(table2);
+    if (!fbref.length) return;
+    injectStyles2(readTheme(table2));
+    const numbers = el("div", { class: "fd-sp-paper" });
+    const title = el("div", { class: "fd-sp-title", title: SPATIAL_HINT }, "Spatial Domination");
+    const box2 = el("div", { id: "fd-spatial", class: ON_TABLE }, title, numbers);
+    const any = spatial(lastMeetings(fbref), teams);
+    function draw() {
+      const picked = (selectedMatches(table2) || []).map(meeting).filter(Boolean);
+      numbers.innerHTML = spatialHTML({ exact: picked.length ? spatial(picked, teams) : null, any }, teams);
+    }
+    draw();
+    onSelection(table2, draw);
+    onHistoryTab(table2, (shown3) => shown3.before(box2));
   }
 
   // src/pages/kick-offs.js
@@ -6766,6 +6806,12 @@ ${worldfootballStyles(D, t, g)}
       } catch (err) {
         console.error("[FBref Tools] Recent form failed:", err);
       }
+      try {
+        const table2 = historyTable();
+        if (table2) showSpatial(table2);
+      } catch (err) {
+        console.error("[FBref Tools] Spatial Domination failed:", err);
+      }
       openIfReturning();
     };
     if (document.readyState === "complete" || document.readyState === "interactive") {
@@ -6923,7 +6969,7 @@ ${worldfootballStyles(D, t, g)}
   }
 
   // src/main.js
-  var VERSION = "3.11.1";
+  var VERSION = "3.12.0";
   var WORLDFOOTBALL_PAGES = { test: (p) => WORLDFOOTBALL_DAY_PAGES.test(p) || WORLDFOOTBALL_H2H_PAGES.test(p) };
   var MODULES = [
     { name: "Daily Match Watchlist", host: "fbref.com", pages: DAILY_PAGES, run: () => runDaily({ version: VERSION }) },

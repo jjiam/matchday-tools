@@ -13,7 +13,7 @@ import {
     readTheme,
     localClock,
 } from '../../infrastructure/dom/index.js';
-import { historyTable, readUpcoming, nextGame } from '../../adapters/fbref/index.js';
+import { historyTable, panelSpot, readUpcoming, nextGame } from '../../adapters/fbref/index.js';
 import { kickOffTimes, womenBadge } from '../../shared/index.js';
 import { injectAstroStyles } from './styles.js';
 import { showWholeSignBoard, showSripatiBoard } from './board.js';
@@ -119,7 +119,7 @@ export function openAstroPanel(kickOffsOf = fbrefOnly) {
     injectAstroStyles(readTheme(table));
     const panel = el('div', { id: 'fd-astro' });
     const close = button('✕', () => panel.remove(), { class: 'fa-close', title: 'Close' });
-    const anchor = document.getElementById('fd-dashboard') || table;
+    const anchor = document.getElementById('fd-dashboard') || panelSpot(table);
     anchor.parentNode.insertBefore(panel, anchor);
 
     const game = nextGame(readUpcoming(table), todayISO());

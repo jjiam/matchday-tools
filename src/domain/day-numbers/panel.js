@@ -1,13 +1,13 @@
 // The Day Numbers panel, inserted above the history table when "Analyze" is clicked. This file handles the
 // clicks and what is saved: the meetings come from domain/past-meetings, what they mean from analysis.js, the markup from draw.js.
-import { el, readTheme } from '../../infrastructure/dom/index.js';
-import { historyTable, historyDates, onSelection, readUpcoming, isWomenMatchup, selectedMatches } from '../../adapters/fbref/index.js';
-import { matchHistory, historyChanged, meeting, settleWorldfootballDetour, worldfootballLine } from '../past-meetings/index.js';
+import { readTheme } from '../../infrastructure/dom/index.js';
+import { historyTable, historyDates, readUpcoming, isWomenMatchup, panelSpot } from '../../adapters/fbref/index.js';
+import { matchHistory, historyChanged, settleWorldfootballDetour, worldfootballLine } from '../past-meetings/index.js';
 import { womenBadge } from '../../shared/index.js';
 import { digitSum, reduceToRoot } from './numbers.js';
-import { analyze, lastMeetings, powerDate, readDay, spatial } from './analysis.js';
-import { detailsHTML, errorHTML, powerHTML, resultsHTML, shellHTML, spatialHTML } from './draw.js';
-import { badgeText, powerText, sourceText, SPATIAL_HINT } from './texts.js';
+import { analyze, powerDate, readDay } from './analysis.js';
+import { detailsHTML, errorHTML, powerHTML, resultsHTML, shellHTML } from './draw.js';
+import { badgeText, powerText, sourceText } from './texts.js';
 import { Power } from './power-store.js';
 import { injectStyles } from './styles.js';
 
@@ -41,7 +41,7 @@ function createDashboard(history, table) {
     dashboard.id = 'fd-dashboard';
     dashboard.innerHTML = shellHTML(history);
     if (isWomenMatchup(table)) dashboard.querySelector('.fd-title')?.append(womenBadge());
-    table.parentNode.insertBefore(dashboard, table);
+    panelSpot(table).before(dashboard);
     return dashboard;
 }
 
@@ -63,21 +63,6 @@ export function openDayNumbers() {
     const part = id => dashboard.querySelector(id);
     const results = part('#fd-results-area');
 
-    // Spatial Domination, the last part of the results: the last games always, the rows picked in FBref's table while it shows
-    // only those. FBref's meetings only.
-    const spatialPart = el('div', { id: 'fd-spatial', class: 'fd-advice', title: SPATIAL_HINT });
-    function showSpatial() {
-        const count = meetings => (meetings.length ? spatial(meetings, teams) : null);
-        const picked = selectedMatches(table) || [];
-        const lines = { exact: count(picked.map(meeting).filter(Boolean)), any: count(lastMeetings(history.fbref)) };
-        spatialPart.hidden = !lines.any;
-        if (lines.any) spatialPart.innerHTML = spatialHTML(lines, teams);
-    }
-    const showResults = html => {
-        results.innerHTML = html;
-        results.append(spatialPart);
-    };
-
     let mode = null; // of the last analysis run, so it can be redone when the history changes
     let result = null; // the analysis on screen
     let openTeam = null; // 'A' or 'B': whose dates are shown
@@ -89,14 +74,14 @@ export function openDayNumbers() {
         const { dd, error } = readDay(input);
         if (error) {
             results.classList.remove('fd-has-results');
-            showResults(errorHTML(error));
+            results.innerHTML = errorHTML(error);
             return;
         }
         findPower(dd);
         result = analyze(history.meetings, teams, dd, mode);
         openTeam = null;
         results.classList.add('fd-has-results');
-        showResults(resultsHTML(result, { input, teams, colors: [theme.teamA, theme.teamB] }));
+        results.innerHTML = resultsHTML(result, { input, teams, colors: [theme.teamA, theme.teamB] });
     }
 
     // Power dates: this month + the day typed, any year. Looked for on every analysis.
@@ -134,9 +119,6 @@ export function openDayNumbers() {
     }
 
     showWorldfootball();
-    results.append(spatialPart);
-    showSpatial();
-    onSelection(table, showSpatial);
     results.addEventListener('click', e => {
         const card = e.target instanceof Element && e.target.closest('.fd-team-card');
         if (card) toggleTeam(card.getAttribute('data-teamkey'));

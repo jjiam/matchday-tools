@@ -21,6 +21,29 @@ export function fbrefSwitcher() {
     return el && el.getClientRects().length > 0 ? el : null;
 }
 
+// Those tabs show one of several tables. Calls onShow with the table on screen, now and whenever another tab is opened.
+// table: the one with all matches, the only one on pages without tabs.
+export function onHistoryTab(table, onShow) {
+    const parts = [...document.querySelectorAll(`${SWITCHED} > *`)].filter(part => part.querySelector('table'));
+    let last = null;
+    const look = () => {
+        const open = parts.find(part => part.getClientRects().length > 0);
+        const shown = (open && open.querySelector('table')) || table;
+        if (shown !== last) onShow(shown);
+        last = shown;
+    };
+    look();
+    const observer = new MutationObserver(look);
+    parts.forEach(part => observer.observe(part, { attributes: true, attributeFilter: ['class', 'style'] }));
+}
+
+// What always stands right above the table has this class; panels go before it.
+export const ON_TABLE = 'fd-on-table';
+export function panelSpot(table) {
+    const above = table.previousElementSibling;
+    return above && above.classList.contains(ON_TABLE) ? above : table;
+}
+
 // A copy of that element, with the same classes and structure. Its data-hide / data-show are left out on purpose:
 // those are what FBref's own code uses to show and hide its tables. Links in it take the class SWITCHER_LINK.
 export const SWITCHER_LINK = 'sr_preset';
