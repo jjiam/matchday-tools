@@ -1,5 +1,5 @@
 // Head-to-head page (/en/stathead/matchup/teams/<id>/<id>/...): adds the "Analyze" and "Astro" tabs
-// and the box with recent form and xG.
+// the box with recent form and xG, and the Venue Record box.
 import { registerTab, mountTabs, refreshTabs } from './tabs.js';
 import { openDayNumbers } from '../domain/day-numbers/index.js';
 import { RETURN_HASH } from '../domain/past-meetings/index.js';

@@ -1,5 +1,5 @@
 // The box above the history table on head-to-head pages. This file makes the frame, works out which game the page is about,
-// and puts the parts in: recent form, xGaura's card and the head-to-head average. What a part shows is its own business.
+// and puts the parts in: recent form, xGaura's card and the head-to-head average; and the Venue Record box below it. What a part shows is its own business.
 import { COLOR, LIGHT_PAPER, addStyles, el, localDate, readTheme, todayISO } from '../infrastructure/dom/index.js';
 import { FBREF, blockOf, dayPath, fullNameOfPath, historyTable, isWomenMatchup, nextGame, readUpcoming } from '../adapters/fbref/index.js';
 import { askMatchesPageToShow, isViewer } from '../match-browser/index.js';
@@ -7,6 +7,7 @@ import { FORM_CSS, FORM_GAMES, formPart, linksOfPage } from '../domain/form/inde
 import { XG_CARD_CSS, showXgCard } from '../domain/xg/index.js';
 import { showSummary } from '../domain/meetings-summary/index.js';
 import { STAR_CSS } from '../domain/watchlist/index.js';
+import { showVenueRecord } from '../domain/venue-record/index.js';
 import { hideMatchupNames } from './matchup-names.js';
 import { matchupStar } from './matchup-star.js';
 
@@ -96,6 +97,11 @@ export function showMatchupBox() {
         hideMatchupNames({ game, table, eyeBefore: fixtures });
     } catch (err) {
         console.error('[FBref Tools] Hiding the team names failed:', err); // the box works without it
+    }
+    try {
+        showVenueRecord(table, game && game.date);
+    } catch (err) {
+        console.error('[FBref Tools] Venue Record failed:', err);
     }
     showXgCard(box, game, matchupStar(game, table)).catch(err => console.warn('[FBref Tools] xGaura card:', err));
     showSummary({ box: form, table, game });

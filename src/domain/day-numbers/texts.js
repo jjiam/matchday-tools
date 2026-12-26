@@ -45,10 +45,3 @@ export function powerText({ label, hits }, dd) {
     const games = hits.map(m => `${m.dateStr}  ${m.home} ${m.score} ${m.away}`).join('\n');
     return `Power date ${label}:\n${games}\nSaved: matching watchlist entries get ⚡.`;
 }
-
-// Spatial Domination.
-export const SPATIAL_HINT =
-    'Spatial Domination: who won these matches. Exact: the rows left by “Show Only Selected Rows”. Any: the last games on any ground.';
-export const WEIGHTED_HINT = 'Experimental: the same matches in percent, newer ones counting more (weights as in the Form score)';
-export const rowsText = count => `${count} selected ${count === 1 ? 'row' : 'rows'}`;
-export const lastText = count => (count === 1 ? 'last game' : `last ${count} games`);

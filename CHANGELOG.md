@@ -1,5 +1,25 @@
 # Changelog
 
+## 3.14.0 — 2026-12-26
+
+- Venue Record has a third row, **Selected venue**: the rows left by FBref's "Show Only Selected Rows", for a ground that FBref lists
+  under an earlier name.
+- Tests: 363 → 364.
+
+## 3.13.0 — 2026-12-26
+
+- Spatial Domination is now called **Venue Record**, in FBref's words: **Same venue** (all matches at the ground where this match is
+  played, counted without a click) and **All venues** (the last 5 matches).
+- The count of rows picked with "Show Only Selected Rows" is gone.
+- The row under the cursor is highlighted, and the box is never wider than the match table.
+- Tests: 359 → 363.
+
+## 3.12.0 — 2026-12-26
+
+- Spatial Domination is a box of its own, always there right above FBref's match table, on each of its tabs; no click on Analyze
+  needed. Day Numbers and Astro open above it. Its numbers are the same as before.
+- Tests: 356 → 359.
+
 ## 3.11.1 — 2026-12-26
 
 - Spatial Domination is one table: the counts on the left, the weighted percentages on the right.
