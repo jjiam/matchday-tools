@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         FBref Tools — Daily Watchlist + Day Numbers
 // @namespace    http://tampermonkey.net/
-// @version      3.20.1
+// @version      3.20.2
 // @description  FBref daily pages: match watchlist with odds, xG and power dates. FBref head-to-head pages: Day Numbers (with older meetings from worldfootball.net) and the Astro board.
 // @author       AI Collaborator
 // @homepageURL  https://github.com/jjiam/matchday-tools
@@ -4808,12 +4808,12 @@ ${sourceOf(x)}` };
       if (!c) return say("Enter a latitude (−90 to 90) and a longitude (−180 to 180).", "err");
       setManualPlace(venue, { ...c, label: game.venue || "" });
       say("Saved for this venue.", "ok");
-      lookUp2();
+      void lookUp2();
     }
     function reset() {
       setManualPlace(venue, null);
       say("Your fix removed.");
-      lookUp2();
+      void lookUp2();
     }
     const fields = el(
       "div",
@@ -7530,7 +7530,7 @@ ${worldfootballStyles(D, t, g)}
   }
 
   // src/main.js
-  var VERSION = "3.20.1";
+  var VERSION = "3.20.2";
   var WORLDFOOTBALL_PAGES = { test: (p) => WORLDFOOTBALL_DAY_PAGES.test(p) || WORLDFOOTBALL_H2H_PAGES.test(p) };
   var MODULES = [
     { name: "Daily Match Watchlist", host: "fbref.com", pages: DAILY_PAGES, run: () => runDaily({ version: VERSION }) },

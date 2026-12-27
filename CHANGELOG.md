@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.20.2 — 2026-12-27
+
+- Two small points from SonarQube Cloud in 3.20.1; nothing you can see.
+
 ## 3.20.1 — 2026-12-27
 
 - Astro: the link to the previous or next game is green, like the title and the panel's other links.

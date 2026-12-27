@@ -60,12 +60,12 @@ export function createPlaceForm(game, onContinue) {
         if (!c) return say('Enter a latitude (−90 to 90) and a longitude (−180 to 180).', 'err');
         setManualPlace(venue, { ...c, label: game.venue || '' });
         say('Saved for this venue.', 'ok');
-        lookUp();
+        void lookUp();
     }
     function reset() {
         setManualPlace(venue, null);
         say('Your fix removed.');
-        lookUp();
+        void lookUp();
     }
 
     const fields = el(
