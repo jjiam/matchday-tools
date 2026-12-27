@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         FBref Tools — Daily Watchlist + Day Numbers
 // @namespace    http://tampermonkey.net/
-// @version      3.19.0
+// @version      3.19.1
 // @description  FBref daily pages: match watchlist with odds, xG and power dates. FBref head-to-head pages: Day Numbers (with older meetings from worldfootball.net) and the Astro board.
 // @author       AI Collaborator
 // @homepageURL  https://github.com/jjiam/matchday-tools
@@ -6493,10 +6493,10 @@ ${worldfootballStyles(D, t, g)}
     function stopFor(problem) {
       stop([...running.keys()]);
       const { title, text: text3 } = STOPPED[problem];
-      ask({ title: [title], body: [el("p", { class: "fd-ask-note" }, text3)], yes: "OK", no: "" });
+      void ask({ title: [title], body: [el("p", { class: "fd-ask-note" }, text3)], yes: "OK", no: "" });
     }
     function toRead(table2, meetingsOf) {
-      const infos = [...table2.querySelectorAll("tbody tr")].map(infoOf2).filter((info) => info && info.h2hKey);
+      const infos = [...table2.querySelectorAll("tbody tr")].map((row4) => infoOf2(row4)).filter((info) => info && info.h2hKey);
       const ahead = infos.filter((info) => !info.record.score);
       return (ahead.length ? ahead : infos).filter((info) => !meetingsOf(info.h2hKey) && !running.has(info.id));
     }
@@ -7497,7 +7497,7 @@ ${worldfootballStyles(D, t, g)}
   }
 
   // src/main.js
-  var VERSION = "3.19.0";
+  var VERSION = "3.19.1";
   var WORLDFOOTBALL_PAGES = { test: (p) => WORLDFOOTBALL_DAY_PAGES.test(p) || WORLDFOOTBALL_H2H_PAGES.test(p) };
   var MODULES = [
     { name: "Daily Match Watchlist", host: "fbref.com", pages: DAILY_PAGES, run: () => runDaily({ version: VERSION }) },

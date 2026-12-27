@@ -183,13 +183,13 @@ export function createHistory({ infoOf, pageDate, onRead }) {
     function stopFor(problem) {
         stop([...running.keys()]);
         const { title, text } = STOPPED[problem];
-        ask({ title: [title], body: [el('p', { class: 'fd-ask-note' }, text)], yes: 'OK', no: '' });
+        void ask({ title: [title], body: [el('p', { class: 'fd-ask-note' }, text)], yes: 'OK', no: '' });
     }
 
     // ── A whole league ──
     // The matches to read: those still to be played (on a day that is over: all), without saved meetings and without a ⚠.
     function toRead(table, meetingsOf) {
-        const infos = [...table.querySelectorAll('tbody tr')].map(infoOf).filter(info => info && info.h2hKey);
+        const infos = [...table.querySelectorAll('tbody tr')].map(row => infoOf(row)).filter(info => info && info.h2hKey);
         const ahead = infos.filter(info => !info.record.score);
         return (ahead.length ? ahead : infos).filter(info => !meetingsOf(info.h2hKey) && !running.has(info.id));
     }

@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.19.1 — 2026-12-27
+
+- Two small points from SonarQube Cloud in 3.19.0; nothing you can see.
+
 ## 3.19.0 — 2026-12-27
 
 - The day's matches page is narrower for today and the days to come: without round, week, score, attendance and referee. Past days keep
