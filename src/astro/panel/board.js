@@ -121,14 +121,14 @@ function positionsBox(charts) {
     );
 }
 
-// sripati(charts) opens page 3 with the same charts.
+// sripati(charts) opens page 3 with the same charts; straightOn: at once. swap: the link to the other game, beside the title.
 // according: the sites that say so, when the sites disagree about the kick-off.
 const kickOffText = according => (according ? `kick-off according to ${according}` : 'kick-off');
 
-export function showWholeSignBoard(page, { game, utc, according, lat, lon, back, sripati }) {
+export function showWholeSignBoard(page, { game, utc, according, lat, lon, back, sripati, straightOn = false, swap }) {
     const names = teamNames(game);
     page.replaceChildren(
-        el('h3', { class: 'fd-title' }, `🔭 Astro — ${names.teamA} v ${names.teamB}`, game.women ? womenBadge() : null),
+        el('h3', { class: 'fd-title' }, `🔭 Astro — ${names.teamA} v ${names.teamB}`, game.women ? womenBadge() : null, swap),
         el(
             'p',
             { class: 'fa-muted' },
@@ -176,6 +176,7 @@ export function showWholeSignBoard(page, { game, utc, according, lat, lon, back,
                 ),
             );
             page.append(page.querySelector('.fa-actions'));
+            if (straightOn) sripati(charts);
         },
         e => {
             status.className = 'fa-status fa-err';
@@ -189,11 +190,11 @@ export function showWholeSignBoard(page, { game, utc, according, lat, lon, back,
 // ── Page 3: Sripati ──
 
 // charts: [{ label, desc, utc, chart }] from page 2 (same positions; houses rebuilt from ASC and MC).
-export function showSripatiBoard(page, { game, charts, according, back }) {
+export function showSripatiBoard(page, { game, charts, according, back, swap }) {
     const names = teamNames(game);
     const sr = charts.map(c => ({ ...c, ...sripatiTable(c.chart, names) }));
     page.replaceChildren(
-        el('h3', { class: 'fd-title' }, `🔭 Astro — Sripati — ${names.teamA} v ${names.teamB}`, game.women ? womenBadge() : null),
+        el('h3', { class: 'fd-title' }, `🔭 Astro — Sripati — ${names.teamA} v ${names.teamB}`, game.women ? womenBadge() : null, swap),
         el(
             'p',
             { class: 'fa-muted' },

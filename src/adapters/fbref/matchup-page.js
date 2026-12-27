@@ -158,43 +158,52 @@ export function onSelection(table, onChange) {
 // The date cells of those rows, for marks beside a date: [{ cell, dateStr }].
 export const historyDates = table => playedRows(table).map(({ dateCell }) => ({ cell: dateCell, dateStr: dateText(dateCell) }));
 
-// Fixtures still to be played (no score yet), soonest first.
-// Each: { date, utc (ms or null), localTime ("19:45" at the venue), home, away, homeNames, awayNames,
-//         homeSquad, awaySquad, comp, compId (FBref competition ID, for kept odds), round, day, venue, women }
-export function readUpcoming(table) {
-    const out = [];
-    const women = isWomenMatchup(table);
-    const txt = (row, stat) => {
-        const c = row.querySelector(`[data-stat="${stat}"]`);
-        return c ? c.textContent.trim() : '';
+// A row of the history table with both teams and a date, or null: { date, utc (ms or null), localTime ("19:45" at the
+//   venue), home, away, homeNames, awayNames, homeSquad, awaySquad, comp, compId (FBref competition ID, for kept odds), round, day,
+//   venue }
+function gameOfRow(row) {
+    const { dateCell, homeCell, awayCell } = cells(row);
+    if (!dateCell || !homeCell || !awayCell) return null;
+    const text = stat => cellText(row.querySelector(`[data-stat="${stat}"]`));
+    const date = (dateCell.textContent.match(/\d{4}-\d{2}-\d{2}/) || [])[0];
+    const [home, away] = [homeCell, awayCell].map(cell => cell.textContent.trim());
+    if (!date || !home || !away) return null;
+    const vt = row.querySelector('.venuetime[data-venue-epoch]');
+    return {
+        date,
+        utc: kickOffOf(row),
+        localTime: vt ? vt.getAttribute('data-venue-time') || '' : '',
+        home,
+        away,
+        homeNames: [home, fullNameOf(homeCell)].filter(Boolean),
+        awayNames: [away, fullNameOf(awayCell)].filter(Boolean),
+        homeSquad: squadIdOf(homeCell),
+        awaySquad: squadIdOf(awayCell),
+        comp: text('comp'),
+        compId: compIdOfHref(row.querySelector(`[data-stat="comp"] ${COMP_LINK}`)?.getAttribute('href')),
+        round: text('round'),
+        day: text('dayofweek'),
+        venue: text('venue'),
     };
-    table.querySelectorAll('tbody tr').forEach(row => {
-        const { dateCell, scoreCell, homeCell, awayCell } = cells(row);
-        if (!dateCell || !homeCell || !awayCell) return;
-        const date = (dateCell.textContent.match(/\d{4}-\d{2}-\d{2}/) || [])[0];
-        const home = homeCell.textContent.trim(),
-            away = awayCell.textContent.trim();
-        if (!date || !home || !away || (scoreCell && /\d/.test(scoreCell.textContent))) return;
-        const vt = row.querySelector('.venuetime[data-venue-epoch]');
-        out.push({
-            date,
-            utc: kickOffOf(row),
-            localTime: vt ? vt.getAttribute('data-venue-time') || '' : '',
-            home,
-            away,
-            homeNames: [home, fullNameOf(homeCell)].filter(Boolean),
-            awayNames: [away, fullNameOf(awayCell)].filter(Boolean),
-            homeSquad: squadIdOf(homeCell),
-            awaySquad: squadIdOf(awayCell),
-            comp: txt(row, 'comp'),
-            compId: compIdOfHref(row.querySelector(`[data-stat="comp"] ${COMP_LINK}`)?.getAttribute('href')),
-            round: txt(row, 'round'),
-            day: txt(row, 'dayofweek'),
-            venue: txt(row, 'venue'),
-            women,
-        });
-    });
-    return out.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+}
+
+const hasScore = row => /\d/.test(cellText(cells(row).scoreCell));
+
+// The games in the table with or without a score, soonest first, each with `women`.
+function gamesIn(table, played) {
+    const women = isWomenMatchup(table);
+    const rows = [...table.querySelectorAll('tbody tr')].filter(row => hasScore(row) === played);
+    const games = rows.map(row => gameOfRow(row)).filter(Boolean);
+    return games.map(game => ({ ...game, women })).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+}
+
+// Fixtures still to be played (no score yet), soonest first.
+export const readUpcoming = table => gamesIn(table, false);
+
+// The last game that was played, with played: true; or null.
+export function previousGame(table) {
+    const last = gamesIn(table, true).pop();
+    return last ? { ...last, played: true } : null;
 }
 
 // The next game: the earliest unplayed fixture from today on. FBref lists the latest first, so with

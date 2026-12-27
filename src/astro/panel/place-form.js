@@ -1,4 +1,4 @@
-// Where the next game is played: the venue looked up (your fix → Wikidata → OpenStreetMap), with fields to correct it.
+// Where a game is played: the venue looked up (your fix → Wikidata → OpenStreetMap), with fields to correct it.
 import { el, button } from '../../infrastructure/dom/index.js';
 import { resolvePlace, parseCoordinates, readCoordinates } from '../geo.js';
 import { setManualPlace } from '../place-store.js';
@@ -19,7 +19,7 @@ function placeParts({ lat, lon, level, note }) {
 }
 
 // onContinue(): the button after the fields.
-// → { found: the <dd> with the place found, fields: the fields and buttons, coordinates(), say(text, kind), lookUp() }
+// → { found: the <dd> with the place found, fields: the fields and buttons, coordinates(), say(text, kind), lookUp() → when it is done }
 export function createPlaceForm(game, onContinue) {
     const venue = game.venue || `${game.home} home`; // a fix is kept under this name
     const found = el('dd', { class: 'fa-place' }, 'Looking up…');
@@ -51,7 +51,7 @@ export function createPlaceForm(game, onContinue) {
     }
     function lookUp() {
         found.textContent = 'Looking up…';
-        resolvePlace({ venue, homeSquad: game.homeSquad, date: game.date }).then(show, err =>
+        return resolvePlace({ venue, homeSquad: game.homeSquad, date: game.date }).then(show, err =>
             show({ level: 'none', note: `Look-up failed: ${err.message}` }),
         );
     }
@@ -60,12 +60,12 @@ export function createPlaceForm(game, onContinue) {
         if (!c) return say('Enter a latitude (−90 to 90) and a longitude (−180 to 180).', 'err');
         setManualPlace(venue, { ...c, label: game.venue || '' });
         say('Saved for this venue.', 'ok');
-        lookUp();
+        void lookUp();
     }
     function reset() {
         setManualPlace(venue, null);
         say('Your fix removed.');
-        lookUp();
+        void lookUp();
     }
 
     const fields = el(

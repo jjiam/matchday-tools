@@ -1,5 +1,19 @@
 # Changelog
 
+## 3.20.2 — 2026-12-27
+
+- Two small points from SonarQube Cloud in 3.20.1; nothing you can see.
+
+## 3.20.1 — 2026-12-27
+
+- Astro: the link to the previous or next game is green, like the title and the panel's other links.
+
+## 3.20.0 — 2026-12-27
+
+- **Astro for the previous game:** a link beside the title changes between the next and the previous game, the last one played. On a
+  board, the other game's chart is drawn in its place, whole-sign or Sripati.
+- Tests: 386 → 389.
+
 ## 3.19.2 — 2026-12-27
 
 - A browser check on FBref was taken for "too many requests", and nothing was asked for an hour. Now the reading ends with its own
