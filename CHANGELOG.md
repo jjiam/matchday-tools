@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.20.1 — 2026-12-27
+
+- Astro: the link to the previous or next game is green, like the title and the panel's other links.
+
 ## 3.20.0 — 2026-12-27
 
 - **Astro for the previous game:** a link beside the title changes between the next and the previous game, the last one played. On a
