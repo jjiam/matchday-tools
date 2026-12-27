@@ -49,7 +49,7 @@ checked as on the head-to-head page.
       browser check came.**
 - [x] 2. A whole league: a button on its heading, a queue, stop. 8 seconds between two pages. Tried on 27 Dec 2026: 12 matches in two
       leagues without a mark or a block (3.16.1). Earlier that day worldfootball had blocked the owner once.
-- [ ] 3. (built, being tried) Power dates and the power number of the day on the rows, power dates in the watchlist (3.18.0).
+- [x] 3. (tried by the owner, 27 Dec 2026: agrees with the way by hand) Power dates and the power number of the day on the rows, power dates in the watchlist (3.18.0).
 
 ## R43 — Letdown check (low priority)
 
