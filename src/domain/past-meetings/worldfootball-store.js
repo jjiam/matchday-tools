@@ -111,10 +111,10 @@ export function listOfGame(game) {
     return hit ? { key: hit[0], at: hit[1].at } : null;
 }
 
-// "<FBref pair>" → how many meetings the list linked to it has.
+// "<FBref pair>" → the dates of the meetings in the list linked to it.
 export function linkedLists() {
     const lists = Object.values(read('worldfootballLists'));
-    return new Map(lists.flatMap(rec => (rec.fbrefPairs || []).map(pair => [pair, rec.matches.length])));
+    return new Map(lists.flatMap(rec => (rec.fbrefPairs || []).map(pair => [pair, rec.matches.map(m => m.date)])));
 }
 
 // Your decision on a list that failed the check, for one FBref page. names: { wfId: FBref name }, or null to take it back.

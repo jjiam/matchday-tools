@@ -47,9 +47,9 @@ head-to-head page is opened; until then the hover text says "not checked yet".
 - [x] 1. Trial: the warm-up, then one match in a background tab (3.15.0). Tried by the owner in Firefox: the tabs open, save and
       close by themselves, the background tab stays in the background, every match was recognised. **After a few matches another
       browser check came.**
-- [ ] 2. (built, being tried) A whole league: a button on its heading, a queue, stop. 8 seconds between two pages. On 27 Dec 2026
-      worldfootball blocked the owner for a while: find out how many pages it accepts, and how fast.
-- [ ] 3. Power numbers on the rows and in the watchlist. Exact and family numbers can follow from the same lists.
+- [x] 2. A whole league: a button on its heading, a queue, stop. 8 seconds between two pages. Tried on 27 Dec 2026: 12 matches in two
+      leagues without a mark or a block (3.16.1). Earlier that day worldfootball had blocked the owner once.
+- [ ] 3. (built, being tried) Power numbers on the rows and in the watchlist. Exact and family numbers can follow from the same lists.
 
 ## R43 — Letdown check (low priority)
 

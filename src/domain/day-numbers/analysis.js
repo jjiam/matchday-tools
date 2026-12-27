@@ -72,3 +72,10 @@ export function analyze(meetings, teams, dd, mode) {
     const records = teams.map(t => teamRecord(found, t));
     return { mode, day: dayNumber(dd), meetings: [...found].sort((a, b) => a.time - b.time), records, verdict: verdict(records[0]) };
 }
+
+// The power date of a match from the dates of the teams' past meetings: those on its own day and month, in other years.
+// → { label: '12-26', dates (oldest first) }
+export function powerOf(matchDate, dates) {
+    const label = matchDate.slice(5);
+    return { label, dates: dates.filter(d => d.slice(5) === label && d !== matchDate).sort((a, b) => a.localeCompare(b)) };
+}

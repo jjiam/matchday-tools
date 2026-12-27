@@ -116,8 +116,8 @@ test('a match before worldfootball is ready: asks to warm up, then reads it in a
     ]);
     assert.deepEqual(await look(cell), ['reading', '⏳']);
     await listComes(page);
-    await page.waitForFunction(() => document.querySelector('[data-look="done"]'));
-    assert.deepEqual(await look(cell), ['done', '✓ 2']);
+    await page.waitForFunction(() => document.querySelector('[data-look="done"], [data-look="power"]'));
+    assert.deepEqual(await look(cell), ['power', '⚡ 1']);
     assert.equal((await tabs(page))[1].closed, true);
     assert.deepEqual((await gmGet(page, 'fbt_worldfootballLists'))['te1/te2'].fbrefPairs, [PAIR], 'for its FBref page');
     assert.deepEqual(errors, []);
@@ -137,8 +137,8 @@ test('a list saved already is used without opening a tab', async () => {
         await gmSet(p, 'fbt_worldfootballLists', { 'te1/te2': { ...LIST, at, fbrefPairs: [] } });
     });
     await cell.click();
-    await page.waitForFunction(() => document.querySelector('[data-look="done"]'));
-    assert.deepEqual(await look(cell), ['done', '✓ 2']);
+    await page.waitForFunction(() => document.querySelector('[data-look="done"], [data-look="power"]'));
+    assert.deepEqual(await look(cell), ['power', '⚡ 1']);
     assert.deepEqual(await tabs(page), []);
     await ctx.close();
 });
@@ -171,7 +171,7 @@ for (const [problem, title] of [
         await listComes(page);
         assert.match(await bar(page), /ready/);
         await cell.click();
-        await page.waitForFunction(() => document.querySelector('[data-look="done"]'));
+        await page.waitForFunction(() => document.querySelector('[data-look="done"], [data-look="power"]'));
         assert.equal((await tabs(page)).length, 2);
         assert.deepEqual(errors, []);
         await ctx.close();
@@ -181,7 +181,7 @@ test('no answer, or its tab closed: ⚠ on that row, and the next match is read'
     const { ctx, page, errors } = await openLeague();
     const { text, heading } = await headed(page);
     const n = Number(text.split('· ')[1]);
-    await heading.getByRole('button', { name: 'History' }).click();
+    await heading.getByRole('button', { name: 'Power numbers' }).click();
     await waitFor(page, 2); // the first one was not answered
     await wrong(page);
     assert.match(await page.locator('[data-look="wrong"]').getAttribute('title'), /No answer/);
@@ -189,8 +189,8 @@ test('no answer, or its tab closed: ⚠ on that row, and the next match is read'
     await waitFor(page, 3);
     assert.equal(await page.locator('[data-look="wrong"]').count(), 2);
     await pageComes(page);
-    await page.waitForFunction(() => document.querySelector('[data-look="done"]'));
-    assert.match(await heading.innerText(), new RegExp(`History · 3 of ${n}`));
+    await page.waitForFunction(() => document.querySelector('[data-look="done"], [data-look="power"]'));
+    assert.match(await heading.innerText(), new RegExp(`⚡ Power numbers · 3 of ${n}`));
     assert.equal(await page.locator('.fd-ask').count(), 0);
     assert.deepEqual(errors, []);
     await ctx.close();
@@ -223,7 +223,7 @@ test('no meetings on the page, and a match that is not recognised: ⚠, which op
     assert.match(detour.fbrefUrl, /^\/en\/stathead\/matchup\/teams\/69d84c29\/3ae11b52\/.*#fbref-tools-dd$/);
     // The page by hand saves the list for this pair: the row follows.
     await fromOtherTab(page, 'fbt_worldfootballLists', { 'te1/te2': { ...LIST, at: KO, fbrefPairs: [PAIR] } });
-    assert.deepEqual(await look(cell), ['done', '✓ 2']);
+    assert.deepEqual(await look(cell), ['power', '⚡ 1']);
 
     // Another row, not in the day's list: found out without a tab; by hand the day's list opens.
     await page.locator('.fd-hist-col button[data-look="none"]').first().click();
@@ -278,7 +278,7 @@ const pageComes = async page => {
         { id: `h${id}`, name: 'H' },
         { id: `a${id}`, name: 'A' },
     ];
-    const matches = [{ id: '1', date: '2019-12-16', home: `h${id}`, away: `a${id}`, hg: 1, ag: 0, comp: '' }];
+    const matches = [{ id: '1', date: '2019-12-15', home: `h${id}`, away: `a${id}`, hg: 1, ag: 0, comp: '' }];
     const lists = (await gmGet(page, 'fbt_worldfootballLists')) || {};
     await fromOtherTab(page, 'fbt_worldfootballLists', { ...lists, [`h${id}/a${id}`]: { teams, matches, url, at, fbrefPairs: [] } });
     await visit(page, url, 1);
@@ -299,11 +299,11 @@ test('a league: its matches are read one after another, until none is left', asy
     const label = async () => (await heading.locator('.fd-league-history').allInnerTexts()).join(' | ');
     await heading.locator('.fd-league-history').click();
     await waitFor(page, 1);
-    assert.equal(await label(), `History · 0 of ${n} | stop`);
+    assert.equal(await label(), `⚡ Power numbers · 0 of ${n} | stop`);
     assert.equal(await page.locator('[data-look="waiting"]').count(), n - 1);
     await pageComes(page);
     await waitFor(page, 2);
-    assert.equal(await label(), `History · 1 of ${n} | stop`);
+    assert.equal(await label(), `⚡ Power numbers · 1 of ${n} | stop`);
 
     for (let i = 2; i <= n; i++) {
         await waitFor(page, i);
@@ -325,15 +325,53 @@ test('stop ends a league and keeps what has been read; another league queued beh
     await pageComes(page);
     await waitFor(page, 2);
     const other = page.locator('h2:not([data-first])', { has: page.locator('.fd-league-history') }).first();
-    const total = Number((await other.innerText()).match(/History · (\d+)/)[1]);
+    const total = Number((await other.innerText()).match(/⚡ Power numbers · (\d+)/)[1]);
     await other.locator('.fd-league-history').click();
-    assert.match(await other.innerText(), new RegExp(`History · 0 of ${total}`));
+    assert.match(await other.innerText(), new RegExp(`⚡ Power numbers · 0 of ${total}`));
     await page.locator('h2[data-first]').getByRole('button', { name: 'stop' }).click();
-    assert.match(await page.locator('h2[data-first]').innerText(), /History · \d+$/);
+    assert.match(await page.locator('h2[data-first]').innerText(), /⚡ Power numbers · \d+$/);
     assert.equal(await page.locator('[data-look="done"]').count(), 1);
     assert.equal((await tabs(page))[1].closed, true);
     await waitFor(page, 3);
-    assert.match(await other.innerText(), new RegExp(`History · 0 of ${total}`));
+    assert.match(await other.innerText(), new RegExp(`⚡ Power numbers · 0 of ${total}`));
+    assert.deepEqual(errors, []);
+    await ctx.close();
+});
+
+test('power numbers: past meetings on the match’s own day and month, on the row and in the watchlist', async () => {
+    const { ctx, page, errors, cell } = await openDay(ready);
+    const save = dates =>
+        page
+            .evaluate(() => Date.now())
+            .then(at =>
+                fromOtherTab(page, 'fbt_worldfootballLists', {
+                    'te1/te2': { ...LIST, at, matches: dates.map(date => ({ ...LIST.matches[0], date })), fbrefPairs: [PAIR] },
+                }),
+            );
+    const row = page.locator('tr', { has: page.locator('a[href*="/teams/69d84c29/3ae11b52/"]') }).first();
+    await row.locator('.fd-save-btn').click();
+    const inWatchlist = async () => (await gmGet(page, 'fbt_watchlist'))[0].power;
+    assert.equal(await inWatchlist(), undefined);
+
+    await save(['2019-12-18', '2018-11-17']);
+    assert.deepEqual(await look(cell), ['done', '✓ 2']);
+    assert.equal(await cell.getAttribute('title'), '2 past meetings on worldfootball, none on 17 Dec');
+    assert.equal(await inWatchlist(), undefined);
+
+    await save(['2026-12-17', '2019-12-17', '2018-11-17', '1978-12-17']); // the first is this match itself
+    assert.deepEqual(await look(cell), ['power', '⚡ 2']);
+    assert.equal(await cell.getAttribute('title'), 'Power numbers on 17 Dec: 1978, 2019 · 4 past meetings on worldfootball');
+    const { url, ...power } = await inWatchlist();
+    assert.deepEqual(power, { date: '12-17', count: 2 });
+    assert.match(url, /^\/en\/stathead\/matchup\/teams\/69d84c29\/3ae11b52\//);
+    await page.click('#fd-watchlist-trigger');
+    assert.match(await page.locator('.fd-watch-item .fd-power').getAttribute('title'), /12-17: 2 matches/);
+
+    // The head-to-head page counts FBref's meetings as well: the larger number stays.
+    await fromOtherTab(page, 'fbt_powerDates', {
+        [PAIR]: { url: '/x', powerDate: '12-17', count: 3, savedAt: await page.evaluate(() => Date.now()) },
+    });
+    assert.equal((await inWatchlist()).count, 3);
     assert.deepEqual(errors, []);
     await ctx.close();
 });

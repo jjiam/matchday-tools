@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.17.0 — 2026-12-27
+
+- **Power numbers on the day's matches page:** once a match's past meetings are read, its row shows **⚡ 3** when three of them were on
+  the match's own day and month; hovering names the years. **✓ 57** = 57 meetings, none on that day. Matches in the watchlist get ⚡.
+- The button on a league's heading is now called **⚡ Power numbers**.
+- Tests: 379 → 380.
+
 ## 3.16.1 — 2026-12-27
 
 - Reading worldfootball is simpler: Cloudflare's two pages, the browser check and "you have been blocked", are told apart. Either one

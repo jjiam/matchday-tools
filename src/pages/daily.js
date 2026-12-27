@@ -156,6 +156,7 @@ export function runDaily({ version }) {
     });
     onChange('hiddenNames', remote => remote && showNames());
     onChange('revealedNames', remote => remote && showNames());
-    // A power date found: ⚡ on matches already in the watchlist.
+    // A power date found, on a head-to-head page or in meetings just read: ⚡ on matches already in the watchlist.
     onChange('powerDates', () => updateSaved(stars.infos()));
+    onChange('worldfootballLists', () => updateSaved(stars.infos()));
 }

@@ -1,6 +1,7 @@
 // Older meetings from worldfootball for the matches of the day: the warm-up above the leagues, a button on each
 // league's heading, and a History cell on each row.
-import { COLOR, FONT, ask, button, buttonColours, el, localClock } from '../infrastructure/dom/index.js';
+import { COLOR, FONT, MONTHS, ask, button, buttonColours, el, localClock } from '../infrastructure/dom/index.js';
+import { powerOf } from '../domain/day-numbers/index.js';
 import { onChange } from '../infrastructure/storage/index.js';
 import { extraCells, firstCompetition, headingOf, matchupPath, scheduleTables } from '../adapters/fbref/index.js';
 import {
@@ -29,7 +30,7 @@ const WRONG = {
 const STOPPED = {
     check: {
         title: 'worldfootball asks for a browser check',
-        text: 'The reading has stopped. The page is open in a new tab: confirm the check there, then click History again. What has been read stays.',
+        text: 'The reading has stopped. The page is open in a new tab: confirm the check there, then click ⚡ again. What has been read stays.',
     },
     blocked: {
         title: 'worldfootball has blocked you for now',
@@ -50,11 +51,12 @@ export const HISTORY_CSS = `
     /* Drawn from data attributes, so FBref's own cell text (and its CSV export) is unchanged. */
     th.fd-hist-col, td.fd-hist-col { text-align: center !important; white-space: nowrap; }
     th.fd-hist-col::after { content: attr(data-label); }
-    td.fd-hist-col button { padding: 0 6px; border: 0; background: none; color: ${COLOR.quiet}; font-size: inherit; cursor: pointer; }
+    td.fd-hist-col button { padding: 0 6px; border: 0; background: none; color: ${COLOR.quiet}; font: inherit; vertical-align: baseline; cursor: pointer; }
     td.fd-hist-col button::before { content: attr(data-v); }
     td.fd-hist-col button:hover:not(:disabled) { text-decoration: underline; }
     td.fd-hist-col button:disabled { cursor: default; }
     td.fd-hist-col button[data-look="done"] { color: ${COLOR.panelGreen}; font-weight: 600; }
+    td.fd-hist-col button[data-look="power"] { color: ${COLOR.power}; font-weight: 700; }
     td.fd-hist-col button[data-look="wrong"] { color: ${COLOR.red}; font-weight: 600; }
 `;
 
@@ -185,12 +187,13 @@ export function createHistory({ infoOf, pageDate }) {
         const props = { class: 'fd-league-history' };
         if (left)
             return [
-                button(`History · ${ids.length - left} of ${ids.length}`, () => {}, { ...props, disabled: true }),
+                button(`⚡ Power numbers · ${ids.length - left} of ${ids.length}`, () => {}, { ...props, disabled: true }),
                 button('stop', () => stop(ids), { ...props, title: 'What has been read stays' }),
             ];
         const n = toRead(table, lists).length;
-        const title = 'Reads all past meetings of these matches from worldfootball, one after another in a background tab';
-        return n ? [button(`History · ${n}`, () => readLeague(table), { ...props, title })] : [];
+        const title =
+            'Reads all past meetings of these matches from worldfootball, one after another in a background tab, and marks those with power numbers';
+        return n ? [button(`⚡ Power numbers · ${n}`, () => readLeague(table), { ...props, title })] : [];
     }
     function renderHeading(table, lists) {
         const heading = headingOf(table);
@@ -209,12 +212,23 @@ export function createHistory({ infoOf, pageDate }) {
     }
 
     // ── Drawing ──
+    // The meetings are known. They are checked against FBref's when the match's head-to-head page is opened.
+    function found(info, all) {
+        const { dates } = powerOf(info.record.date, all);
+        const [, month, day] = info.record.date.split('-').map(Number);
+        const name = MONTHS[month - 1];
+        const when = `${day} ${name[0].toUpperCase()}${name.slice(1, 3)}`; // 27 Dec
+        const saved = `${all.length} past ${all.length === 1 ? 'meeting' : 'meetings'} on worldfootball`;
+        if (!dates.length) return { v: `✓ ${all.length}`, look: 'done', title: `${saved}, none on ${when}` };
+        const years = dates.map(d => d.slice(0, 4)).join(', ');
+        return { v: `⚡ ${dates.length}`, look: 'power', title: `Power numbers on ${when}: ${years} · ${saved}` };
+    }
     function lookOf(info, lists) {
         const now = running.get(info.id);
-        const count = lists.get(info.h2hKey);
+        const dates = lists.get(info.h2hKey);
         if (now === 'waiting') return { v: 'waiting', look: now, title: 'After the matches before it' };
         if (now === 'reading') return { v: '⏳', look: now, title: 'Reading worldfootball in a background tab…' };
-        if (count) return { v: `✓ ${count}`, look: 'done', title: `${count} past meetings saved from worldfootball` };
+        if (dates) return found(info, dates);
         if (now) return { v: '⚠', look: 'wrong', title: WRONG[now], click: () => openByHand(info) };
         const title = 'Read all past meetings from worldfootball, in a background tab';
         return { v: 'read', look: 'none', title, click: () => read([info]) };
