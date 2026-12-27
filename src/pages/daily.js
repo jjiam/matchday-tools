@@ -11,7 +11,7 @@ import {
     updateMatches,
 } from '../domain/watchlist/index.js';
 import { ODDS_CSS, createOddsColumns, isPastDate, oddsStrip, renderHeadingRefresh, toggleSelectedOdd } from '../domain/odds/index.js';
-import { getPageDate, DAILY_PAGES } from '../adapters/fbref/index.js';
+import { DAILY_PAGES, SPARE_COLUMNS, getPageDate } from '../adapters/fbref/index.js';
 import { HIDDEN_NAMES_CSS, createHiddenRows } from '../domain/hidden-names/index.js';
 import { captureFormLinks } from '../domain/form/index.js';
 import { XG_COLUMNS_CSS, createXgColumns } from '../domain/xg/index.js';
@@ -24,12 +24,20 @@ import { look } from './match-look.js';
 
 const LOG = '[FBref Watchlist]';
 
+// Today and later: without the columns that say little before a match (round, week, score, attendance, referee). A day that is over
+// keeps FBref's own table.
+const AHEAD_CSS = `${SPARE_COLUMNS.map(column => `body.fd-day-ahead table ${column}`).join(', ')} { display: none !important; }`;
+
 export { DAILY_PAGES };
 
 export function runDaily({ version }) {
     const pageDate = getPageDate();
     if (!pageDate) return;
-    addStyles('fd-daily-css', WATCHLIST_CSS + DIALOG_CSS + ODDS_CSS + HISTORY_CSS + XG_COLUMNS_CSS + HIDDEN_NAMES_CSS + MATCH_BROWSER_CSS);
+    addStyles(
+        'fd-daily-css',
+        WATCHLIST_CSS + DIALOG_CSS + ODDS_CSS + HISTORY_CSS + AHEAD_CSS + XG_COLUMNS_CSS + HIDDEN_NAMES_CSS + MATCH_BROWSER_CSS,
+    );
+    document.body.classList.toggle('fd-day-ahead', !isPastDate(pageDate));
 
     // ── The parts ──
     const stars = createStars({ pageDate, onToggle: toggle });

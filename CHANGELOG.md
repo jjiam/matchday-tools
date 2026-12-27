@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.19.0 — 2026-12-27
+
+- The day's matches page is narrower for today and the days to come: without round, week, score, attendance and referee. Past days keep
+  FBref's own columns.
+- Tests: 383 → 385.
+
 ## 3.18.0 — 2026-12-27
 
 - **Power number of the day:** a new column on the day's matches page names the team that has won on the match's day number (in any

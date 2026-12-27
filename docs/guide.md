@@ -60,6 +60,9 @@ in ⚙️ Odds and on the Day Numbers and Astro panels of a women's head-to-head
 
 ## xG (day's matches page)
 
+**Columns.** For today and the days to come, FBref's columns round, week, score, attendance and referee are left out, to save room.
+They are only hidden: the script still reads them. A day that is over keeps FBref's own table.
+
 **HxG · AxG** columns after the odds show each team's expected goals from [xGaura](https://www.xgaura.com)'s
 model, and **xGdiff** = HxG − AxG (positive = home team better, negative = away team better). ⚙️ **xG → Columns**
 chooses all three, HxG · AxG only, xGdiff only, or Off (nothing is asked from xGaura then). The page reads xGaura's list for its date when it opens (one request per xGaura day; xGaura's days run on
@@ -382,6 +385,7 @@ test/
                         head-to-head average
   backup.test.js        Export / Import
   venue-record.test.js  Venue Record: counts, weights, venues, the box above the table, its width and place on each tab
+  day-ahead.test.js     which of FBref's columns are shown, today and on past days
   daily-history.test.js the warm-up and the History column, with stand-ins for the tabs
   day-numbers.test.js   match history as data; exact, family and power dates, verdict
   history-uses.test.js  Day Numbers panel, averages and scorebox against a record of 2.27.1: every day, six pages

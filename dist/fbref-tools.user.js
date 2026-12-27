@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         FBref Tools — Daily Watchlist + Day Numbers
 // @namespace    http://tampermonkey.net/
-// @version      3.18.0
+// @version      3.19.0
 // @description  FBref daily pages: match watchlist with odds, xG and power dates. FBref head-to-head pages: Day Numbers (with older meetings from worldfootball.net) and the Astro board.
 // @author       AI Collaborator
 // @homepageURL  https://github.com/jjiam/matchday-tools
@@ -6628,10 +6628,15 @@ ${worldfootballStyles(D, t, g)}
 
   // src/pages/daily.js
   var LOG2 = "[FBref Watchlist]";
+  var AHEAD_CSS = `${SPARE_COLUMNS.map((column2) => `body.fd-day-ahead table ${column2}`).join(", ")} { display: none !important; }`;
   function runDaily({ version }) {
     const pageDate = getPageDate();
     if (!pageDate) return;
-    addStyles("fd-daily-css", WATCHLIST_CSS + DIALOG_CSS + ODDS_CSS + HISTORY_CSS + XG_COLUMNS_CSS + HIDDEN_NAMES_CSS + MATCH_BROWSER_CSS);
+    addStyles(
+      "fd-daily-css",
+      WATCHLIST_CSS + DIALOG_CSS + ODDS_CSS + HISTORY_CSS + AHEAD_CSS + XG_COLUMNS_CSS + HIDDEN_NAMES_CSS + MATCH_BROWSER_CSS
+    );
+    document.body.classList.toggle("fd-day-ahead", !isPastDate(pageDate));
     const stars = createStars({ pageDate, onToggle: toggle });
     const { infoOf: infoOf2 } = stars;
     captureFormLinks({ idOf: (tr) => (infoOf2(tr) || {}).id || null });
@@ -7492,7 +7497,7 @@ ${worldfootballStyles(D, t, g)}
   }
 
   // src/main.js
-  var VERSION = "3.18.0";
+  var VERSION = "3.19.0";
   var WORLDFOOTBALL_PAGES = { test: (p) => WORLDFOOTBALL_DAY_PAGES.test(p) || WORLDFOOTBALL_H2H_PAGES.test(p) };
   var MODULES = [
     { name: "Daily Match Watchlist", host: "fbref.com", pages: DAILY_PAGES, run: () => runDaily({ version: VERSION }) },
