@@ -76,10 +76,10 @@ for (const [name, answer] of [
     ['403', { status: 403 }],
     ['429', { status: 429 }],
     ['503', { status: 503 }],
-    ['browser check', { status: 200, body: '<title>Just a moment...</title>' }],
+    ['a page about it', { status: 200, body: '<h1>Rate limited: too many requests</h1>' }],
 ]) {
     test(`FBref refuses (${name}): nothing is asked for exactly one hour`, async () => {
-        const { asked, ask } = await formAt(`pause-${name.replace(' ', '-')}`, () => answer);
+        const { asked, ask } = await formAt(`pause-${name.replaceAll(' ', '-')}`, () => answer);
         assert.equal(await ask(PALACE), 'refused');
         assert.equal(pausedUntil(), NOW + 3600e3);
 
@@ -92,6 +92,18 @@ for (const [name, answer] of [
         assert.equal(asked.length, 2, 'asked again after the hour');
     });
 }
+
+test('FBref asks for a browser check: no refusal, so there is no pause; the owner can pass it', async () => {
+    for (const [name, answer] of [
+        ['title', { status: 403, body: '<title>Just a moment...</title>' }],
+        ['script', { status: 403, body: '<title>Einen Moment</title><script>window._cf_chl_opt = {};</script>' }],
+    ]) {
+        const { ask } = await formAt(`check-${name}`, () => answer);
+        assert.equal(await ask(PALACE), 'check');
+        assert.equal(pausedUntil(), 0);
+        mock.timers.reset();
+    }
+});
 
 test('FBref does not answer: given up after 20 seconds, and the next tab gets its turn', async () => {
     const { asked, ask } = await tabsAt('hang', 2, () => ({ status: 500 }));

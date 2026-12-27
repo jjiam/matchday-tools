@@ -48,6 +48,6 @@ export {
 } from './matchup-page.js';
 export { TEAM_PICTURES, readScorebox } from './scorebox.js';
 export { fullNameOfPath, squadIdOf } from './team-links.js';
-export { FBrefError, askFBref, fetchFBref } from './requests.js';
+export { FBrefError, askFBref, fetchFBref, pausedUntil } from './requests.js';
 export { TEAM_MARK, readTeamGames } from './team-page.js';
 export { isWomenMatchup, isWomenTable } from './women.js';

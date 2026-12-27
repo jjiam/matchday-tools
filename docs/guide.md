@@ -203,7 +203,7 @@ host's matches that are. worldfootball's meetings don't count. Nothing is saved.
 - **Power no. 27** (the day of the page): the team that holds the match's power number: on the 27th of any month it has won and never lost
   to the other. **Palermo 3W 1D** = 3 wins, 1 draw; hovering lists them. **–** = nobody holds it. It is what *Analyze Exact Date* shows.
 - Both count worldfootball's and FBref's meetings, merged and checked as on the head-to-head page. FBref's come from its head-to-head
-  page of the match, read once in 5 days (or kept when you open it). When FBref refuses, nothing is asked for an hour.
+  page of the match, read once in 5 days (or kept when you open it). When FBref answers "too many requests", nothing is asked for an hour.
 - **⚠** = this match only: its two lists don't match (a click opens the head-to-head page, to decide), or it isn't in worldfootball's list of the day, its page didn't come, or has no past meetings. The next one is
   read. A click opens the page by hand, and the row follows when it is saved there.
 - **A browser check, or "you have been blocked"** (Cloudflare's two pages): the reading ends with a message, and the page opens in

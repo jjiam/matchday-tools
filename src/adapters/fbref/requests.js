@@ -1,4 +1,4 @@
-// Asking FBref for a page: one at a time, spaced out, and not at all for an hour after it refused.
+// Asking FBref for a page: one at a time, spaced out, and not at all for an hour after "too many requests".
 import { inTurn, sleep } from '../../infrastructure/http/index.js';
 import { read, write } from '../../infrastructure/storage/index.js';
 import { HOUR } from '../../shared/index.js';
@@ -14,11 +14,13 @@ export const pausedUntil = () => Math.max(0, Number(requests().pausedUntil) || 0
 export const noteRequest = () => write('fbrefRequests', { ...requests(), lastAt: Date.now() });
 export const pauseUntil = time => write('fbrefRequests', { ...requests(), pausedUntil: time });
 
-// FBref answered with a browser check or a "too many requests" page instead of the one asked for.
-const isChallenge = (html, mark) => !html.includes(mark) && /challenge-platform|cf-chl|Just a moment|rate limit/i.test(html);
+// Cloudflare's browser check ("Just a moment…") in place of the page: the owner can pass it, in a tab.
+const isCheck = html => html.includes('_cf_chl_opt') || /<title>Just a moment/i.test(html);
+// FBref answered with a "too many requests" page instead of the one asked for.
+const isRefusal = (html, mark) => !html.includes(mark) && /rate limit|too many requests/i.test(html);
 
 export class FBrefError extends Error {
-    /** @param {'paused'|'refused'|'failed'} kind */
+    /** @param {'check'|'paused'|'refused'|'failed'} kind */
     constructor(kind, message) {
         super(message);
         this.kind = kind;
@@ -58,13 +60,14 @@ async function fetchPage(path) {
     }
 }
 
-// A page of FBref → its document. mark: a text every such page has; without it, it may be a browser check or "too many
-// requests": then nothing is asked for an hour.
+// A page of FBref → its document. mark: a text every such page has; without it, it may be a refusal: then nothing is asked for
+// an hour. A browser check is no refusal.
 export async function fetchFBref(path, mark) {
     const { html, status, ok } = await fetchPage(path);
-    if ([403, 429, 503].includes(status) || isChallenge(html, mark)) {
+    if (isCheck(html)) throw new FBrefError('check', 'FBref asks for a browser check. Open one of its pages, then try again.');
+    if ([403, 429, 503].includes(status) || isRefusal(html, mark)) {
         pauseUntil(Date.now() + PAUSE);
-        throw new FBrefError('refused', 'FBref refused the request (too many requests or a browser check). Paused for an hour.');
+        throw new FBrefError('refused', 'FBref refused the request (too many requests). Paused for an hour.');
     }
     if (!ok) throw new FBrefError('failed', `FBref answered ${status}.`);
     return new DOMParser().parseFromString(html, 'text/html');

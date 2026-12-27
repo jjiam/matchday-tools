@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.19.2 — 2026-12-27
+
+- A browser check on FBref was taken for "too many requests", and nothing was asked for an hour. Now the reading ends with its own
+  message and the head-to-head page opens in front: confirm the check there and click ⚡ again. Recent form doesn't pause for it either.
+- After "too many requests" the message says when it can go on.
+- Tests: 385 → 386.
+
 ## 3.19.1 — 2026-12-27
 
 - Two small points from SonarQube Cloud in 3.19.0; nothing you can see.
