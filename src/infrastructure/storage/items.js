@@ -152,8 +152,9 @@ export const ITEMS = {
     ),
     // The detour to worldfootball: where to return to, and for which game (3 hours)
     worldfootballDetour: single(shape({ at: number, pairKey: optional(text), teams: listOf(text) })),
-    // The last page of worldfootball the script ran on: how many games or meetings it had; check: a browser check came instead
-    worldfootballVisit: single(shape({ at: number, url: text, count: number, check: flag })),
+    // The last page of worldfootball the script ran on: how many games or meetings it had;
+    // problem: 'check' or 'blocked' when Cloudflare's page came instead
+    worldfootballVisit: single(shape({ at: number, url: text, count: number, problem: text })),
     // "<date>": xGaura lists (5 days after they were read)
     xgDays: forDays(
         entries(shape({ at: number, from: text, games: listOf(shape({ id: text, h: text, a: text, xh: number, xa: number })) })),

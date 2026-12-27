@@ -75,7 +75,7 @@ export function endWorldfootballDetour() {
 }
 
 // ── Visits ── every page of worldfootball the script runs on says that it has come.
-export const noteVisit = visit => write('worldfootballVisit', { at: Date.now(), url: location.pathname, count: 0, check: false, ...visit });
+export const noteVisit = visit => write('worldfootballVisit', { at: Date.now(), url: location.pathname, count: 0, problem: '', ...visit });
 export const lastVisit = () => read('worldfootballVisit');
 
 // ── Head-to-head lists ──

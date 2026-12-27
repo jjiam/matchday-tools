@@ -21,8 +21,7 @@ around it: the owner's browser opens the pages, and the owner confirms a check.
 - A click on a league when worldfootball hasn't answered in the last 30 minutes asks to warm up first; then the league starts by
   itself.
 - "Ready" means that a page has come and was read. So the script needn't recognise the check itself.
-- How long a check lasts is up to worldfootball (Cloudflare's usual setting is 30 minutes, not a day). If one comes during a run,
-  the run pauses and offers the warm-up again; what has been read stays.
+- How long a check lasts is up to worldfootball (Cloudflare's usual setting is 30 minutes, not a day).
 
 ### The run
 
@@ -33,9 +32,12 @@ around it: the owner's browser opens the pages, and the owner confirms a check.
 
 | What happens | What the script does | Offered on a click |
 |---|---|---|
-| A match is not recognised | ⚠ on its row, the others go on | pick the game · open by hand · try again · skip |
+| A match is not recognised | ⚠ on its row, the others go on | the page opens by hand, to find the match there |
 | No answer, or no meetings on the page | ⚠ on its row, the others go on | the same |
-| Nothing comes any more (check, block) | the whole run pauses | warm up · stop |
+| Browser check, or "you have been blocked" | the run ends, with a message; the page opens in a new tab | the owner sees to it there, then clicks the league again |
+
+The last row is the owner's decision (27 Dec 2026, with both pages saved as examples): these two are the only pages that stop a run.
+Nothing is held or resumed by itself.
 
 **Check against FBref:** not during the run (it would need a page of FBref for each match). It happens as now when the match's
 head-to-head page is opened; until then the hover text says "not checked yet".
@@ -45,8 +47,8 @@ head-to-head page is opened; until then the hover text says "not checked yet".
 - [x] 1. Trial: the warm-up, then one match in a background tab (3.15.0). Tried by the owner in Firefox: the tabs open, save and
       close by themselves, the background tab stays in the background, every match was recognised. **After a few matches another
       browser check came.**
-- [ ] 2. (built, being tried) A whole league: a button on its heading, a queue, stop. A check in the middle is normal: the reading is
-      held, nothing is dropped, and it goes on once the check has passed. 8 seconds between two pages.
+- [ ] 2. (built, being tried) A whole league: a button on its heading, a queue, stop. 8 seconds between two pages. On 27 Dec 2026
+      worldfootball blocked the owner for a while: find out how many pages it accepts, and how fast.
 - [ ] 3. Power numbers on the rows and in the watchlist. Exact and family numbers can follow from the same lists.
 
 ## R43 — Letdown check (low priority)

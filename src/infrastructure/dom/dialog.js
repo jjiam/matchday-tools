@@ -1,4 +1,5 @@
 // A question in the middle of the page → Promise<boolean>. Escape, or a click beside it, means no.
+// no: the label of that button; '' for a message, which has only one.
 import { button, el } from './dom.js';
 import { COLOR, FONT, LAYER, buttonColours } from './look.js';
 
@@ -15,8 +16,8 @@ export const DIALOG_CSS = `
     .fd-ask .fd-ask-buttons .fd-ask-yes { ${buttonColours().solid} }
 `;
 
-/** @param {{ title: any[], body: any[], yes: string }} o @returns {Promise<boolean>} */
-export function ask({ title, body, yes }) {
+/** @param {{ title: any[], body: any[], yes: string, no?: string }} o @returns {Promise<boolean>} */
+export function ask({ title, body, yes, no = 'Not now' }) {
     return new Promise(resolve => {
         const done = answer => {
             document.removeEventListener('keydown', onKey, true);
@@ -30,12 +31,7 @@ export function ask({ title, body, yes }) {
             }
         };
         const go = button(yes, () => done(true), { class: 'fd-ask-yes' });
-        const buttons = el(
-            'div',
-            { class: 'fd-ask-buttons' },
-            button('Not now', () => done(false), { class: 'fd-ask-no' }),
-            go,
-        );
+        const buttons = el('div', { class: 'fd-ask-buttons' }, no ? button(no, () => done(false), { class: 'fd-ask-no' }) : null, go);
         const box = el('div', { class: 'fd-ask', role: 'dialog', 'aria-modal': 'true' }, el('h3', {}, ...title), ...body, buttons);
         const overlay = el('div', { class: 'fd-ask-overlay', on: { click: e => e.target === overlay && done(false) } }, box);
         document.addEventListener('keydown', onKey, true);

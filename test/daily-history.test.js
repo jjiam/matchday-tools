@@ -49,8 +49,8 @@ const withTabs = page =>
         };
     });
 const tabs = page => page.evaluate(() => window.__tabs.map(({ url, front, closed }) => ({ url, front, closed })));
-const visit = async (page, url, count, check = false) =>
-    fromOtherTab(page, 'fbt_worldfootballVisit', { at: await page.evaluate(() => Date.now()), url, count, check });
+const visit = async (page, url, count, problem = '') =>
+    fromOtherTab(page, 'fbt_worldfootballVisit', { at: await page.evaluate(() => Date.now()), url, count, problem });
 const dayComes = async (page, games = [GAME]) => {
     await fromOtherTab(page, 'fbt_worldfootballDays', { '2026-12-17': { at: KO, games } });
     await visit(page, '/matches-today/dn2026-12-17/', games.length);
@@ -82,7 +82,7 @@ test('the warm-up button opens the list of the day in front; when it has come, t
     assert.deepEqual(await tabs(page), [{ url: DAY_URL, front: true, closed: false }]);
     assert.match(await bar(page), /waiting for worldfootball/);
     // The browser check is not the page we wait for.
-    await visit(page, '/matches-today/dn2026-12-17/', 0, true);
+    await visit(page, '/matches-today/dn2026-12-17/', 0, 'check');
     assert.match(await bar(page), /waiting for worldfootball/);
     await dayComes(page);
     await page.waitForFunction(() => /ready/.test(document.querySelector('#fd-warm').textContent));
@@ -127,7 +127,7 @@ test('a match before worldfootball is ready: asks to warm up, then reads it in a
 const ready = async page => {
     const at = await page.evaluate(() => Date.now());
     await gmSet(page, 'fbt_worldfootballDays', { '2026-12-17': { at, games: [GAME] } });
-    await gmSet(page, 'fbt_worldfootballVisit', { at, url: '/matches-today/dn2026-12-17/', count: 1, check: false });
+    await gmSet(page, 'fbt_worldfootballVisit', { at, url: '/matches-today/dn2026-12-17/', count: 1, problem: '' });
 };
 
 test('a list saved already is used without opening a tab', async () => {
@@ -144,58 +144,54 @@ test('a list saved already is used without opening a tab', async () => {
 });
 
 const wrong = page => page.waitForFunction(() => document.querySelector('[data-look="wrong"]'));
-const heldNow = page => page.waitForFunction(() => document.querySelector('[data-look="held"]'));
 
-test('a browser check that passes by itself: nothing is asked of you', async () => {
-    const { ctx, page, cell } = await openDay(ready);
-    await cell.click();
-    await waitFor(page, 1);
-    await visit(page, LIST.url, 0, true);
-    assert.deepEqual(await look(cell), ['reading', '⏳']);
-    await listComes(page);
-    await page.waitForFunction(() => document.querySelector('[data-look="done"]'));
-    await page.waitForTimeout(700); // longer than the script waits for that
-    assert.match(await bar(page), /ready/);
-    assert.equal((await tabs(page)).length, 1);
-    await ctx.close();
-});
+for (const [problem, title] of [
+    ['check', 'worldfootball asks for a browser check'],
+    ['blocked', 'worldfootball has blocked you for now'],
+])
+    test(`Cloudflare's page in the background (${problem}): the reading stops, a message says so, and the page opens in front`, async () => {
+        const { ctx, page, errors, cell } = await openDay(ready);
+        await cell.click();
+        await waitFor(page, 1);
+        await page.locator('.fd-hist-col button[data-look="none"]').first().click(); // another one waits
+        await visit(page, LIST.url, 0, problem);
+        await page.locator('.fd-ask').waitFor();
+        assert.match(await page.locator('.fd-ask').innerText(), new RegExp(`^${title}\\s+The reading has stopped`));
+        assert.deepEqual(await tabs(page), [
+            { url: `${WF}${LIST.url}`, front: false, closed: true },
+            { url: `${WF}${LIST.url}`, front: true, closed: false },
+        ]);
+        assert.equal(await page.locator('.fd-ask button').count(), 1);
+        await page.click('.fd-ask-yes');
+        assert.match(await bar(page), new RegExp(title));
+        assert.deepEqual(await look(cell), ['none', 'read']);
+        assert.equal(await page.locator('[data-look="waiting"], [data-look="reading"], [data-look="wrong"]').count(), 0);
 
-test('a browser check that stays: the reading is held; the check opens in front, and once passed it goes on', async () => {
-    const { ctx, page, errors, cell } = await openDay(ready);
-    await cell.click();
-    await waitFor(page, 1);
-    await visit(page, LIST.url, 0, true);
-    await heldNow(page);
-    assert.match(await bar(page), /⏸ worldfootball asks for a browser check/);
-    assert.equal((await tabs(page))[0].closed, false);
-    await page.getByRole('button', { name: 'Open the check' }).click();
-    assert.deepEqual(await tabs(page), [
-        { url: `${WF}${LIST.url}`, front: false, closed: true },
-        { url: `${WF}${LIST.url}`, front: true, closed: false },
-    ]);
-    await visit(page, LIST.url, 0, true); // the check itself, in front now
-    await listComes(page);
-    await page.waitForFunction(() => document.querySelector('[data-look="done"]'));
-    assert.deepEqual(await look(cell), ['done', '✓ 2']);
-    assert.equal((await tabs(page))[1].closed, true);
-    assert.match(await bar(page), /ready/);
-    assert.deepEqual(errors, []);
-    await ctx.close();
-});
+        // The owner has passed it: the page there saved its list, and a click uses it without another page.
+        await listComes(page);
+        assert.match(await bar(page), /ready/);
+        await cell.click();
+        await page.waitForFunction(() => document.querySelector('[data-look="done"]'));
+        assert.equal((await tabs(page)).length, 2);
+        assert.deepEqual(errors, []);
+        await ctx.close();
+    });
 
-test('no answer, or its tab closed: held as well; Stop gives up and leaves the row as it was', async () => {
-    const { ctx, page, errors, cell } = await openDay(ready);
-    await cell.click();
-    await waitFor(page, 1);
-    await heldNow(page);
-    assert.match(await bar(page), /doesn’t answer/);
-    await cell.click(); // as the button in the line above
+test('no answer, or its tab closed: ⚠ on that row, and the next match is read', async () => {
+    const { ctx, page, errors } = await openLeague();
+    const { text, heading } = await headed(page);
+    const n = Number(text.split('· ')[1]);
+    await heading.getByRole('button', { name: 'History' }).click();
+    await waitFor(page, 2); // the first one was not answered
+    await wrong(page);
+    assert.match(await page.locator('[data-look="wrong"]').getAttribute('title'), /No answer/);
     await page.evaluate(() => window.__tabs[1].close());
-    await heldNow(page);
-    assert.match(await bar(page), /tab was closed/);
-    await page.getByRole('button', { name: 'Stop', exact: true }).click();
-    assert.deepEqual(await look(cell), ['none', 'read']);
-    assert.match(await bar(page), /ready/);
+    await waitFor(page, 3);
+    assert.equal(await page.locator('[data-look="wrong"]').count(), 2);
+    await pageComes(page);
+    await page.waitForFunction(() => document.querySelector('[data-look="done"]'));
+    assert.match(await heading.innerText(), new RegExp(`History · 3 of ${n}`));
+    assert.equal(await page.locator('.fd-ask').count(), 0);
     assert.deepEqual(errors, []);
     await ctx.close();
 });
@@ -296,7 +292,7 @@ const headed = async page => {
     return { text: all[n], heading: page.locator('h2[data-first]') };
 };
 
-test('a league: its matches are read one after another; a check holds them all and none is lost; done at the end', async () => {
+test('a league: its matches are read one after another, until none is left', async () => {
     const { ctx, page, errors } = await openLeague();
     const { text, heading } = await headed(page);
     const n = Number(text.split('· ')[1]);
@@ -309,13 +305,7 @@ test('a league: its matches are read one after another; a check holds them all a
     await waitFor(page, 2);
     assert.equal(await label(), `History · 1 of ${n} | stop`);
 
-    await visit(page, new URL((await tabs(page))[1].url).pathname, 0, true);
-    await heldNow(page);
-    assert.equal(await page.locator('[data-look="waiting"]').count(), n - 2, 'the others still wait');
-    assert.equal(await label(), `History · 1 of ${n} | ⏸ Open the check | stop`, 'where the league is, too');
-    await heading.getByRole('button', { name: 'Open the check' }).click();
-    await waitFor(page, 3);
-    for (let i = 3; i <= n + 1; i++) {
+    for (let i = 2; i <= n; i++) {
         await waitFor(page, i);
         await pageComes(page);
     }
@@ -348,21 +338,29 @@ test('stop ends a league and keeps what has been read; another league queued beh
     await ctx.close();
 });
 
-test('worldfootball’s pages say that they have come, and with how much; a browser check says what it is', async () => {
+test('worldfootball’s pages say that they have come, and with how much; Cloudflare’s two pages are told apart', async () => {
     const H2H = '/match-report/co50/netherlands-eerste-divisie/ma12136399/fc-emmen_helmond-sport/head-to-head/';
     const ctx = await fbrefContext(browser, {
         [`${WF}/matches-today/dn2026-12-14/`]: 'wf-today-2026-12-14.html',
         [`${WF}${H2H}`]: 'wf-h2h-emmen-helmond.html',
     });
+    // Cloudflare's two pages, cut down to what they are recognised by.
+    const served = {
+        '/matches-today/dn2026-12-15/': '<title>Just a moment...</title><script>window._cf_chl_opt = {};</script>',
+        '/matches-today/dn2026-12-16/': '<h1 data-translate="block_headline">Sorry, you have been blocked</h1>',
+    };
+    for (const [path, body] of Object.entries(served))
+        await ctx.route(WF + path, route => route.fulfill({ status: 403, contentType: 'text/html', body }));
     const seen = async path => {
         const { page } = await open(ctx, WF + path);
-        const { url, count, check } = await gmGet(page, 'fbt_worldfootballVisit');
+        const { url, count, problem } = await gmGet(page, 'fbt_worldfootballVisit');
         await page.close();
-        return { url, count, check };
+        assert.equal(url, path);
+        return [count, problem];
     };
-    assert.deepEqual(await seen('/matches-today/dn2026-12-14/'), { url: '/matches-today/dn2026-12-14/', count: 77, check: false });
-    assert.deepEqual(await seen(H2H), { url: H2H, count: 52, check: false });
-    const other = '/matches-today/dn2026-12-15/'; // not a saved page: something else comes, as with a browser check
-    assert.deepEqual(await seen(other), { url: other, count: 0, check: true });
+    assert.deepEqual(await seen('/matches-today/dn2026-12-14/'), [77, '']);
+    assert.deepEqual(await seen(H2H), [52, '']);
+    assert.deepEqual(await seen('/matches-today/dn2026-12-15/'), [0, 'check']);
+    assert.deepEqual(await seen('/matches-today/dn2026-12-16/'), [0, 'blocked']);
     await ctx.close();
 });

@@ -8,12 +8,11 @@ import {
     giveUp,
     linkedLists,
     needsNoPage,
-    openHeld,
+    onVisit,
     pageByHand,
     readMeetings,
     saveWorldfootballDetour,
     warmUp,
-    watchWorldfootball,
     worldfootballState,
 } from '../domain/past-meetings/index.js';
 import { sleep } from '../infrastructure/http/index.js';
@@ -23,16 +22,20 @@ const COLUMN = { label: 'History', tip: 'All past meetings of the two teams, fro
 const WRONG = {
     'not recognised':
         'This match was not recognised in worldfootball’s list of the day. Click to find it by hand; your pick is remembered.',
+    'no answer': 'No answer from worldfootball. Click to open the page.',
     'no meetings': 'No past meetings found on worldfootball’s page. Click to look at it.',
 };
-// Why the run is held.
-const HELD = {
-    check: 'worldfootball asks for a browser check',
-    'no answer': 'worldfootball doesn’t answer: it may ask for a browser check',
-    closed: 'the worldfootball tab was closed',
+// Cloudflare's two pages: nothing more can be read until the owner has seen to it.
+const STOPPED = {
+    check: {
+        title: 'worldfootball asks for a browser check',
+        text: 'The reading has stopped. The page is open in a new tab: confirm the check there, then click History again. What has been read stays.',
+    },
+    blocked: {
+        title: 'worldfootball has blocked you for now',
+        text: 'The reading has stopped. The page is open in a new tab. Trying again at once can make it last longer, so wait before you warm up again. What has been read stays.',
+    },
 };
-
-const goOn = held => (held === 'check' ? 'Open the check' : 'Open worldfootball');
 
 export const HISTORY_CSS = `
     #fd-warm { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 4px 14px; font-size: 13px; color: ${COLOR.quiet}; }
@@ -77,20 +80,12 @@ export function createHistory({ infoOf, pageDate }) {
 
     // ── Warm-up ──
     function status() {
-        const { ready, at, games, held, check } = state();
-        if (held) {
-            return [
-                el('span', { class: 'fd-warm-wrong' }, `⏸ ${HELD[held]}`),
-                button(goOn(held), openHeld, {
-                    title: 'Opens the page in front. When it has come, its tab closes and the reading goes on.',
-                }),
-                button('Stop', stopAll, { title: 'What has been read stays' }),
-            ];
-        }
-        if (warming) return ['waiting for worldfootball’s page: confirm its browser check, if there is one'];
+        const { ready, at, games, problem } = state();
+        const waitsForOwner = warming && problem !== 'blocked';
+        if (waitsForOwner) return ['waiting for worldfootball’s page: confirm its browser check, if there is one'];
+        if (problem) return [el('span', { class: 'fd-warm-wrong' }, STOPPED[problem].title)];
         const list = games ? ` · list of the day saved, ${games} matches` : '';
         if (ready) return [el('b', {}, '✓ ready'), `last answer ${localClock(at)}${list}`];
-        if (check) return ['asked for a browser check last'];
         return [at ? `last answer ${localClock(at)}${list}` : 'not visited yet'];
     }
     function renderBar() {
@@ -143,8 +138,10 @@ export function createHistory({ infoOf, pageDate }) {
             running.set(info.id, 'reading');
             render();
             const wrong = await readMeetings(match);
-            if (wrong && wrong !== 'given up') running.set(info.id, wrong);
+            if (running.get(info.id) !== 'reading') continue; // stopped meanwhile
+            if (wrong && !STOPPED[wrong]) running.set(info.id, wrong);
             else running.delete(info.id);
+            if (STOPPED[wrong]) stopFor(wrong);
             render();
             if (queue.length && !quick) await sleep(GAP);
         }
@@ -160,7 +157,11 @@ export function createHistory({ infoOf, pageDate }) {
         if (reading) giveUp();
         render();
     }
-    const stopAll = () => stop([...running.keys()]);
+    function stopFor(problem) {
+        stop([...running.keys()]);
+        const { title, text } = STOPPED[problem];
+        ask({ title: [title], body: [el('p', { class: 'fd-ask-note' }, text)], yes: 'OK', no: '' });
+    }
 
     // ── A whole league ──
     // The matches to read: those still to be played (on a day that is over: all), without a saved list and without a ⚠.
@@ -178,26 +179,24 @@ export function createHistory({ infoOf, pageDate }) {
         );
         render();
     }
-    function leagueButtons(table, { lists, held }) {
+    function leagueButtons(table, lists) {
         const ids = leagues.get(table) || [];
         const left = ids.filter(isActive).length;
         const props = { class: 'fd-league-history' };
-        const holds = held && ids.some(id => running.get(id) === 'reading');
         if (left)
             return [
                 button(`History · ${ids.length - left} of ${ids.length}`, () => {}, { ...props, disabled: true }),
-                ...(holds ? [button(`⏸ ${goOn(held)}`, openHeld, { ...props, title: HELD[held] })] : []),
                 button('stop', () => stop(ids), { ...props, title: 'What has been read stays' }),
             ];
         const n = toRead(table, lists).length;
         const title = 'Reads all past meetings of these matches from worldfootball, one after another in a background tab';
         return n ? [button(`History · ${n}`, () => readLeague(table), { ...props, title })] : [];
     }
-    function renderHeading(table, known) {
+    function renderHeading(table, lists) {
         const heading = headingOf(table);
         if (!heading) return;
         heading.querySelectorAll('.fd-league-history').forEach(old => old.remove());
-        heading.append(...leagueButtons(table, known));
+        heading.append(...leagueButtons(table, lists));
     }
 
     // On worldfootball, in front, as from the match's head-to-head page: what is saved there comes back here by itself.
@@ -210,39 +209,36 @@ export function createHistory({ infoOf, pageDate }) {
     }
 
     // ── Drawing ──
-    function lookOf(info, { lists, held }) {
+    function lookOf(info, lists) {
         const now = running.get(info.id);
         const count = lists.get(info.h2hKey);
         if (now === 'waiting') return { v: 'waiting', look: now, title: 'After the matches before it' };
-        if (now === 'reading' && held)
-            return { v: '⏸', look: 'held', title: `Held: ${HELD[held]}. Click to open the page in front.`, click: openHeld };
         if (now === 'reading') return { v: '⏳', look: now, title: 'Reading worldfootball in a background tab…' };
         if (count) return { v: `✓ ${count}`, look: 'done', title: `${count} past meetings saved from worldfootball` };
         if (now) return { v: '⚠', look: 'wrong', title: WRONG[now], click: () => openByHand(info) };
         const title = 'Read all past meetings from worldfootball, in a background tab';
         return { v: 'read', look: 'none', title, click: () => read([info]) };
     }
-    function fill(cell, info, known) {
+    function fill(cell, info, lists) {
         if (!info || !info.h2hKey) return cell.replaceChildren();
-        const { v, look, title, click } = lookOf(info, known);
+        const { v, look, title, click } = lookOf(info, lists);
         const props = { 'data-v': v, 'data-look': look, title, 'aria-label': `${v}: ${title}`, disabled: !click };
         return cell.replaceChildren(button('', () => click && click(), props));
     }
     function render() {
         renderBar();
         const lists = linkedLists();
-        const { held } = state();
         scheduleTables().forEach(table => {
-            renderHeading(table, { lists, held });
+            renderHeading(table, lists);
             table.querySelectorAll('tr').forEach(row => {
                 const heading = !!row.closest('thead');
                 const cells = extraCells(row, { cls: 'fd-hist-col', columns: [COLUMN], heading, onNew: () => {} });
-                if (!heading) fill(cells[0], infoOf(row), { lists, held });
+                if (!heading) fill(cells[0], infoOf(row), lists);
             });
         });
     }
 
-    watchWorldfootball(render);
+    onVisit(renderBar);
     // Lists saved by hand, here or in another tab.
     onChange('worldfootballLists', render);
     onChange('worldfootballDays', renderBar);

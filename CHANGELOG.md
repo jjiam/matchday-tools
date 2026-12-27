@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.16.1 — 2026-12-27
+
+- Reading worldfootball is simpler: Cloudflare's two pages, the browser check and "you have been blocked", are told apart. Either one
+  ends the reading, with a message, and opens the page in front. Anything else (no answer, no meetings, not recognised) is a ⚠ on its
+  row, and the next match is read.
+
 ## 3.16.0 — 2026-12-27
 
 - **Past meetings for a whole league:** **History · 10** on a league's heading reads its matches from worldfootball one after another in

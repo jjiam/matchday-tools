@@ -7,8 +7,8 @@ import {
     readH2HPage,
     saveDay,
     findGame,
-    isBrowserCheck,
     noteVisit,
+    pageProblem,
     candidateGames,
     currentWorldfootballDetour,
     saveWorldfootballDetour,
@@ -69,7 +69,7 @@ const h2hPageOf = game => `${game.u}head-to-head/`;
 function runDay() {
     const { date, games } = readDayPage();
     if (!date || !games.length) {
-        noteVisit({ check: isBrowserCheck() });
+        noteVisit({ problem: pageProblem() });
         console.info(`${LOG} No games read on this page.`);
         return;
     }
@@ -156,7 +156,7 @@ function sameTeams([a, b], teams) {
 function runH2H() {
     const h = readH2HPage();
     if (!h.teams || !h.matches.length) {
-        noteVisit({ check: isBrowserCheck() });
+        noteVisit({ problem: pageProblem() });
         console.info(`${LOG} No meetings read on this page.`);
         bar(el('span', { class: 'fd-wf-warn' }, 'FBref Tools: no past meetings found on this page.'));
         return;

@@ -196,10 +196,10 @@ host's matches that are. worldfootball's meetings don't count. Nothing is saved.
 - **History · 10** on a league's heading reads its matches one after another: those still to be played and without a saved list.
   **stop** ends it; what has been read stays. Several leagues queue up. **read** on a row reads one match.
 - **✓ 52** = 52 past meetings saved; they are used on the match's head-to-head page, after the usual check against FBref's.
-- **⏸** = held: worldfootball asks for a browser check, doesn't answer, or its tab was closed. Nothing is lost. The line above the leagues
-  says why; its button opens the page in front, and when it has come, its tab closes and the reading goes on.
-- **⚠** = the match isn't in worldfootball's list of the day, or its page has no past meetings. A click opens the page by hand, and the
-  row follows when it is saved there.
+- **⚠** = this match only: it isn't in worldfootball's list of the day, its page didn't come, or has no past meetings. The next one is
+  read. A click opens the page by hand, and the row follows when it is saved there.
+- **A browser check, or "you have been blocked"** (Cloudflare's two pages): the reading ends with a message, and the page opens in
+  front. Confirm a check there, then click **History** again: matches already saved are skipped. After a block, wait.
 - There are 8 seconds between two pages, so a league of 10 takes about 2 minutes. Reloading FBref's page ends the reading.
 
 **From a match's head-to-head page:**

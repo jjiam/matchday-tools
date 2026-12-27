@@ -29,8 +29,11 @@ function reportPath(href) {
     return m ? m[1] : null;
 }
 
-// Something else in place of worldfootball's own page: Cloudflare's browser check ("Just a moment…"), or a refusal.
-export const isBrowserCheck = (doc = document) => !doc.getElementById('hs-content');
+// Cloudflare's page in place of worldfootball's own: 'check' ("Just a moment…"), 'blocked' ("Sorry, you have been blocked"), or ''.
+export function pageProblem(doc = document) {
+    if (doc.querySelector('[data-translate="block_headline"]')) return 'blocked';
+    return [...doc.scripts].some(script => script.textContent.includes('_cf_chl_opt')) ? 'check' : '';
+}
 
 // The date a day list shows (YYYY-MM-DD).
 function dayPageDate(doc = document, path = location.pathname) {
