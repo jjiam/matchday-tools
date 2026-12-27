@@ -13,8 +13,8 @@ export function familyNumbers(meetings, dd) {
     return meetings.filter(m => rootOf(m.day) === root);
 }
 
-// Power numbers: meetings on that day of this month, in any year. month: 0–11.
-export const powerNumbers = (meetings, dd, month) => meetings.filter(m => m.day === dd && m.month === month);
+// Power date: meetings on that day of this month, in any year. month: 0–11.
+export const powerMeetings = (meetings, dd, month) => meetings.filter(m => m.day === dd && m.month === month);
 
 // ── About a day number ──
 const rootOf = day => reduceToRoot(digitSum(day));
@@ -32,9 +32,9 @@ export function readDay(text) {
     return dd < 1 || dd > 31 ? { error: 'out of range' } : { dd };
 }
 
-// What is saved for ⚡ when a page has power numbers; null when it has none.
+// What is saved for ⚡ when a page has power dates; null when it has none.
 export function powerDate(meetings, dd, month) {
-    const hits = powerNumbers(meetings, dd, month);
+    const hits = powerMeetings(meetings, dd, month);
     return { label: powerLabel(month, dd), hits, record: hits.length ? { count: hits.length, dates: hits.map(m => m.dateStr) } : null };
 }
 

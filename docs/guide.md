@@ -193,7 +193,7 @@ host's matches that are. worldfootball's meetings don't count. Nothing is saved.
 
 - **🌐 Warm up worldfootball**, above the leagues, opens worldfootball's list of the page's day in front. Confirm its browser check, if
   there is one. When the list has come, the tab closes and the line says **✓ ready**. That holds for 30 minutes after its last answer.
-- **⚡ Power numbers · 10** on a league's heading reads its matches one after another: those still to be played and without a saved list.
+- **⚡ Power dates · 10** on a league's heading reads its matches one after another: those still to be played and without a saved list.
   **stop** ends it; what has been read stays. Several leagues queue up. **read** on a row reads one match.
 - **⚡ 3** = three past meetings on the match's own day and month (its power date), in other years; hovering names the years. A match in
   the watchlist gets ⚡ too. **✓ 52** = 52 past meetings, none on that day.
@@ -202,7 +202,7 @@ host's matches that are. worldfootball's meetings don't count. Nothing is saved.
 - **⚠** = this match only: it isn't in worldfootball's list of the day, its page didn't come, or has no past meetings. The next one is
   read. A click opens the page by hand, and the row follows when it is saved there.
 - **A browser check, or "you have been blocked"** (Cloudflare's two pages): the reading ends with a message, and the page opens in
-  front. Confirm a check there, then click **⚡ Power numbers** again: matches already saved are skipped. After a block, wait.
+  front. Confirm a check there, then click **⚡ Power dates** again: matches already saved are skipped. After a block, wait.
 - There are 8 seconds between two pages, so a league of 10 takes about 2 minutes. Reloading FBref's page ends the reading.
 
 **From a match's head-to-head page:**
@@ -303,7 +303,7 @@ src/
       form-score.js         the last 5 results as one number
       form-store.js         saved team links and results, the last request to FBref
       form-ui/              Head-to-Head link capture (daily pages); Recent form box (head-to-head pages)
-    day-numbers/          past meetings by day of the month ("DD"): exact, family and power numbers
+    day-numbers/          past meetings by day of the month ("DD"): exact, family and power dates
       analysis.js           the three functions; team records; verdict
       numbers.js            digit sums
       power-store.js        saved power dates (⚡)
@@ -380,7 +380,7 @@ test/
   backup.test.js        Export / Import
   venue-record.test.js  Venue Record: counts, weights, venues, the box above the table, its width and place on each tab
   daily-history.test.js the warm-up and the History column, with stand-ins for the tabs
-  day-numbers.test.js   match history as data; exact, family and power numbers, verdict
+  day-numbers.test.js   match history as data; exact, family and power dates, verdict
   history-uses.test.js  Day Numbers panel, averages and scorebox against a record of 2.27.1: every day, six pages
   odds-requests.test.js every request to both providers, and what is saved, as 2.29.0 did
   daily-page.test.js    un-star, clear, other tabs, late tables, "today" page, odds switches

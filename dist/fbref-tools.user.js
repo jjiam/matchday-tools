@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         FBref Tools — Daily Watchlist + Day Numbers
 // @namespace    http://tampermonkey.net/
-// @version      3.17.0
+// @version      3.17.1
 // @description  FBref daily pages: match watchlist with odds, xG and power dates. FBref head-to-head pages: Day Numbers (with older meetings from worldfootball.net) and the Astro board.
 // @author       AI Collaborator
 // @homepageURL  https://github.com/jjiam/matchday-tools
@@ -5234,7 +5234,7 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
     const root = rootOf(dd);
     return meetings2.filter((m) => rootOf(m.day) === root);
   }
-  var powerNumbers = (meetings2, dd, month) => meetings2.filter((m) => m.day === dd && m.month === month);
+  var powerMeetings = (meetings2, dd, month) => meetings2.filter((m) => m.day === dd && m.month === month);
   var rootOf = (day2) => reduceToRoot(digitSum(day2));
   function dayNumber(dd) {
     const root = rootOf(dd);
@@ -5246,7 +5246,7 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
     return dd < 1 || dd > 31 ? { error: "out of range" } : { dd };
   }
   function powerDate(meetings2, dd, month) {
-    const hits = powerNumbers(meetings2, dd, month);
+    const hits = powerMeetings(meetings2, dd, month);
     return { label: powerLabel(month, dd), hits, record: hits.length ? { count: hits.length, dates: hits.map((m) => m.dateStr) } : null };
   }
   function teamRecord(meetings2, team) {
@@ -6431,13 +6431,13 @@ ${worldfootballStyles(D, t, g)}
       const props = { class: "fd-league-history" };
       if (left2)
         return [
-          button(`⚡ Power numbers · ${ids.length - left2} of ${ids.length}`, () => {
+          button(`⚡ Power dates · ${ids.length - left2} of ${ids.length}`, () => {
           }, { ...props, disabled: true }),
           button("stop", () => stop(ids), { ...props, title: "What has been read stays" })
         ];
       const n2 = toRead(table2, lists).length;
-      const title = "Reads all past meetings of these matches from worldfootball, one after another in a background tab, and marks those with power numbers";
-      return n2 ? [button(`⚡ Power numbers · ${n2}`, () => readLeague(table2), { ...props, title })] : [];
+      const title = "Reads all past meetings of these matches from worldfootball, one after another in a background tab, and marks those with power dates";
+      return n2 ? [button(`⚡ Power dates · ${n2}`, () => readLeague(table2), { ...props, title })] : [];
     }
     function renderHeading(table2, lists) {
       const heading2 = headingOf(table2);
@@ -6460,7 +6460,7 @@ ${worldfootballStyles(D, t, g)}
       const saved = `${all.length} past ${all.length === 1 ? "meeting" : "meetings"} on worldfootball`;
       if (!dates.length) return { v: `✓ ${all.length}`, look: "done", title: `${saved}, none on ${when}` };
       const years = dates.map((d) => d.slice(0, 4)).join(", ");
-      return { v: `⚡ ${dates.length}`, look: "power", title: `Power numbers on ${when}: ${years} · ${saved}` };
+      return { v: `⚡ ${dates.length}`, look: "power", title: `Power dates on ${when}: ${years} · ${saved}` };
     }
     function lookOf(info, lists) {
       const now = running.get(info.id);
@@ -7371,7 +7371,7 @@ ${worldfootballStyles(D, t, g)}
   }
 
   // src/main.js
-  var VERSION = "3.17.0";
+  var VERSION = "3.17.1";
   var WORLDFOOTBALL_PAGES = { test: (p) => WORLDFOOTBALL_DAY_PAGES.test(p) || WORLDFOOTBALL_H2H_PAGES.test(p) };
   var MODULES = [
     { name: "Daily Match Watchlist", host: "fbref.com", pages: DAILY_PAGES, run: () => runDaily({ version: VERSION }) },

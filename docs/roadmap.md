@@ -2,12 +2,12 @@
 
 Ideas that are agreed but not built. What is built is in `CHANGELOG.md`.
 
-## R44 — Power numbers for a whole league, from worldfootball
+## R44 — Power dates for a whole league, from worldfootball
 
 The owner agreed to the flow (26 Dec 2026); the warm-up was the owner's idea. Step 1 is on `develop` (3.15.0) for the owner to try.
 
 **What for:** older meetings need a detour by hand for every match. Here one click on a league of the day's matches page reads
-worldfootball's head-to-head lists of all its matches in a background tab, and marks the rows with power numbers.
+worldfootball's head-to-head lists of all its matches in a background tab, and marks the rows with power dates.
 
 **Only after a click,** league by league. Nothing is fetched by itself.
 
@@ -27,7 +27,7 @@ around it: the owner's browser opens the pages, and the owner confirms a check.
 
 1. All rows of the league are looked up in the saved day list at once (teams and kick-off time).
 2. One background tab opens the head-to-head pages one after another, with a short pause. Lists already saved are not read again.
-3. The meetings are saved, and compared with the match's own date: same day and month = power number, ⚡ with how many.
+3. The meetings are saved, and compared with the match's own date: same day and month = power date, ⚡ with how many.
 4. Several leagues queue up. **Stop** ends the run.
 
 | What happens | What the script does | Offered on a click |
@@ -49,7 +49,7 @@ head-to-head page is opened; until then the hover text says "not checked yet".
       browser check came.**
 - [x] 2. A whole league: a button on its heading, a queue, stop. 8 seconds between two pages. Tried on 27 Dec 2026: 12 matches in two
       leagues without a mark or a block (3.16.1). Earlier that day worldfootball had blocked the owner once.
-- [ ] 3. (built, being tried) Power numbers on the rows and in the watchlist. Exact and family numbers can follow from the same lists.
+- [ ] 3. (built, being tried) Power dates on the rows and in the watchlist. Exact and family numbers can follow from the same lists.
 
 ## R43 — Letdown check (low priority)
 

@@ -181,7 +181,7 @@ test('no answer, or its tab closed: ⚠ on that row, and the next match is read'
     const { ctx, page, errors } = await openLeague();
     const { text, heading } = await headed(page);
     const n = Number(text.split('· ')[1]);
-    await heading.getByRole('button', { name: 'Power numbers' }).click();
+    await heading.getByRole('button', { name: 'Power dates' }).click();
     await waitFor(page, 2); // the first one was not answered
     await wrong(page);
     assert.match(await page.locator('[data-look="wrong"]').getAttribute('title'), /No answer/);
@@ -190,7 +190,7 @@ test('no answer, or its tab closed: ⚠ on that row, and the next match is read'
     assert.equal(await page.locator('[data-look="wrong"]').count(), 2);
     await pageComes(page);
     await page.waitForFunction(() => document.querySelector('[data-look="done"], [data-look="power"]'));
-    assert.match(await heading.innerText(), new RegExp(`⚡ Power numbers · 3 of ${n}`));
+    assert.match(await heading.innerText(), new RegExp(`⚡ Power dates · 3 of ${n}`));
     assert.equal(await page.locator('.fd-ask').count(), 0);
     assert.deepEqual(errors, []);
     await ctx.close();
@@ -299,11 +299,11 @@ test('a league: its matches are read one after another, until none is left', asy
     const label = async () => (await heading.locator('.fd-league-history').allInnerTexts()).join(' | ');
     await heading.locator('.fd-league-history').click();
     await waitFor(page, 1);
-    assert.equal(await label(), `⚡ Power numbers · 0 of ${n} | stop`);
+    assert.equal(await label(), `⚡ Power dates · 0 of ${n} | stop`);
     assert.equal(await page.locator('[data-look="waiting"]').count(), n - 1);
     await pageComes(page);
     await waitFor(page, 2);
-    assert.equal(await label(), `⚡ Power numbers · 1 of ${n} | stop`);
+    assert.equal(await label(), `⚡ Power dates · 1 of ${n} | stop`);
 
     for (let i = 2; i <= n; i++) {
         await waitFor(page, i);
@@ -325,20 +325,20 @@ test('stop ends a league and keeps what has been read; another league queued beh
     await pageComes(page);
     await waitFor(page, 2);
     const other = page.locator('h2:not([data-first])', { has: page.locator('.fd-league-history') }).first();
-    const total = Number((await other.innerText()).match(/⚡ Power numbers · (\d+)/)[1]);
+    const total = Number((await other.innerText()).match(/⚡ Power dates · (\d+)/)[1]);
     await other.locator('.fd-league-history').click();
-    assert.match(await other.innerText(), new RegExp(`⚡ Power numbers · 0 of ${total}`));
+    assert.match(await other.innerText(), new RegExp(`⚡ Power dates · 0 of ${total}`));
     await page.locator('h2[data-first]').getByRole('button', { name: 'stop' }).click();
-    assert.match(await page.locator('h2[data-first]').innerText(), /⚡ Power numbers · \d+$/);
+    assert.match(await page.locator('h2[data-first]').innerText(), /⚡ Power dates · \d+$/);
     assert.equal(await page.locator('[data-look="done"]').count(), 1);
     assert.equal((await tabs(page))[1].closed, true);
     await waitFor(page, 3);
-    assert.match(await other.innerText(), new RegExp(`⚡ Power numbers · 0 of ${total}`));
+    assert.match(await other.innerText(), new RegExp(`⚡ Power dates · 0 of ${total}`));
     assert.deepEqual(errors, []);
     await ctx.close();
 });
 
-test('power numbers: past meetings on the match’s own day and month, on the row and in the watchlist', async () => {
+test('power dates: past meetings on the match’s own day and month, on the row and in the watchlist', async () => {
     const { ctx, page, errors, cell } = await openDay(ready);
     const save = dates =>
         page
@@ -360,7 +360,7 @@ test('power numbers: past meetings on the match’s own day and month, on the ro
 
     await save(['2026-12-17', '2019-12-17', '2018-11-17', '1978-12-17']); // the first is this match itself
     assert.deepEqual(await look(cell), ['power', '⚡ 2']);
-    assert.equal(await cell.getAttribute('title'), 'Power numbers on 17 Dec: 1978, 2019 · 4 past meetings on worldfootball');
+    assert.equal(await cell.getAttribute('title'), 'Power dates on 17 Dec: 1978, 2019 · 4 past meetings on worldfootball');
     const { url, ...power } = await inWatchlist();
     assert.deepEqual(power, { date: '12-17', count: 2 });
     assert.match(url, /^\/en\/stathead\/matchup\/teams\/69d84c29\/3ae11b52\//);

@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.17.1 — 2026-12-27
+
+- What 3.17.0 called "power numbers" are **power dates** (the same day and month): renamed on the page, in the guide and in the code.
+
 ## 3.17.0 — 2026-12-27
 
 - **Power numbers on the day's matches page:** once a match's past meetings are read, its row shows **⚡ 3** when three of them were on

@@ -187,13 +187,13 @@ export function createHistory({ infoOf, pageDate }) {
         const props = { class: 'fd-league-history' };
         if (left)
             return [
-                button(`⚡ Power numbers · ${ids.length - left} of ${ids.length}`, () => {}, { ...props, disabled: true }),
+                button(`⚡ Power dates · ${ids.length - left} of ${ids.length}`, () => {}, { ...props, disabled: true }),
                 button('stop', () => stop(ids), { ...props, title: 'What has been read stays' }),
             ];
         const n = toRead(table, lists).length;
         const title =
-            'Reads all past meetings of these matches from worldfootball, one after another in a background tab, and marks those with power numbers';
-        return n ? [button(`⚡ Power numbers · ${n}`, () => readLeague(table), { ...props, title })] : [];
+            'Reads all past meetings of these matches from worldfootball, one after another in a background tab, and marks those with power dates';
+        return n ? [button(`⚡ Power dates · ${n}`, () => readLeague(table), { ...props, title })] : [];
     }
     function renderHeading(table, lists) {
         const heading = headingOf(table);
@@ -221,7 +221,7 @@ export function createHistory({ infoOf, pageDate }) {
         const saved = `${all.length} past ${all.length === 1 ? 'meeting' : 'meetings'} on worldfootball`;
         if (!dates.length) return { v: `✓ ${all.length}`, look: 'done', title: `${saved}, none on ${when}` };
         const years = dates.map(d => d.slice(0, 4)).join(', ');
-        return { v: `⚡ ${dates.length}`, look: 'power', title: `Power numbers on ${when}: ${years} · ${saved}` };
+        return { v: `⚡ ${dates.length}`, look: 'power', title: `Power dates on ${when}: ${years} · ${saved}` };
     }
     function lookOf(info, lists) {
         const now = running.get(info.id);
