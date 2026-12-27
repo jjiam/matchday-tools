@@ -123,6 +123,10 @@ an hour before asking again.
 
 An **Astro** tab sits right after **Analyze**. It shows the next game: the earliest row without a score from today on (FBref lists the latest first, so with two unplayed rows it is the lower one).
 
+**previous game**, beside the title, shows the last game that was played in its place, with its own date, venue and place; **next game**
+goes back. On a board (whole-sign or Sripati) the other game's chart is drawn at once, when its place is found. Older games often have
+no kick-off time on FBref; then there is nothing to calculate.
+
 - **Local kick-off**: FBref's venue time.
 - **UTC offset**: worked out from FBref's venue time and its UTC moment, so it is right for that venue on that day (Doncaster in December: UTC±0; Emmen in December: UTC+1).
 - **Kick-off (UTC)** and **your time**.

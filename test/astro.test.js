@@ -2,7 +2,7 @@
 // Pages are trimmed copies of FBref's real head-to-head pages. Wikidata is a stand-in (test coordinates).
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { launch, fbrefContext, open, gmGet, gmSet } from './helpers/browser.js';
+import { launch, fbrefContext, fixture, open, gmGet, gmSet } from './helpers/browser.js';
 import { nextGame } from '../src/adapters/fbref/matchup-page.js';
 import { kickOffTimes } from '../src/shared/kick-offs.js';
 
@@ -394,4 +394,73 @@ test('kick-off times: the most trusted first, sites that agree together, seconds
         { utc: KO - 15 * min, sources: ['FBref'] },
     ]);
     assert.deepEqual(kickOffTimes([]), []);
+});
+
+// ── The previous game ──
+const swap = page => page.locator('#fd-astro .fa-page:not([hidden]) .fa-swap');
+const title = page => page.locator('#fd-astro .fa-page:not([hidden]) .fd-title').innerText();
+
+test('previous game: its own date, venue and kick-off in place of the next one; and back', async () => {
+    const { ctx, page, errors } = await doncaster();
+    assert.match(await title(page), /Astro — next game\s*previous game$/);
+    await swap(page).click();
+    assert.match(await title(page), /Astro — previous game\s*next game$/);
+    assert.equal(await field(page, 'Game').textContent(), 'Oxford United v Doncaster');
+    assert.match(await field(page, 'Date').textContent(), /\(2022-04-30\)$/);
+    assert.equal(await field(page, 'Venue').textContent(), 'The Kassam Stadium');
+    assert.match(await field(page, 'Local kick-off').textContent(), /^12:30/);
+    assert.equal(await field(page, 'Kick-off (UTC)').textContent(), '2022-04-30 11:30 UTC');
+    assert.match(await field(page, 'UTC offset').textContent(), /^UTC\+1/, 'summer time on that day');
+    assert.equal(await page.locator('#fd-astro .fa-close').count(), 1);
+    await swap(page).click();
+    assert.equal(await field(page, 'Game').textContent(), 'Doncaster v Oxford United');
+    assert.deepEqual(errors, []);
+    await ctx.close();
+});
+
+test('previous game from a board: its chart is drawn in place, on the same kind of board', async () => {
+    const at = await doncaster({ [SWE + 'swisseph-browser.js']: 'fake-swisseph-browser.js' });
+    const { ctx, page, errors } = at;
+    // The place of the previous game is known: your own fix for its ground.
+    await swap(page).click();
+    await page.fill('#fd-astro input[aria-label="Latitude"]', '51.7164');
+    await page.fill('#fd-astro input[aria-label="Longitude"]', '-1.2080');
+    await page.click('#fd-astro button:text("Save")');
+    await swap(page).click();
+    await page.waitForSelector('#fd-astro .fa-place strong');
+    await page.click('#fd-astro button:text("Continue →")');
+    await page.waitForSelector('#fd-astro .fa-board');
+
+    await swap(page).click();
+    const drawn = text =>
+        page.waitForFunction(t => document.querySelector('#fd-astro .fa-page:not([hidden]) .fd-title')?.textContent.includes(t), text);
+    await drawn('Astro — Oxford United v Doncaster');
+    await page.waitForSelector('#fd-astro .fa-page:not([hidden]) .fa-board');
+    const swe = () => page.evaluate(() => [window.__swe.jd.at(-2), window.__swe.houses.at(-2).slice(1)]);
+    assert.deepEqual(await swe(), ['2022-04-30T11:30:00.000Z', [51.7164, -1.208, 'W']]);
+
+    await page.click('#fd-astro .fa-page:not([hidden]) button:text("Sripati →")');
+    await drawn('Astro — Sripati — Oxford United');
+    await swap(page).click();
+    await drawn('Astro — Sripati — Doncaster');
+    assert.deepEqual((await swe())[0], '2026-12-15T19:45:00.000Z');
+    assert.equal(await swap(page).textContent(), 'previous game');
+    assert.deepEqual(errors, []);
+    await ctx.close();
+});
+
+test('previous game without a kick-off time on FBref: said when it is to be calculated', async () => {
+    const html = fixture('matchup-oxford-doncaster.html').replace(
+        /<span class="venuetime"[^>]*data-venue-epoch="1651318200"[^>]*>[^<]*<\/span>/,
+        '',
+    );
+    const ctx = await fbrefContext(browser, ROUTES, { now: '2026-12-14T12:00:00' });
+    await ctx.route('https://fbref.com' + OXF, route => route.fulfill({ contentType: 'text/html; charset=utf-8', body: html }));
+    const { page } = await open(ctx, 'https://fbref.com' + OXF, { mock: MOCK });
+    await page.click('#fd-astro-btn');
+    await swap(page).click();
+    assert.equal(await field(page, 'Local kick-off').textContent(), 'not on FBref');
+    await page.click('#fd-astro .fa-page:not([hidden]) button:text("Continue →")');
+    assert.match(await page.locator('#fd-astro .fa-msg').textContent(), /^FBref has no kick-off time for this game/);
+    await ctx.close();
 });

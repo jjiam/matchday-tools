@@ -10,6 +10,8 @@ export function injectAstroStyles(t) {
         `${paperPanel(A, t)}
         ${A} { position: relative; }
         ${A} .fa-close { position: absolute; top: 8px; right: 10px; border: 0; background: none; color: ${t.muted}; font-size: 15px; cursor: pointer; }
+        ${A} .fa-swap { margin-left: 16px; padding: 0; border: 0; background: none; color: ${t.text}; font: inherit; font-size: 14px;
+               font-weight: normal; text-decoration: underline; cursor: pointer; }
         ${A} .fa-grid { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 6px 16px; margin: 0 0 14px; }
         ${A} .fa-grid dt { color: ${t.muted}; font-weight: normal; margin: 0; }
         ${A} .fa-grid dd { margin: 0; }

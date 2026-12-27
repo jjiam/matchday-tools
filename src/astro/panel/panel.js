@@ -1,4 +1,4 @@
-// Astro tab: the next game's when and where — the input for the astro calculations — and the two boards.
+// Astro tab: the next or the previous game's when and where — the input for the astro calculations — and the two boards.
 //   When:  FBref's venue time (local kick-off) and the UTC moment → UTC offset at the venue that day.
 //   Where: place-form.js.
 import {
@@ -13,7 +13,7 @@ import {
     readTheme,
     localClock,
 } from '../../infrastructure/dom/index.js';
-import { historyTable, panelSpot, readUpcoming, nextGame } from '../../adapters/fbref/index.js';
+import { historyTable, panelSpot, readUpcoming, nextGame, previousGame } from '../../adapters/fbref/index.js';
 import { kickOffTimes, womenBadge } from '../../shared/index.js';
 import { injectAstroStyles } from './styles.js';
 import { showWholeSignBoard, showSripatiBoard } from './board.js';
@@ -35,7 +35,7 @@ const aboutGame = game => [
     ['Competition', [game.comp, game.round !== game.comp && game.round].filter(Boolean).join(' · ') || '—'],
     ['Date', `${longDate(game.date)} (${game.date})`],
     ['Venue', game.venue || '—'],
-    ['Local kick-off', game.localTime ? el('span', {}, strong(game.localTime), ' venue time') : 'not on FBref yet'],
+    ['Local kick-off', game.localTime ? el('span', {}, strong(game.localTime), ' venue time') : `not on FBref${game.played ? '' : ' yet'}`],
     ['UTC offset', offsetOf(game)],
     ['Kick-off (UTC)', game.utc ? strong(utcStamp(game.utc)) : '—'],
     ['Your time', game.utc ? yourTime(game.utc) : '—'],
@@ -62,17 +62,21 @@ function kickOffWarning(times, fromFbref, onChoose) {
     );
 }
 
-// Page 1: the next game and its place. Page 2: whole-sign board. Page 3: Sripati board.
-// times: [{ utc, sources }], the time to use first.
-function gamePages(game, times) {
+// Page 1: the game and its place. Page 2: whole-sign board. Page 3: Sripati board.
+// times: [{ utc, sources }], the time to use first. swap: null, or { label, go(page) }: the link to the other game, which opens the
+// page (0, 1, 2) that this one was on.
+function gamePages(game, times, swap) {
     const [first, wholeSign, sripati] = [false, true, true].map(hidden => el('div', { class: 'fa-page', hidden }));
     const pages = [first, wholeSign, sripati];
     const show = page => pages.forEach(p => (p.hidden = p !== page));
     const doubtful = times.length > 1 || (!game.utc && times.length > 0);
     let [kickOff] = times;
+    const swapLink = page => (swap ? button(swap.label, () => swap.go(page), { class: 'fa-swap' }) : null);
 
-    const form = createPlaceForm(game, () => {
-        if (!kickOff) return form.say('No kick-off time on FBref yet, so there is nothing to calculate.', 'err');
+    // straightOn: to the Sripati board.
+    function calculate(straightOn = false) {
+        const noTime = game.played ? 'FBref has no kick-off time for this game' : 'No kick-off time on FBref yet';
+        if (!kickOff) return form.say(`${noTime}, so there is nothing to calculate.`, 'err');
         const place = form.coordinates();
         if (!place) return form.say('Enter a latitude and longitude first.', 'err');
         const according = doubtful ? kickOff.sources.join(', ') : '';
@@ -85,13 +89,22 @@ function gamePages(game, times) {
             back: () => show(first),
             sripati: charts => {
                 show(sripati);
-                showSripatiBoard(sripati, { game, charts, according, back: () => show(wholeSign) });
+                showSripatiBoard(sripati, { game, charts, according, back: () => show(wholeSign), swap: swapLink(2) });
             },
+            straightOn,
+            swap: swapLink(1),
         });
-    });
+    }
+    const form = createPlaceForm(game, () => calculate());
 
     first.append(
-        el('h3', { class: 'fd-title' }, '🔭 Astro — next game', game.women ? womenBadge() : null),
+        el(
+            'h3',
+            { class: 'fd-title' },
+            `🔭 Astro — ${game.played ? 'previous' : 'next'} game`,
+            game.women ? womenBadge() : null,
+            swapLink(0),
+        ),
         el(
             'dl',
             { class: 'fa-grid' },
@@ -102,7 +115,12 @@ function gamePages(game, times) {
         doubtful ? kickOffWarning(times, !!game.utc, time => (kickOff = time)) : '',
         form.fields,
     );
-    return { pages, lookUp: form.lookUp };
+    // Looks the place up; for a board (page 1 or 2) it is drawn as soon as the place is known.
+    async function start(page) {
+        await form.lookUp();
+        if (page && first.isConnected && !first.hidden) calculate(page === 2);
+    }
+    return { pages, start };
 }
 
 const fbrefOnly = game => kickOffTimes([{ source: 'FBref', utc: game.utc }]);
@@ -122,16 +140,22 @@ export function openAstroPanel(kickOffsOf = fbrefOnly) {
     const anchor = document.getElementById('fd-dashboard') || panelSpot(table);
     anchor.parentNode.insertBefore(panel, anchor);
 
-    const game = nextGame(readUpcoming(table), todayISO());
-    if (!game) {
-        panel.append(
-            close,
-            el('h3', { class: 'fd-title' }, '🔭 Astro'),
-            el('p', { class: 'fa-muted' }, 'No upcoming game on this page: every row in the history already has a score.'),
-        );
-        return;
+    const next = nextGame(readUpcoming(table), todayISO());
+    const previous = previousGame(table);
+
+    /** @param {any} game  @param {number} [page] */
+    function open(game, page = 0) {
+        const other = game === next ? previous : next;
+        const swap = other && { label: `${other === next ? 'next' : 'previous'} game`, go: from => open(other, from) };
+        // What other sites say is about the next game: the previous one has the same teams.
+        const { pages, start } = gamePages(game, game === next ? kickOffsOf(game) : fbrefOnly(game), swap);
+        panel.replaceChildren(close, ...pages);
+        void start(page);
     }
-    const { pages, lookUp } = gamePages(game, kickOffsOf(game));
-    panel.append(close, ...pages);
-    lookUp();
+    if (next) return open(next);
+    panel.append(
+        close,
+        el('h3', { class: 'fd-title' }, '🔭 Astro', previous ? button('previous game', () => open(previous), { class: 'fa-swap' }) : null),
+        el('p', { class: 'fa-muted' }, 'No upcoming game on this page: every row in the history already has a score.'),
+    );
 }

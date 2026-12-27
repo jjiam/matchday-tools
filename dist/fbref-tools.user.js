@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         FBref Tools — Daily Watchlist + Day Numbers
 // @namespace    http://tampermonkey.net/
-// @version      3.19.2
+// @version      3.20.0
 // @description  FBref daily pages: match watchlist with odds, xG and power dates. FBref head-to-head pages: Day Numbers (with older meetings from worldfootball.net) and the Astro board.
 // @author       AI Collaborator
 // @homepageURL  https://github.com/jjiam/matchday-tools
@@ -1123,39 +1123,42 @@
     new MutationObserver(onChange2).observe(table2, { attributes: true, attributeFilter: ["class"] });
   }
   var historyDates = (table2) => playedRows(table2).map(({ dateCell }) => ({ cell: dateCell, dateStr: dateText(dateCell) }));
-  function readUpcoming(table2) {
-    const out = [];
-    const women = isWomenMatchup(table2);
-    const txt = (row4, stat) => {
-      const c = row4.querySelector(`[data-stat="${stat}"]`);
-      return c ? c.textContent.trim() : "";
+  function gameOfRow(row4) {
+    const { dateCell, homeCell, awayCell } = cells(row4);
+    if (!dateCell || !homeCell || !awayCell) return null;
+    const text3 = (stat) => cellText(row4.querySelector(`[data-stat="${stat}"]`));
+    const date = (dateCell.textContent.match(/\d{4}-\d{2}-\d{2}/) || [])[0];
+    const [home, away] = [homeCell, awayCell].map((cell) => cell.textContent.trim());
+    if (!date || !home || !away) return null;
+    const vt = row4.querySelector(".venuetime[data-venue-epoch]");
+    return {
+      date,
+      utc: kickOffOf(row4),
+      localTime: vt ? vt.getAttribute("data-venue-time") || "" : "",
+      home,
+      away,
+      homeNames: [home, fullNameOf(homeCell)].filter(Boolean),
+      awayNames: [away, fullNameOf(awayCell)].filter(Boolean),
+      homeSquad: squadIdOf(homeCell),
+      awaySquad: squadIdOf(awayCell),
+      comp: text3("comp"),
+      compId: compIdOfHref(row4.querySelector(`[data-stat="comp"] ${COMP_LINK}`)?.getAttribute("href")),
+      round: text3("round"),
+      day: text3("dayofweek"),
+      venue: text3("venue")
     };
-    table2.querySelectorAll("tbody tr").forEach((row4) => {
-      const { dateCell, scoreCell: scoreCell2, homeCell, awayCell } = cells(row4);
-      if (!dateCell || !homeCell || !awayCell) return;
-      const date = (dateCell.textContent.match(/\d{4}-\d{2}-\d{2}/) || [])[0];
-      const home = homeCell.textContent.trim(), away = awayCell.textContent.trim();
-      if (!date || !home || !away || scoreCell2 && /\d/.test(scoreCell2.textContent)) return;
-      const vt = row4.querySelector(".venuetime[data-venue-epoch]");
-      out.push({
-        date,
-        utc: kickOffOf(row4),
-        localTime: vt ? vt.getAttribute("data-venue-time") || "" : "",
-        home,
-        away,
-        homeNames: [home, fullNameOf(homeCell)].filter(Boolean),
-        awayNames: [away, fullNameOf(awayCell)].filter(Boolean),
-        homeSquad: squadIdOf(homeCell),
-        awaySquad: squadIdOf(awayCell),
-        comp: txt(row4, "comp"),
-        compId: compIdOfHref(row4.querySelector(`[data-stat="comp"] ${COMP_LINK}`)?.getAttribute("href")),
-        round: txt(row4, "round"),
-        day: txt(row4, "dayofweek"),
-        venue: txt(row4, "venue"),
-        women
-      });
-    });
-    return out.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+  }
+  var hasScore = (row4) => /\d/.test(cellText(cells(row4).scoreCell));
+  function gamesIn(table2, played) {
+    const women = isWomenMatchup(table2);
+    const rows = [...table2.querySelectorAll("tbody tr")].filter((row4) => hasScore(row4) === played);
+    const games = rows.map((row4) => gameOfRow(row4)).filter(Boolean);
+    return games.map((game) => ({ ...game, women })).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+  }
+  var readUpcoming = (table2) => gamesIn(table2, false);
+  function previousGame(table2) {
+    const last = gamesIn(table2, true).pop();
+    return last ? { ...last, played: true } : null;
   }
   function nextGame(upcoming2, today) {
     return upcoming2.find((u) => u.date >= today) || upcoming2[upcoming2.length - 1] || null;
@@ -3963,6 +3966,8 @@ ${sourceOf(x)}` };
       `${paperPanel(A, t)}
         ${A} { position: relative; }
         ${A} .fa-close { position: absolute; top: 8px; right: 10px; border: 0; background: none; color: ${t.muted}; font-size: 15px; cursor: pointer; }
+        ${A} .fa-swap { margin-left: 16px; padding: 0; border: 0; background: none; color: ${t.text}; font: inherit; font-size: 14px;
+               font-weight: normal; text-decoration: underline; cursor: pointer; }
         ${A} .fa-grid { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 6px 16px; margin: 0 0 14px; }
         ${A} .fa-grid dt { color: ${t.muted}; font-weight: normal; margin: 0; }
         ${A} .fa-grid dd { margin: 0; }
@@ -4393,10 +4398,10 @@ ${sourceOf(x)}` };
     );
   }
   var kickOffText = (according) => according ? `kick-off according to ${according}` : "kick-off";
-  function showWholeSignBoard(page, { game, utc, according, lat, lon, back, sripati }) {
+  function showWholeSignBoard(page, { game, utc, according, lat, lon, back, sripati, straightOn = false, swap }) {
     const names = teamNames(game);
     page.replaceChildren(
-      el("h3", { class: "fd-title" }, `🔭 Astro — ${names.teamA} v ${names.teamB}`, game.women ? womenBadge() : null),
+      el("h3", { class: "fd-title" }, `🔭 Astro — ${names.teamA} v ${names.teamB}`, game.women ? womenBadge() : null, swap),
       el(
         "p",
         { class: "fa-muted" },
@@ -4443,6 +4448,7 @@ ${sourceOf(x)}` };
           )
         );
         page.append(page.querySelector(".fa-actions"));
+        if (straightOn) sripati(charts);
       },
       (e) => {
         status.className = "fa-status fa-err";
@@ -4450,11 +4456,11 @@ ${sourceOf(x)}` };
       }
     );
   }
-  function showSripatiBoard(page, { game, charts, according, back }) {
+  function showSripatiBoard(page, { game, charts, according, back, swap }) {
     const names = teamNames(game);
     const sr = charts.map((c) => ({ ...c, ...sripatiTable(c.chart, names) }));
     page.replaceChildren(
-      el("h3", { class: "fd-title" }, `🔭 Astro — Sripati — ${names.teamA} v ${names.teamB}`, game.women ? womenBadge() : null),
+      el("h3", { class: "fd-title" }, `🔭 Astro — Sripati — ${names.teamA} v ${names.teamB}`, game.women ? womenBadge() : null, swap),
       el(
         "p",
         { class: "fa-muted" },
@@ -4792,7 +4798,7 @@ ${sourceOf(x)}` };
     }
     function lookUp2() {
       found.textContent = "Looking up…";
-      resolvePlace({ venue, homeSquad: game.homeSquad, date: game.date }).then(
+      return resolvePlace({ venue, homeSquad: game.homeSquad, date: game.date }).then(
         show,
         (err) => show({ level: "none", note: `Look-up failed: ${err.message}` })
       );
@@ -4844,7 +4850,7 @@ ${sourceOf(x)}` };
     ["Competition", [game.comp, game.round !== game.comp && game.round].filter(Boolean).join(" · ") || "—"],
     ["Date", `${longDate(game.date)} (${game.date})`],
     ["Venue", game.venue || "—"],
-    ["Local kick-off", game.localTime ? el("span", {}, strong(game.localTime), " venue time") : "not on FBref yet"],
+    ["Local kick-off", game.localTime ? el("span", {}, strong(game.localTime), " venue time") : `not on FBref${game.played ? "" : " yet"}`],
     ["UTC offset", offsetOf(game)],
     ["Kick-off (UTC)", game.utc ? strong(utcStamp(game.utc)) : "—"],
     ["Your time", game.utc ? yourTime(game.utc) : "—"]
@@ -4866,14 +4872,16 @@ ${sourceOf(x)}` };
       times.map(option)
     );
   }
-  function gamePages(game, times) {
+  function gamePages(game, times, swap) {
     const [first, wholeSign, sripati] = [false, true, true].map((hidden) => el("div", { class: "fa-page", hidden }));
     const pages = [first, wholeSign, sripati];
     const show = (page) => pages.forEach((p) => p.hidden = p !== page);
     const doubtful = times.length > 1 || !game.utc && times.length > 0;
     let [kickOff] = times;
-    const form = createPlaceForm(game, () => {
-      if (!kickOff) return form.say("No kick-off time on FBref yet, so there is nothing to calculate.", "err");
+    const swapLink = (page) => swap ? button(swap.label, () => swap.go(page), { class: "fa-swap" }) : null;
+    function calculate(straightOn = false) {
+      const noTime = game.played ? "FBref has no kick-off time for this game" : "No kick-off time on FBref yet";
+      if (!kickOff) return form.say(`${noTime}, so there is nothing to calculate.`, "err");
       const place = form.coordinates();
       if (!place) return form.say("Enter a latitude and longitude first.", "err");
       const according = doubtful ? kickOff.sources.join(", ") : "";
@@ -4886,12 +4894,21 @@ ${sourceOf(x)}` };
         back: () => show(first),
         sripati: (charts) => {
           show(sripati);
-          showSripatiBoard(sripati, { game, charts, according, back: () => show(wholeSign) });
-        }
+          showSripatiBoard(sripati, { game, charts, according, back: () => show(wholeSign), swap: swapLink(2) });
+        },
+        straightOn,
+        swap: swapLink(1)
       });
-    });
+    }
+    const form = createPlaceForm(game, () => calculate());
     first.append(
-      el("h3", { class: "fd-title" }, "🔭 Astro — next game", game.women ? womenBadge() : null),
+      el(
+        "h3",
+        { class: "fd-title" },
+        `🔭 Astro — ${game.played ? "previous" : "next"} game`,
+        game.women ? womenBadge() : null,
+        swapLink(0)
+      ),
       el(
         "dl",
         { class: "fa-grid" },
@@ -4902,7 +4919,11 @@ ${sourceOf(x)}` };
       doubtful ? kickOffWarning(times, !!game.utc, (time) => kickOff = time) : "",
       form.fields
     );
-    return { pages, lookUp: form.lookUp };
+    async function start(page) {
+      await form.lookUp();
+      if (page && first.isConnected && !first.hidden) calculate(page === 2);
+    }
+    return { pages, start };
   }
   var fbrefOnly = (game) => kickOffTimes([{ source: "FBref", utc: game.utc }]);
   function openAstroPanel(kickOffsOf2 = fbrefOnly) {
@@ -4917,18 +4938,21 @@ ${sourceOf(x)}` };
     const close = button("✕", () => panel.remove(), { class: "fa-close", title: "Close" });
     const anchor = document.getElementById("fd-dashboard") || panelSpot(table2);
     anchor.parentNode.insertBefore(panel, anchor);
-    const game = nextGame(readUpcoming(table2), todayISO());
-    if (!game) {
-      panel.append(
-        close,
-        el("h3", { class: "fd-title" }, "🔭 Astro"),
-        el("p", { class: "fa-muted" }, "No upcoming game on this page: every row in the history already has a score.")
-      );
-      return;
+    const next = nextGame(readUpcoming(table2), todayISO());
+    const previous = previousGame(table2);
+    function open(game, page = 0) {
+      const other = game === next ? previous : next;
+      const swap = other && { label: `${other === next ? "next" : "previous"} game`, go: (from) => open(other, from) };
+      const { pages, start } = gamePages(game, game === next ? kickOffsOf2(game) : fbrefOnly(game), swap);
+      panel.replaceChildren(close, ...pages);
+      void start(page);
     }
-    const { pages, lookUp: lookUp2 } = gamePages(game, kickOffsOf2(game));
-    panel.append(close, ...pages);
-    lookUp2();
+    if (next) return open(next);
+    panel.append(
+      close,
+      el("h3", { class: "fd-title" }, "🔭 Astro", previous ? button("previous game", () => open(previous), { class: "fa-swap" }) : null),
+      el("p", { class: "fa-muted" }, "No upcoming game on this page: every row in the history already has a score.")
+    );
   }
 
   // src/astro/panel/places-settings.js
@@ -7506,7 +7530,7 @@ ${worldfootballStyles(D, t, g)}
   }
 
   // src/main.js
-  var VERSION = "3.19.2";
+  var VERSION = "3.20.0";
   var WORLDFOOTBALL_PAGES = { test: (p) => WORLDFOOTBALL_DAY_PAGES.test(p) || WORLDFOOTBALL_H2H_PAGES.test(p) };
   var MODULES = [
     { name: "Daily Match Watchlist", host: "fbref.com", pages: DAILY_PAGES, run: () => runDaily({ version: VERSION }) },

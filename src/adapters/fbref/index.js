@@ -40,6 +40,7 @@ export {
     onHistoryTab,
     onSelection,
     panelSpot,
+    previousGame,
     readHistory,
     readUpcoming,
     selectedMatches,
