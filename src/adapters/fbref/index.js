@@ -35,6 +35,7 @@ export {
     historyTable,
     makeSwitcher,
     nextGame,
+    MATCHUP_MARK,
     ON_TABLE,
     onHistoryTab,
     onSelection,
@@ -47,5 +48,6 @@ export {
 } from './matchup-page.js';
 export { TEAM_PICTURES, readScorebox } from './scorebox.js';
 export { fullNameOfPath, squadIdOf } from './team-links.js';
-export { isChallenge, readTeamGames } from './team-page.js';
+export { FBrefError, askFBref, fetchFBref } from './requests.js';
+export { TEAM_MARK, readTeamGames } from './team-page.js';
 export { isWomenMatchup, isWomenTable } from './women.js';

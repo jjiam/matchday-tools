@@ -47,7 +47,7 @@ export function runDaily({ version }) {
     // ⚙️ Hide team names: codes in the tables, and the eye beside each match.
     const hiddenRows = createHiddenRows({ infoOf, onToggle: showNames });
     // Older meetings from worldfootball: the warm-up, and the History column.
-    const history = createHistory({ infoOf, pageDate });
+    const history = createHistory({ infoOf, pageDate, onRead: () => updateSaved(stars.infos()) });
     const panel = createWatchlistPanel({
         update: fn => save(fn(loadWatchlist())),
         onPick: pick,
@@ -159,4 +159,5 @@ export function runDaily({ version }) {
     // A power date found, on a head-to-head page or in meetings just read: ⚡ on matches already in the watchlist.
     onChange('powerDates', () => updateSaved(stars.infos()));
     onChange('worldfootballLists', () => updateSaved(stars.infos()));
+    onChange('fbrefMeetings', () => updateSaved(stars.infos()));
 }

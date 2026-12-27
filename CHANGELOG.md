@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.18.0 — 2026-12-27
+
+- **Power number of the day:** a new column on the day's matches page names the team that has won on the match's day number (in any
+  month) and never lost to the other then, with its wins and draws: **Palermo 3W 1D**. It is what *Analyze Exact Date* shows.
+- Power dates and power numbers now count **both sites' meetings, merged and checked** as on the head-to-head page. For that, FBref's
+  head-to-head page of each match is read as well, once in 5 days. Matches read before need another click; worldfootball isn't asked
+  again for them.
+- 10 seconds between two matches (8 before): FBref allows 10 pages a minute. When it refuses one, the reading ends with a message.
+- Tests: 380 → 383.
+
 ## 3.17.1 — 2026-12-27
 
 - What 3.17.0 called "power numbers" are **power dates** (the same day and month): renamed on the page, in the guide and in the code.

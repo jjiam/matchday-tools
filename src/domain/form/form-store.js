@@ -1,4 +1,4 @@
-// What recent form keeps: both teams' links from the day's matches, teams' results, and when FBref was last asked.
+// What recent form keeps: both teams' links from the day's matches, and teams' results.
 // How long results stay fresh, and when to ask again, is decided in form.js.
 import { read, write } from '../../infrastructure/storage/index.js';
 
@@ -17,10 +17,3 @@ export const linksFor = key => (key && read('teamLinks')[key]) || null;
 // ── Teams' results ──
 export const keptTeam = id => read('teamForm')[id] || null;
 export const keepTeam = (id, rec) => write('teamForm', { ...read('teamForm'), [id]: rec });
-
-// ── Requests to FBref, of all tabs ──
-const requests = () => read('fbrefRequests');
-export const lastRequest = () => Number(requests().lastAt) || 0;
-export const pausedUntil = () => Math.max(0, Number(requests().pausedUntil) || 0);
-export const noteRequest = () => write('fbrefRequests', { ...requests(), lastAt: Date.now() });
-export const pauseUntil = time => write('fbrefRequests', { ...requests(), pausedUntil: time });

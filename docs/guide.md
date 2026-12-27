@@ -197,13 +197,15 @@ host's matches that are. worldfootball's meetings don't count. Nothing is saved.
   **stop** ends it; what has been read stays. Several leagues queue up. **read** on a row reads one match.
 - **⚡ 3** = three past meetings on the match's own day and month (its power date), in other years; hovering names the years. A match in
   the watchlist gets ⚡ too. **✓ 52** = 52 past meetings, none on that day.
-- These are worldfootball's meetings, not yet checked against FBref's. They are when the match's head-to-head page is opened, where
-  they are used as well.
-- **⚠** = this match only: it isn't in worldfootball's list of the day, its page didn't come, or has no past meetings. The next one is
+- **Power no. 27** (the day of the page): the team that holds the match's power number: on the 27th of any month it has won and never lost
+  to the other. **Palermo 3W 1D** = 3 wins, 1 draw; hovering lists them. **–** = nobody holds it. It is what *Analyze Exact Date* shows.
+- Both count worldfootball's and FBref's meetings, merged and checked as on the head-to-head page. FBref's come from its head-to-head
+  page of the match, read once in 5 days (or kept when you open it). When FBref refuses, nothing is asked for an hour.
+- **⚠** = this match only: its two lists don't match (a click opens the head-to-head page, to decide), or it isn't in worldfootball's list of the day, its page didn't come, or has no past meetings. The next one is
   read. A click opens the page by hand, and the row follows when it is saved there.
 - **A browser check, or "you have been blocked"** (Cloudflare's two pages): the reading ends with a message, and the page opens in
   front. Confirm a check there, then click **⚡ Power dates** again: matches already saved are skipped. After a block, wait.
-- There are 8 seconds between two pages, so a league of 10 takes about 2 minutes. Reloading FBref's page ends the reading.
+- There are 10 seconds between two matches, so a league of 10 takes 2 to 3 minutes. Reloading FBref's page ends the reading.
 
 **From a match's head-to-head page:**
 
@@ -314,6 +316,7 @@ src/
       box.js, draw.js, styles.js   the box above the match table
     past-meetings/        all earlier meetings of two teams: data, used by day-numbers/, venue-record/ and meetings-summary/
       match-history.js      the one place to ask: FBref's meetings plus the saved older ones, once checked
+      fbref-meetings.js     FBref's own meetings of a pair, kept for the day's matches page
       meeting.js            one meeting as plain data
       history-merge.js      merging worldfootball meetings into FBref's (with the safety checks)
       worldfootball.js      everything that reads worldfootball.net (day lists, head-to-head)
@@ -462,6 +465,7 @@ the new file).
 | `fbt_xgDays` | xGaura's lists per day | 5 days after reading | no | `domain/xg/xg-store.js` |
 | `fbt_worldfootballDays` | worldfootball day lists | 5 days after that day | no | `domain/past-meetings/worldfootball-store.js` |
 | `fbt_worldfootballLists` | older meetings of two teams, linked to FBref pages | the 300 saved last | yes | `domain/past-meetings/worldfootball-store.js` |
+| `fbt_fbrefMeetings` | past meetings from FBref's head-to-head pages, for the day's matches page | 5 days after reading | no | `domain/past-meetings/fbref-meetings.js` |
 | `fbt_worldfootballDetour` | during a detour to worldfootball: the FBref page to return to, and the game | 3 hours | no | `domain/past-meetings/worldfootball-store.js` |
 | `fbt_worldfootballVisit` | when a page of worldfootball last came, and what it had | the last one | no | `domain/past-meetings/worldfootball-store.js` |
 | `fbt_venueTeams` | teams and their grounds from Wikidata; looked up again after 90 days | always | no | `astro/place-store.js` |
@@ -477,7 +481,7 @@ the new file).
 | `fbt_matchBrowser` | match browser on/off | always | no | `match-browser/match-browser.js` |
 | `fbt_oddsCredits` | credits left, from the last request | until the next request | no | `domain/odds/the-odds-api.js` |
 | `fbt_oddspapiCredits` | OddsPapi requests used / allowed this month (from its free account check) | until the next check | no | `domain/odds/oddspapi.js` |
-| `fbt_fbrefRequests` | time of the last team-page request; pause after a refusal | until the next request | no | `domain/form/form-store.js` |
+| `fbt_fbrefRequests` | time of the last team-page request; pause after a refusal | until the next request | no | `adapters/fbref/requests.js` |
 | `fbt_install` | storage schema version | always | no | `infrastructure/storage/storage.js` |
 
 What is past its time is left out when it is read, and deleted with the next save of that item. A test compares this table with the code.

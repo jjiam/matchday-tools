@@ -7,6 +7,7 @@ import { FORM_CSS, FORM_GAMES, formPart, linksOfPage } from '../domain/form/inde
 import { XG_CARD_CSS, showXgCard } from '../domain/xg/index.js';
 import { showSummary } from '../domain/meetings-summary/index.js';
 import { STAR_CSS } from '../domain/watchlist/index.js';
+import { keepPageMeetings } from '../domain/past-meetings/index.js';
 import { showVenueRecord } from '../domain/venue-record/index.js';
 import { hideMatchupNames } from './matchup-names.js';
 import { matchupStar } from './matchup-star.js';
@@ -82,6 +83,7 @@ export function showMatchupBox() {
     if (document.getElementById('fd-h2h-boxes')) return;
     const table = historyTable();
     if (!table) return;
+    keepPageMeetings(table);
     const links = linksOfPage();
     const game = gameOfPage(links, table);
 

@@ -39,8 +39,8 @@ around it: the owner's browser opens the pages, and the owner confirms a check.
 The last row is the owner's decision (27 Dec 2026, with both pages saved as examples): these two are the only pages that stop a run.
 Nothing is held or resumed by itself.
 
-**Check against FBref:** not during the run (it would need a page of FBref for each match). It happens as now when the match's
-head-to-head page is opened; until then the hover text says "not checked yet".
+**Both sites count** (the owner, 27 Dec 2026): FBref's head-to-head page of each match is read as well, and the two lists are merged and
+checked as on the head-to-head page.
 
 ### Steps, each tried by the owner on `develop`
 
@@ -49,7 +49,7 @@ head-to-head page is opened; until then the hover text says "not checked yet".
       browser check came.**
 - [x] 2. A whole league: a button on its heading, a queue, stop. 8 seconds between two pages. Tried on 27 Dec 2026: 12 matches in two
       leagues without a mark or a block (3.16.1). Earlier that day worldfootball had blocked the owner once.
-- [ ] 3. (built, being tried) Power dates on the rows and in the watchlist. Exact and family numbers can follow from the same lists.
+- [ ] 3. (built, being tried) Power dates and the power number of the day on the rows, power dates in the watchlist (3.18.0).
 
 ## R43 — Letdown check (low priority)
 

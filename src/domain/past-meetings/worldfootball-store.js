@@ -111,11 +111,7 @@ export function listOfGame(game) {
     return hit ? { key: hit[0], at: hit[1].at } : null;
 }
 
-// "<FBref pair>" → the dates of the meetings in the list linked to it.
-export function linkedLists() {
-    const lists = Object.values(read('worldfootballLists'));
-    return new Map(lists.flatMap(rec => (rec.fbrefPairs || []).map(pair => [pair, rec.matches.map(m => m.date)])));
-}
+export const allHistories = () => read('worldfootballLists');
 
 // Your decision on a list that failed the check, for one FBref page. names: { wfId: FBref name }, or null to take it back.
 export function acceptHistory(wfKey, fbrefPair, names) {
@@ -138,8 +134,7 @@ export function discardHistory(wfKey) {
 }
 
 // The saved list for an FBref head-to-head page: one linked to it, else one whose team names match.
-export function historyFor(fbrefPair, [teamA, teamB]) {
-    const all = read('worldfootballLists');
+export function historyFor(fbrefPair, [teamA, teamB], all = read('worldfootballLists')) {
     for (const [key, rec] of Object.entries(all)) {
         if ((rec.fbrefPairs || []).includes(fbrefPair)) return { key, rec, linked: true };
     }

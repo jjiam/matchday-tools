@@ -150,6 +150,17 @@ export const ITEMS = {
             accepted: optional(mapOf(mapOf(text))),
         }),
     ),
+    // "<FBref pair>": the meetings in FBref's own head-to-head table (5 days after they were read)
+    fbrefMeetings: forDays(
+        entries(
+            shape({
+                at: number,
+                teams: listOf(text),
+                matches: listOf(shape({ dateStr: text, home: text, away: text, score: text })),
+            }),
+        ),
+        savedOn,
+    ),
     // The detour to worldfootball: where to return to, and for which game (3 hours)
     worldfootballDetour: single(shape({ at: number, pairKey: optional(text), teams: listOf(text) })),
     // The last page of worldfootball the script ran on: how many games or meetings it had;

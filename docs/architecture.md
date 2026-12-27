@@ -80,7 +80,7 @@ Changing one side breaks the other without any import error:
     - *power date*: past meetings on 12-27, the same day and month;
     - *exact number*: past meetings on the 27th of any month;
     - *family number*: past meetings on a day with the same reduced digit sum (9, 18, 27);
-    - *power number*: an exact number where one team has more wins than the other and no losses (not built yet).
+    - *power number*: an exact number where one team has more wins than the other and no losses.
 - **Day Numbers has three functions**, in `domain/day-numbers/analysis.js`: exact numbers (that day of the month), family numbers (days with the
   same reduced digit sum) and power dates (that day of the current month, any year). The panel only draws.
 - **The box on head-to-head pages is in `pages/matchup-box.js`**: the frame, and which game the page is about. Recent form, xG and

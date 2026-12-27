@@ -17,6 +17,13 @@ const SAVED = {
     worldfootballDetour: worldfootballTrip, // renamed in 3.3.0
     hiddenNames: { on: true, secret: 'secret' }, // new in 3.6.0
     revealedNames: { '2026-12-26|Premier League|Crystal Palace|Manchester Utd': 1 },
+    fbrefMeetings: {
+        '01888db1/9eb5fbc7': {
+            at: NOW,
+            teams: ['Emmen', 'Helmond Sport'],
+            matches: [{ dateStr: '2025-09-12', home: 'Emmen', away: 'Helmond Sport', score: '1–1' }],
+        },
+    }, // new in 3.18.0
     worldfootballVisit: { at: NOW, url: '/matches-today/dn2026-12-20/', count: 142, problem: '' }, // new in 3.15.0
 };
 const BACKUP = fixture('backup-3.0.0.json');

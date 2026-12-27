@@ -1,10 +1,17 @@
 // What other modules may import from domain/past-meetings/ (re-exports only).
-export { historyChanged, matchHistory, onHistoryChange, settleWorldfootballDetour } from './match-history.js';
+export { keptFbref, readFbref } from './fbref-meetings.js';
+export {
+    historyChanged,
+    keepPageMeetings,
+    matchHistory,
+    savedMeetings,
+    onHistoryChange,
+    settleWorldfootballDetour,
+} from './match-history.js';
 export {
     candidateGames,
     findGame,
     currentWorldfootballDetour,
-    linkedLists,
     noteVisit,
     saveDay,
     saveHistory,

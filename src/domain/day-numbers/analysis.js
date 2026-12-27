@@ -79,3 +79,11 @@ export function powerOf(matchDate, dates) {
     const label = matchDate.slice(5);
     return { label, dates: dates.filter(d => d.slice(5) === label && d !== matchDate).sort((a, b) => a.localeCompare(b)) };
 }
+
+// The power number of a day: on that day of any month, one team has won and never lost against the other.
+// → that team's record { team, count, wins, draws, losses: [] } (teamRecord), or null when neither has it.
+export function powerNumber(meetings, dd, teams) {
+    const onDay = exactNumbers(meetings, dd);
+    const records = teams.map(team => ({ team, ...teamRecord(onDay, team) }));
+    return records.find(({ wins, losses }) => wins.length > 0 && losses.length === 0) || null;
+}

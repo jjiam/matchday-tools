@@ -7,7 +7,10 @@ import { squadIdOf, fullNameOf } from './team-links.js';
 import { isWomenMatchup } from './women.js';
 
 // The match history table.
-export const historyTable = () => document.querySelector('table.stats_table') || document.querySelector('table');
+export const historyTable = (doc = document) => doc.querySelector('table.stats_table') || doc.querySelector('table');
+
+// A text on every head-to-head page, in its title.
+export const MATCHUP_MARK = 'Historical Head-to-Head';
 
 // The outermost element of a table with its heading: what goes above the table goes before this.
 export const blockOf = table => table.closest('.table_wrapper') || table;

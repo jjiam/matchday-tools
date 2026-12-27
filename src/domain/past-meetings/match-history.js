@@ -5,7 +5,9 @@ import { readHistory, keyFromHref } from '../../adapters/fbref/index.js';
 import { onChange } from '../../infrastructure/storage/index.js';
 import { withAliases } from '../../shared/index.js';
 import { mergeHistory } from './history-merge.js';
+import { allKeptFbref, keepFbref } from './fbref-meetings.js';
 import {
+    allHistories,
     endWorldfootballDetour,
     currentWorldfootballDetour,
     historyFor,
@@ -25,8 +27,8 @@ function fbrefPart(table) {
 }
 
 // The saved worldfootball list for this pair, checked. `saved` is null when there is none.
-function savedPart(fbref, teams, pairKey) {
-    const hit = pairKey ? historyFor(pairKey, teams) : null;
+function savedPart(fbref, teams, pairKey, lists = undefined) {
+    const hit = pairKey ? historyFor(pairKey, teams, lists) : null;
     if (!hit) return { older: [], saved: null };
     const merge = mergeHistory(fbref, hit.rec, teams, {
         variants: teams.map(t => withAliases([t])),
@@ -49,6 +51,35 @@ export function matchHistory(table) {
     const { older, saved } = savedPart(fbref, teams, pairKey);
     const { include } = worldfootballSettings();
     return { pairKey, teams, fbref, older, include, meetings: include && older.length ? [...fbref, ...older] : fbref, saved };
+}
+
+// The page's own meetings, kept for the day's matches page.
+export function keepPageMeetings(table) {
+    const pairKey = keyFromHref(location.pathname);
+    if (pairKey) keepFbref(pairKey, readHistory(table));
+}
+
+// ── Without the page: what is saved of a pair, for the day's matches ──
+const merged = new Map(); // pair → { from, history }: merging is only done again when one of the lists is another one
+
+// What is saved now → a function: pairKey → null (not both lists), or { ok, teams, meetings }: FBref's and worldfootball's
+// meetings merged as on the head-to-head page. ok: worldfootball's list passed the check.
+export function savedMeetings() {
+    const lists = allHistories();
+    const kept = allKeptFbref();
+    const linked = new Map(Object.values(lists).flatMap(list => (list.fbrefPairs || []).map(pair => [pair, list])));
+    return pairKey => {
+        const [list, own] = [linked.get(pairKey), kept[pairKey]];
+        if (!list || !own) return null;
+        const from = `${list.at} ${own.at} ${JSON.stringify((list.accepted || {})[pairKey] || '')}`;
+        const known = merged.get(pairKey);
+        if (known && known.from === from) return known.history;
+        const fbref = own.matches.map(meeting).filter(Boolean);
+        const { older, saved } = savedPart(fbref, own.teams, pairKey, lists);
+        const history = { ok: !!saved && saved.ok, teams: own.teams, meetings: [...fbref, ...older] };
+        merged.set(pairKey, { from, history });
+        return history;
+    };
 }
 
 // Call this when a page's history is shown: a saved list that checks out is linked to the page, and the detour to
