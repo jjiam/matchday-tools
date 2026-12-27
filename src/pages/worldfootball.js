@@ -7,6 +7,8 @@ import {
     readH2HPage,
     saveDay,
     findGame,
+    noteVisit,
+    pageProblem,
     candidateGames,
     currentWorldfootballDetour,
     saveWorldfootballDetour,
@@ -67,10 +69,12 @@ const h2hPageOf = game => `${game.u}head-to-head/`;
 function runDay() {
     const { date, games } = readDayPage();
     if (!date || !games.length) {
+        noteVisit({ problem: pageProblem() });
         console.info(`${LOG} No games read on this page.`);
         return;
     }
     const total = saveDay(date, games);
+    noteVisit({ count: games.length });
     console.info(`${LOG} Saved ${games.length} games for ${date} (${total} that day).`);
 
     const detour = currentWorldfootballDetour();
@@ -152,6 +156,7 @@ function sameTeams([a, b], teams) {
 function runH2H() {
     const h = readH2HPage();
     if (!h.teams || !h.matches.length) {
+        noteVisit({ problem: pageProblem() });
         console.info(`${LOG} No meetings read on this page.`);
         bar(el('span', { class: 'fd-wf-warn' }, 'FBref Tools: no past meetings found on this page.'));
         return;
@@ -159,6 +164,7 @@ function runH2H() {
     const p = currentWorldfootballDetour();
     const sameGame = p && ((p.wfMatchId && p.wfMatchId === h.matchId) || (p.teams.length === 2 && sameTeams(p.teams, h.teams)));
     saveHistory(h, sameGame ? p.pairKey : null);
+    noteVisit({ count: h.matches.length });
     const span = `${h.matches[h.matches.length - 1].date.slice(0, 4)}–${h.matches[0].date.slice(0, 4)}`;
     console.info(`${LOG} Saved ${h.matches.length} meetings (${span}).`);
 

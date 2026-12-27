@@ -6,7 +6,7 @@ import { meeting } from '../src/domain/past-meetings/meeting.js';
 import {
     exactNumbers,
     familyNumbers,
-    powerNumbers,
+    powerMeetings,
     powerDate,
     dayNumber,
     readDay,
@@ -57,8 +57,8 @@ test('family numbers: days with the same reduced digit sum', () => {
     assert.deepEqual(dates(familyNumbers(list, 14)), ['2022-12-05']);
 });
 
-test('power numbers: that day of this month, any year; saved only when there are some', () => {
-    assert.deepEqual(dates(powerNumbers(list, 17, 11)), ['2019-12-17']);
+test('power dates: that day of this month, any year; saved only when there are some', () => {
+    assert.deepEqual(dates(powerMeetings(list, 17, 11)), ['2019-12-17']);
     assert.deepEqual(powerDate(list, 17, 11).record, { count: 1, dates: ['2019-12-17'] });
     assert.equal(powerDate(list, 17, 11).label, '12-17');
     assert.equal(powerDate(list, 8, 11).record, null);

@@ -43,11 +43,11 @@ test('exception with kept odds: the popup says so; Enable fills the table from t
     assert.equal(await page.locator('#sched_2026-2027_529 .fd-odds-col').count(), 0);
 
     await star(page, 529);
-    const dialog = page.locator('.fd-enable-dialog');
+    const dialog = page.locator('.fd-ask');
     await dialog.waitFor();
     assert.equal(await dialog.locator('h3').textContent(), 'Enable Coppa Italia?');
     assert.match(await dialog.textContent(), /already kept \(fetched .* ago\).*No credits/);
-    await dialog.locator('.fd-enable-yes').click();
+    await dialog.locator('.fd-ask-yes').click();
     await page.locator('#sched_2026-2027_529 td.fd-odds-col').first().waitFor();
     assert.equal((await oddsOf(page, 529)).filter(Boolean).length, 6);
     assert.deepEqual(await reqs(page), [], 'nothing bought');
@@ -61,12 +61,12 @@ test('exception with kept odds: the popup says so; Enable fills the table from t
 test('exception without kept odds: "Not now" keeps it an exception; "Enable" buys the league and fills the table', async () => {
     const ctx = await fbrefContext(browser, ROUTES, { now: '2026-12-15T12:00:00' });
     const { page, errors } = await open(ctx, PAGE, { api: API, before: settings({ disabled: [COPA] }) });
-    const dialog = page.locator('.fd-enable-dialog');
+    const dialog = page.locator('.fd-ask');
 
     await star(page, 569, 0);
     await dialog.waitFor();
     assert.match(await dialog.textContent(), /will be fetched: 1 credit \(free if it has no games\)/);
-    await dialog.locator('.fd-enable-no').click();
+    await dialog.locator('.fd-ask-no').click();
     assert.equal(await dialog.count(), 0);
     assert.deepEqual(await reqs(page), []);
     assert.deepEqual((await gmGet(page, 'fbt_oddsSettings')).disabled, [COPA]);
@@ -92,7 +92,7 @@ test('a league that is not an exception: the star adds no fetch and no popup (th
     await star(page, 25, 0);
     await settled(page);
     assert.deepEqual(await reqs(page), []);
-    assert.equal(await page.locator('.fd-enable-dialog').count(), 0);
+    assert.equal(await page.locator('.fd-ask').count(), 0);
     assert.equal((await gmGet(page, 'fbt_watchlist')).length, 1);
     assert.deepEqual(errors, []);
     await ctx.close();

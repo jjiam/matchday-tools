@@ -2,14 +2,12 @@
 import { cellText } from '../../infrastructure/dom/index.js';
 import { kickOffOf } from './kick-off.js';
 
+export const TEAM_MARK = 'matchlogs_for'; // on every team page: its table of games
 const KEEP = 10; // played games kept per team (newest)
 
 /**
  * @typedef {{ date: string, utc: number|null, comp: string, venue: string, result: string, gf: string, ga: string, opp: string }} FormGame
  */
-
-// FBref answered with a browser check or a "too many requests" page instead of the team's page.
-export const isChallenge = html => !html.includes('matchlogs_for') && /challenge-platform|cf-chl|Just a moment|rate limit/i.test(html);
 
 // → { games: FormGame[] (oldest first, the last 10 played), next: kick-off (ms) of the first unplayed game or null }
 // Returns null when the page has no Scores & Fixtures table.

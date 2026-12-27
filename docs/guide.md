@@ -60,6 +60,9 @@ in ⚙️ Odds and on the Day Numbers and Astro panels of a women's head-to-head
 
 ## xG (day's matches page)
 
+**Columns.** For today and the days to come, FBref's columns round, week, score, attendance and referee are left out, to save room.
+They are only hidden: the script still reads them. A day that is over keeps FBref's own table.
+
 **HxG · AxG** columns after the odds show each team's expected goals from [xGaura](https://www.xgaura.com)'s
 model, and **xGdiff** = HxG − AxG (positive = home team better, negative = away team better). ⚙️ **xG → Columns**
 chooses all three, HxG · AxG only, xGdiff only, or Off (nothing is asked from xGaura then). The page reads xGaura's list for its date when it opens (one request per xGaura day; xGaura's days run on
@@ -189,6 +192,27 @@ host's matches that are. worldfootball's meetings don't count. Nothing is saved.
 
 ## Older meetings from worldfootball.net
 
+**From the day's matches page:** read in a background tab, a league or a match at a time (what comes next: `docs/roadmap.md`, R44).
+
+- **🌐 Warm up worldfootball**, above the leagues, opens worldfootball's list of the page's day in front. Confirm its browser check, if
+  there is one. When the list has come, the tab closes and the line says **✓ ready**. That holds for 30 minutes after its last answer.
+- **⚡ Power dates · 10** on a league's heading reads its matches one after another: those still to be played and without a saved list.
+  **stop** ends it; what has been read stays. Several leagues queue up. **read** on a row reads one match.
+- **⚡ 3** = three past meetings on the match's own day and month (its power date), in other years; hovering names the years. A match in
+  the watchlist gets ⚡ too. **✓ 52** = 52 past meetings, none on that day.
+- **Power no. 27** (the day of the page): the team that holds the match's power number: on the 27th of any month it has won and never lost
+  to the other. **Palermo 3W 1D** = 3 wins, 1 draw; hovering lists them. **–** = nobody holds it. It is what *Analyze Exact Date* shows.
+- Both count worldfootball's and FBref's meetings, merged and checked as on the head-to-head page. FBref's come from its head-to-head
+  page of the match, read once in 5 days (or kept when you open it). When FBref refuses, nothing is asked for an hour.
+- **⚠** = this match only: its two lists don't match (a click opens the head-to-head page, to decide), or it isn't in worldfootball's list of the day, its page didn't come, or has no past meetings. The next one is
+  read. A click opens the page by hand, and the row follows when it is saved there.
+- **A browser check, or "you have been blocked"** (Cloudflare's two pages): the reading ends with a message, and the page opens in
+  front. Confirm a check there, then click **⚡ Power dates** again: matches already saved are skipped. After a block, wait.
+- There are 10 seconds between two matches, so a league of 10 takes 2 to 3 minutes. Reloading FBref's page ends the reading.
+
+**From a match's head-to-head page:**
+
+
 1. Open worldfootball's **Today** page (or any day: `/matches-today/dnYYYY-MM-DD/`). The script saves that day's games; a small bar confirms it.
 2. On the FBref head-to-head page, click **Analyze**. Under "Parsed … matches" there is a link:
    - **Older matches on worldfootball →** when the game is in a saved day list (matched by team names and kick-off time), or
@@ -237,6 +261,7 @@ src/
   pages/                what runs on each page
     daily.js              daily pages: puts the parts together, says what is redrawn when
     daily-stars.js        the ☆ on every row, and what was read from it
+    daily-history.js      older meetings from the page: the warm-up, and the History column
     daily-odds.js         buying odds from the page; "Enable <league>?" after a star
     matchup.js            head-to-head pages: adds the Analyze and Astro tabs and the box above the table
     matchup-star.js       the ☆ there; match-look.js: what the watchlist takes over about a match
@@ -283,7 +308,7 @@ src/
       form-score.js         the last 5 results as one number
       form-store.js         saved team links and results, the last request to FBref
       form-ui/              Head-to-Head link capture (daily pages); Recent form box (head-to-head pages)
-    day-numbers/          past meetings by day of the month ("DD"): exact, family and power numbers
+    day-numbers/          past meetings by day of the month ("DD"): exact, family and power dates
       analysis.js           the three functions; team records; verdict
       numbers.js            digit sums
       power-store.js        saved power dates (⚡)
@@ -294,10 +319,12 @@ src/
       box.js, draw.js, styles.js   the box above the match table
     past-meetings/        all earlier meetings of two teams: data, used by day-numbers/, venue-record/ and meetings-summary/
       match-history.js      the one place to ask: FBref's meetings plus the saved older ones, once checked
+      fbref-meetings.js     FBref's own meetings of a pair, kept for the day's matches page
       meeting.js            one meeting as plain data
       history-merge.js      merging worldfootball meetings into FBref's (with the safety checks)
       worldfootball.js      everything that reads worldfootball.net (day lists, head-to-head)
       worldfootball-store.js      saved day lists, head-to-head lists, the detour to worldfootball
+      worldfootball-tab.js  opens its pages in a tab, waits for them and closes it: the warm-up, one match
       worldfootball-ui/     the worldfootball line in the Day Numbers panel, review of a list that fails the check
     meetings-summary/     head-to-head average, and the older meetings beside FBref's scorebox
   astro/
@@ -358,7 +385,9 @@ test/
                         head-to-head average
   backup.test.js        Export / Import
   venue-record.test.js  Venue Record: counts, weights, venues, the box above the table, its width and place on each tab
-  day-numbers.test.js   match history as data; exact, family and power numbers, verdict
+  day-ahead.test.js     which of FBref's columns are shown, today and on past days
+  daily-history.test.js the warm-up and the History column, with stand-ins for the tabs
+  day-numbers.test.js   match history as data; exact, family and power dates, verdict
   history-uses.test.js  Day Numbers panel, averages and scorebox against a record of 2.27.1: every day, six pages
   odds-requests.test.js every request to both providers, and what is saved, as 2.29.0 did
   daily-page.test.js    un-star, clear, other tabs, late tables, "today" page, odds switches
@@ -440,7 +469,9 @@ the new file).
 | `fbt_xgDays` | xGaura's lists per day | 5 days after reading | no | `domain/xg/xg-store.js` |
 | `fbt_worldfootballDays` | worldfootball day lists | 5 days after that day | no | `domain/past-meetings/worldfootball-store.js` |
 | `fbt_worldfootballLists` | older meetings of two teams, linked to FBref pages | the 300 saved last | yes | `domain/past-meetings/worldfootball-store.js` |
+| `fbt_fbrefMeetings` | past meetings from FBref's head-to-head pages, for the day's matches page | 5 days after reading | no | `domain/past-meetings/fbref-meetings.js` |
 | `fbt_worldfootballDetour` | during a detour to worldfootball: the FBref page to return to, and the game | 3 hours | no | `domain/past-meetings/worldfootball-store.js` |
+| `fbt_worldfootballVisit` | when a page of worldfootball last came, and what it had | the last one | no | `domain/past-meetings/worldfootball-store.js` |
 | `fbt_venueTeams` | teams and their grounds from Wikidata; looked up again after 90 days | always | no | `astro/place-store.js` |
 | `fbt_venues` | places found for venue names | always | no | `astro/place-store.js` |
 | `fbt_venueFixes` | your own coordinates for a venue | until you remove them | yes | `astro/place-store.js` |
@@ -454,7 +485,7 @@ the new file).
 | `fbt_matchBrowser` | match browser on/off | always | no | `match-browser/match-browser.js` |
 | `fbt_oddsCredits` | credits left, from the last request | until the next request | no | `domain/odds/the-odds-api.js` |
 | `fbt_oddspapiCredits` | OddsPapi requests used / allowed this month (from its free account check) | until the next check | no | `domain/odds/oddspapi.js` |
-| `fbt_fbrefRequests` | time of the last team-page request; pause after a refusal | until the next request | no | `domain/form/form-store.js` |
+| `fbt_fbrefRequests` | time of the last team-page request; pause after a refusal | until the next request | no | `adapters/fbref/requests.js` |
 | `fbt_install` | storage schema version | always | no | `infrastructure/storage/storage.js` |
 
 What is past its time is left out when it is read, and deleted with the next save of that item. A test compares this table with the code.

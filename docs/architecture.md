@@ -34,7 +34,7 @@ The script shows and compares; it does not predict results or work out value bet
 | `domain/past-meetings` | **data**: past meetings of two teams, from FBref and worldfootball.net | infrastructure, shared, adapters |
 | `domain/hidden-names` | codes in place of team names | infrastructure, shared, adapters |
 | `domain/form` | recent form and the Form score | infrastructure, shared, adapters |
-| `domain/day-numbers` | past meetings by day of the month ("DD"): exact, family and power numbers | the same, and `domain/past-meetings` |
+| `domain/day-numbers` | past meetings by day of the month ("DD"): exact, family and power dates | the same, and `domain/past-meetings` |
 | `domain/venue-record` | Venue Record: who won at the venue of the match, and the last meetings | the same, and `domain/past-meetings` |
 | `domain/meetings-summary` | head-to-head average, figures beside the scorebox | the same, and `domain/past-meetings` |
 | `astro` | charts, venue look-up, Astro tab | infrastructure, shared, adapters |
@@ -76,8 +76,13 @@ Changing one side breaks the other without any import error:
   copy, which starts without what is saved. Done once, in 3.4.0.
 - **Match history is data, not a feature.** Features ask `matchHistory()` for it and count the same meetings; history knows
   nothing about them (`npm run lint` checks this). Collecting, checking and merging belong to it, analysis does not.
+- **The words for days** (the owner's definitions, 2026-12-27), for a match on 27 December:
+    - *power date*: past meetings on 12-27, the same day and month;
+    - *exact number*: past meetings on the 27th of any month;
+    - *family number*: past meetings on a day with the same reduced digit sum (9, 18, 27);
+    - *power number*: an exact number where one team has more wins than the other and no losses.
 - **Day Numbers has three functions**, in `domain/day-numbers/analysis.js`: exact numbers (that day of the month), family numbers (days with the
-  same reduced digit sum) and power numbers (that day of the current month, any year). The panel only draws.
+  same reduced digit sum) and power dates (that day of the current month, any year). The panel only draws.
 - **The box on head-to-head pages is in `pages/matchup-box.js`**: the frame, and which game the page is about. Recent form, xG and
   the average each make their own part and don't know the others; a new part is added there.
 - **The settings view is in `pages/`**: it puts together sections from odds, xG and astro, and holds the backup.

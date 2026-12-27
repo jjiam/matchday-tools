@@ -29,6 +29,12 @@ function reportPath(href) {
     return m ? m[1] : null;
 }
 
+// Cloudflare's page in place of worldfootball's own: 'check' ("Just a moment…"), 'blocked' ("Sorry, you have been blocked"), or ''.
+export function pageProblem(doc = document) {
+    if (doc.querySelector('[data-translate="block_headline"]')) return 'blocked';
+    return [...doc.scripts].some(script => script.textContent.includes('_cf_chl_opt')) ? 'check' : '';
+}
+
 // The date a day list shows (YYYY-MM-DD).
 function dayPageDate(doc = document, path = location.pathname) {
     const m = path.match(/\/dn(\d{4}-\d{2}-\d{2})\/?/);

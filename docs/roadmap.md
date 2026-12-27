@@ -2,51 +2,54 @@
 
 Ideas that are agreed but not built. What is built is in `CHANGELOG.md`.
 
-## R44 — Older meetings with one click (not approved yet)
+## R44 — Power dates for a whole league, from worldfootball
 
-The owner has seen the plan and a picture of the alerts (26 Dec 2026) and has not approved it yet: ask before building.
+The owner agreed to the flow (26 Dec 2026); the warm-up was the owner's idea. Step 1 is on `develop` (3.15.0) for the owner to try.
 
-**What for:** today the older meetings need a detour by hand: FBref → worldfootball's day list → head-to-head page → back. With one
-click on the FBref page, a background tab does it and closes itself; the Day Numbers panel updates where you are.
+**What for:** older meetings need a detour by hand for every match. Here one click on a league of the day's matches page reads
+worldfootball's head-to-head lists of all its matches in a background tab, and marks the rows with power dates.
 
-**Why a tab, not a request:** worldfootball answers a script's request with a browser check (Cloudflare; seen on 26 Dec 2026). The
-script doesn't work around it. In a tab, the owner's browser opens the pages as it does by hand.
+**Only after a click,** league by league. Nothing is fetched by itself.
 
-**Only after a click.** Nothing is fetched by itself when a page opens: that would load pages nobody asked for, and could get the
-owner blocked.
+**Why a tab, not a request:** worldfootball answers a script's request with a browser check (Cloudflare). The script doesn't work
+around it: the owner's browser opens the pages, and the owner confirms a check.
 
-### Steps of the background tab
+### Warm-up
 
-1. The click saves the detour, marked as automatic, and opens a tab in the background: the game's head-to-head page when it is in
-   a saved day list, else the list of its day.
-2. Day list: the games are saved as now. The game is found: on to its head-to-head page.
-3. Head-to-head page: the meetings are saved as now, the tab closes, and the panel on FBref redraws (it already listens for that).
+- A button of its own above the leagues, **Warm up worldfootball**, opens worldfootball's list of the page's day **in front**. The
+  owner confirms a check, if there is one. When the list has arrived it is saved, the tab closes, and the button says "ready".
+- A click on a league when worldfootball hasn't answered in the last 30 minutes asks to warm up first; then the league starts by
+  itself.
+- "Ready" means that a page has come and was read. So the script needn't recognise the check itself.
+- How long a check lasts is up to worldfootball (Cloudflare's usual setting is 30 minutes, not a day).
 
-### When it can't go on (the owner's decisions)
+### The run
 
-Every alert stands in the panel, where the click was, says what happened, and offers what can be done instead.
+1. All rows of the league are looked up in the saved day list at once (teams and kick-off time).
+2. One background tab opens the head-to-head pages one after another, with a short pause. Lists already saved are not read again.
+3. The meetings are saved, and compared with the match's own date: same day and month = power date, ⚡ with how many.
+4. Several leagues queue up. **Stop** ends the run.
 
-| What happens | What the script does | Offered |
+| What happens | What the script does | Offered on a click |
 |---|---|---|
-| The game is not recognised | left for the owner: alert, the tab stays open with the list to pick from | go to the tab · another day · stop |
-| worldfootball asks for a browser check | alert | go to the tab and confirm · try again · stop |
-| worldfootball blocks the visitor | alert; no new try by itself, and no button to repeat it at once | open by hand · stop |
-| The list doesn't match FBref's meetings | alert, with the review there is now | review · reject |
-| FBref knows no next game | alert at once, no tab is opened | open today's list by hand · stop |
-| No answer after a while (tab closed, no network) | alert | try again · open by hand · stop |
+| A match is not recognised | ⚠ on its row, the others go on | the page opens by hand, to find the match there |
+| No answer, or no meetings on the page | ⚠ on its row, the others go on | the same |
+| Browser check, or "you have been blocked" | the run ends, with a message; the page opens in a new tab | the owner sees to it there, then clicks the league again |
 
-The way by hand stays for all of these.
+The last row is the owner's decision (27 Dec 2026, with both pages saved as examples): these two are the only pages that stop a run.
+Nothing is held or resumed by itself.
 
-### To find out while building
+**Both sites count** (the owner, 27 Dec 2026): FBref's head-to-head page of each match is read as well, and the two lists are merged and
+checked as on the head-to-head page.
 
-- [ ] Does the script run on the page of the browser check? If not, only "no answer" can be told, with the check named as a likely
-      reason.
-- [ ] "Go to the tab": a page can't bring another tab to the front. Closing the background tab and opening the same page in front
-      should do the same.
-- [ ] Can the tab be closed by the script in Firefox and Chrome (`GM_openInTab` gives it a `close()`)?
-- [ ] Does the match browser's second tab (which can show the FBref page) work with it?
+### Steps, each tried by the owner on `develop`
 
-The real browser check can only be tried by the owner, on `develop`.
+- [x] 1. Trial: the warm-up, then one match in a background tab (3.15.0). Tried by the owner in Firefox: the tabs open, save and
+      close by themselves, the background tab stays in the background, every match was recognised. **After a few matches another
+      browser check came.**
+- [x] 2. A whole league: a button on its heading, a queue, stop. 8 seconds between two pages. Tried on 27 Dec 2026: 12 matches in two
+      leagues without a mark or a block (3.16.1). Earlier that day worldfootball had blocked the owner once.
+- [x] 3. (tried by the owner, 27 Dec 2026: agrees with the way by hand) Power dates and the power number of the day on the rows, power dates in the watchlist (3.18.0).
 
 ## R43 — Letdown check (low priority)
 

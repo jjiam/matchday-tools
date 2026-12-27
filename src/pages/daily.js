@@ -1,6 +1,6 @@
 // Daily fixtures page (/en/matches/YYYY-MM-DD): ☆ stars, the 📋 watchlist, odds and xG columns, ⚡ marks.
 // This file puts the parts together and says what is redrawn when something changes.
-import { addStyles } from '../infrastructure/dom/index.js';
+import { DIALOG_CSS, addStyles } from '../infrastructure/dom/index.js';
 import { onChange } from '../infrastructure/storage/index.js';
 import {
     WATCHLIST_CSS,
@@ -11,7 +11,7 @@ import {
     updateMatches,
 } from '../domain/watchlist/index.js';
 import { ODDS_CSS, createOddsColumns, isPastDate, oddsStrip, renderHeadingRefresh, toggleSelectedOdd } from '../domain/odds/index.js';
-import { getPageDate, DAILY_PAGES } from '../adapters/fbref/index.js';
+import { DAILY_PAGES, SPARE_COLUMNS, getPageDate } from '../adapters/fbref/index.js';
 import { HIDDEN_NAMES_CSS, createHiddenRows } from '../domain/hidden-names/index.js';
 import { captureFormLinks } from '../domain/form/index.js';
 import { XG_COLUMNS_CSS, createXgColumns } from '../domain/xg/index.js';
@@ -19,16 +19,25 @@ import { isViewer, createMatchBrowser, MATCH_BROWSER_CSS } from '../match-browse
 import { settingsView } from './settings-view.js';
 import { createStars, onLateTables } from './daily-stars.js';
 import { createOddsBuying } from './daily-odds.js';
+import { HISTORY_CSS, createHistory } from './daily-history.js';
 import { look } from './match-look.js';
 
 const LOG = '[FBref Watchlist]';
+
+// Today and later: without the columns that say little before a match (round, week, score, attendance, referee). A day that is over
+// keeps FBref's own table.
+const AHEAD_CSS = `${SPARE_COLUMNS.map(column => `body.fd-day-ahead table ${column}`).join(', ')} { display: none !important; }`;
 
 export { DAILY_PAGES };
 
 export function runDaily({ version }) {
     const pageDate = getPageDate();
     if (!pageDate) return;
-    addStyles('fd-daily-css', WATCHLIST_CSS + ODDS_CSS + XG_COLUMNS_CSS + HIDDEN_NAMES_CSS + MATCH_BROWSER_CSS);
+    addStyles(
+        'fd-daily-css',
+        WATCHLIST_CSS + DIALOG_CSS + ODDS_CSS + HISTORY_CSS + AHEAD_CSS + XG_COLUMNS_CSS + HIDDEN_NAMES_CSS + MATCH_BROWSER_CSS,
+    );
+    document.body.classList.toggle('fd-day-ahead', !isPastDate(pageDate));
 
     // ── The parts ──
     const stars = createStars({ pageDate, onToggle: toggle });
@@ -45,6 +54,8 @@ export function runDaily({ version }) {
     const xgColumns = createXgColumns({ infoOf, pageDate });
     // ⚙️ Hide team names: codes in the tables, and the eye beside each match.
     const hiddenRows = createHiddenRows({ infoOf, onToggle: showNames });
+    // Older meetings from worldfootball: the warm-up, and the History column.
+    const history = createHistory({ infoOf, pageDate, onRead: () => updateSaved(stars.infos()) });
     const panel = createWatchlistPanel({
         update: fn => save(fn(loadWatchlist())),
         onPick: pick,
@@ -74,6 +85,7 @@ export function runDaily({ version }) {
         panel.renderIfOpen(list);
     }
     function showColumns() {
+        history.render(); // first: the odds and xG columns move to the end
         oddsColumns.render();
         xgColumns.render();
         hiddenRows.render();
@@ -152,6 +164,8 @@ export function runDaily({ version }) {
     });
     onChange('hiddenNames', remote => remote && showNames());
     onChange('revealedNames', remote => remote && showNames());
-    // A power date found: ⚡ on matches already in the watchlist.
+    // A power date found, on a head-to-head page or in meetings just read: ⚡ on matches already in the watchlist.
     onChange('powerDates', () => updateSaved(stars.infos()));
+    onChange('worldfootballLists', () => updateSaved(stars.infos()));
+    onChange('fbrefMeetings', () => updateSaved(stars.infos()));
 }

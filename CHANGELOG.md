@@ -1,5 +1,58 @@
 # Changelog
 
+## 3.19.1 — 2026-12-27
+
+- Two small points from SonarQube Cloud in 3.19.0; nothing you can see.
+
+## 3.19.0 — 2026-12-27
+
+- The day's matches page is narrower for today and the days to come: without round, week, score, attendance and referee. Past days keep
+  FBref's own columns.
+- Tests: 383 → 385.
+
+## 3.18.0 — 2026-12-27
+
+- **Power number of the day:** a new column on the day's matches page names the team that has won on the match's day number (in any
+  month) and never lost to the other then, with its wins and draws: **Palermo 3W 1D**. It is what *Analyze Exact Date* shows.
+- Power dates and power numbers now count **both sites' meetings, merged and checked** as on the head-to-head page. For that, FBref's
+  head-to-head page of each match is read as well, once in 5 days. Matches read before need another click; worldfootball isn't asked
+  again for them.
+- 10 seconds between two matches (8 before): FBref allows 10 pages a minute. When it refuses one, the reading ends with a message.
+- Tests: 380 → 383.
+
+## 3.17.1 — 2026-12-27
+
+- What 3.17.0 called "power numbers" are **power dates** (the same day and month): renamed on the page, in the guide and in the code.
+
+## 3.17.0 — 2026-12-27
+
+- **Power numbers on the day's matches page:** once a match's past meetings are read, its row shows **⚡ 3** when three of them were on
+  the match's own day and month; hovering names the years. **✓ 57** = 57 meetings, none on that day. Matches in the watchlist get ⚡.
+- The button on a league's heading is now called **⚡ Power numbers**.
+- Tests: 379 → 380.
+
+## 3.16.1 — 2026-12-27
+
+- Reading worldfootball is simpler: Cloudflare's two pages, the browser check and "you have been blocked", are told apart. Either one
+  ends the reading, with a message, and opens the page in front. Anything else (no answer, no meetings, not recognised) is a ⚠ on its
+  row, and the next match is read.
+
+## 3.16.0 — 2026-12-27
+
+- **Past meetings for a whole league:** **History · 10** on a league's heading reads its matches from worldfootball one after another in
+  a background tab, with progress and **stop**. Several leagues queue up.
+- A browser check in between holds the reading and drops nothing. One that passes by itself is waited for; for one that stays, **Open
+  the check** opens it in front, and once passed everything goes on.
+- 8 seconds between two pages (3 before).
+- Tests: 374 → 379.
+
+## 3.15.0 — 2026-12-26
+
+- **A trial on the day's matches page:** past meetings from worldfootball without leaving the page. **Warm up worldfootball** opens its
+  list of the day in front, for a browser check if there is one; then a click on **read** in the new History column reads a match in a
+  background tab. ⚠ says what went wrong and opens the page by hand.
+- Tests: 368 → 374.
+
 ## 3.14.1 — 2026-12-26
 
 - The xG card on head-to-head pages, and the xG columns, no longer wait for xGaura's slow list. The two quick parts of its list are

@@ -20,6 +20,9 @@ export function saveDay(date, games) {
 
 const savedDays = () => read('worldfootballDays');
 
+// How many games the saved list of a day has.
+export const savedGames = date => ((savedDays()[date] || {}).games || []).length;
+
 // ── Finding a game ──
 const fixtureOf = fx => ({ utc: fx.utc, date: fx.date, women: fx.women, home: withAliases(fx.homeNames), away: withAliases(fx.awayNames) });
 const candidateOf = g => ({
@@ -71,6 +74,10 @@ export function endWorldfootballDetour() {
     write('worldfootballDetour', null);
 }
 
+// ── Visits ── every page of worldfootball the script runs on says that it has come.
+export const noteVisit = visit => write('worldfootballVisit', { at: Date.now(), url: location.pathname, count: 0, problem: '', ...visit });
+export const lastVisit = () => read('worldfootballVisit');
+
 // ── Head-to-head lists ──
 // rec: { teams: [{id,name},{id,name}], matches, url, matchId }; fbrefPair links it to an FBref page.
 export function saveHistory(rec, fbrefPair = null) {
@@ -98,6 +105,14 @@ export function linkHistory(wfKey, fbrefPair) {
     write('worldfootballLists', all);
 }
 
+// The list read from the head-to-head page of a game (as in the day lists) → { key, at } or null.
+export function listOfGame(game) {
+    const hit = Object.entries(read('worldfootballLists')).find(([, rec]) => rec.url.includes(`/ma${game.id}/`));
+    return hit ? { key: hit[0], at: hit[1].at } : null;
+}
+
+export const allHistories = () => read('worldfootballLists');
+
 // Your decision on a list that failed the check, for one FBref page. names: { wfId: FBref name }, or null to take it back.
 export function acceptHistory(wfKey, fbrefPair, names) {
     const all = read('worldfootballLists');
@@ -119,8 +134,7 @@ export function discardHistory(wfKey) {
 }
 
 // The saved list for an FBref head-to-head page: one linked to it, else one whose team names match.
-export function historyFor(fbrefPair, [teamA, teamB]) {
-    const all = read('worldfootballLists');
+export function historyFor(fbrefPair, [teamA, teamB], all = read('worldfootballLists')) {
     for (const [key, rec] of Object.entries(all)) {
         if ((rec.fbrefPairs || []).includes(fbrefPair)) return { key, rec, linked: true };
     }

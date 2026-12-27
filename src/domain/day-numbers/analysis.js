@@ -13,8 +13,8 @@ export function familyNumbers(meetings, dd) {
     return meetings.filter(m => rootOf(m.day) === root);
 }
 
-// Power numbers: meetings on that day of this month, in any year. month: 0–11.
-export const powerNumbers = (meetings, dd, month) => meetings.filter(m => m.day === dd && m.month === month);
+// Power date: meetings on that day of this month, in any year. month: 0–11.
+export const powerMeetings = (meetings, dd, month) => meetings.filter(m => m.day === dd && m.month === month);
 
 // ── About a day number ──
 const rootOf = day => reduceToRoot(digitSum(day));
@@ -32,9 +32,9 @@ export function readDay(text) {
     return dd < 1 || dd > 31 ? { error: 'out of range' } : { dd };
 }
 
-// What is saved for ⚡ when a page has power numbers; null when it has none.
+// What is saved for ⚡ when a page has power dates; null when it has none.
 export function powerDate(meetings, dd, month) {
-    const hits = powerNumbers(meetings, dd, month);
+    const hits = powerMeetings(meetings, dd, month);
     return { label: powerLabel(month, dd), hits, record: hits.length ? { count: hits.length, dates: hits.map(m => m.dateStr) } : null };
 }
 
@@ -71,4 +71,19 @@ export function analyze(meetings, teams, dd, mode) {
     const found = mode === 'exact' ? exactNumbers(meetings, dd) : familyNumbers(meetings, dd);
     const records = teams.map(t => teamRecord(found, t));
     return { mode, day: dayNumber(dd), meetings: [...found].sort((a, b) => a.time - b.time), records, verdict: verdict(records[0]) };
+}
+
+// The power date of a match from the dates of the teams' past meetings: those on its own day and month, in other years.
+// → { label: '12-26', dates (oldest first) }
+export function powerOf(matchDate, dates) {
+    const label = matchDate.slice(5);
+    return { label, dates: dates.filter(d => d.slice(5) === label && d !== matchDate).sort((a, b) => a.localeCompare(b)) };
+}
+
+// The power number of a day: on that day of any month, one team has won and never lost against the other.
+// → that team's record { team, count, wins, draws, losses: [] } (teamRecord), or null when neither has it.
+export function powerNumber(meetings, dd, teams) {
+    const onDay = exactNumbers(meetings, dd);
+    const records = teams.map(team => ({ team, ...teamRecord(onDay, team) }));
+    return records.find(({ wins, losses }) => wins.length > 0 && losses.length === 0) || null;
 }

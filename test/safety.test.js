@@ -2,7 +2,7 @@
 // No browser: time, storage and requests are stand-ins.
 import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
-import { pausedUntil } from '../src/domain/form/form-store.js';
+import { pausedUntil } from '../src/adapters/fbref/requests.js';
 import { gmMemory, shareLocks, settle, pass, keepGlobals } from './helpers/tabs.js';
 
 const NOW = Date.parse('2026-12-17T09:00:00Z');

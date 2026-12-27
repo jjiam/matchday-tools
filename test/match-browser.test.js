@@ -40,8 +40,8 @@ const watchClicks = page =>
         });
     });
 
-async function pair({ on = true, viewerHidden = false } = {}) {
-    const ctx = await fbrefContext(browser, ROUTES, NOW);
+async function pair({ on = true, viewerHidden = false, now = NOW } = {}) {
+    const ctx = await fbrefContext(browser, ROUTES, now);
     const viewer = await open(ctx, 'https://fbref.com/en/matches/#match-browser');
     if (viewerHidden) await hide(viewer.page);
     const opener = await open(ctx, 'https://fbref.com/en/matches/2026-12-17', {
@@ -168,8 +168,9 @@ test('turned off: clicks go their own way and the message is gone', async () => 
     assert.deepEqual(await opener.page.evaluate(() => window.__seen), [false]);
 });
 
-test('while on, Score, Attendance, Referee, Wk and Round are hidden to make room; ☆ and the other columns stay', async () => {
-    const { opener } = await pair();
+test('on a day that is over: while on, Score, Attendance, Referee, Wk and Round are hidden to make room; ☆ and the other columns stay', async () => {
+    // For today and later they are left out anyway (test/day-ahead.test.js).
+    const { opener } = await pair({ now: { now: '2026-12-18T14:30:00' } });
     const shown = stat => opener.page.locator(`table th[data-stat="${stat}"]`).first().isVisible();
     for (const stat of ['score', 'attendance', 'referee', 'gameweek', 'round']) assert.equal(await shown(stat), false, stat);
     for (const stat of ['home_team', 'away_team', 'start_time', 'venue']) assert.equal(await shown(stat), true, stat);

@@ -95,7 +95,7 @@ const beforePurge = async () => {
         },
     });
     await page.locator('#sched_2026-2027_9 tbody tr').nth(2).locator('.fd-save-btn').click();
-    await page.locator('.fd-enable-no').click();
+    await page.locator('.fd-ask-no').click();
     await openSettings(page);
     return { ctx, page, errors, purge: page.getByRole('button', { name: 'Purge' }) };
 };

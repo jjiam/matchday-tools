@@ -19,6 +19,7 @@ export const COLOR = {
     win: '#1a7f37',
     red: '#b42318',
     // xG: the away side is better
+    power: '#6b3fb0',
     awayBetter: '#a8431a',
     // Text, and less important text (both readable on white: 16:1 and 6.7:1)
     text: '#222',
