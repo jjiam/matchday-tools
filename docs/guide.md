@@ -189,14 +189,18 @@ host's matches that are. worldfootball's meetings don't count. Nothing is saved.
 
 ## Older meetings from worldfootball.net
 
-**From the day's matches page** (a trial; the plan is in `docs/roadmap.md`, R44): the **History** column reads them in a background tab.
+**From the day's matches page:** read in a background tab, a league or a match at a time (what comes next: `docs/roadmap.md`, R44).
 
 - **🌐 Warm up worldfootball**, above the leagues, opens worldfootball's list of the page's day in front. Confirm its browser check, if
   there is one. When the list has come, the tab closes and the line says **✓ ready**. That holds for 30 minutes after its last answer.
-- **read** on a row reads that match: several clicks queue up, 3 seconds apart. **✓ 52** = 52 past meetings saved; they are used on the
-  match's head-to-head page, after the usual check against FBref's.
-- **⚠** = it didn't work; the hover text says why. A click opens the page by hand, and the row follows when it is saved there. When
-  nothing comes any more, the rows still waiting are dropped and a warm-up is asked for.
+- **History · 10** on a league's heading reads its matches one after another: those still to be played and without a saved list.
+  **stop** ends it; what has been read stays. Several leagues queue up. **read** on a row reads one match.
+- **✓ 52** = 52 past meetings saved; they are used on the match's head-to-head page, after the usual check against FBref's.
+- **⏸** = held: worldfootball asks for a browser check, doesn't answer, or its tab was closed. Nothing is lost. The line above the leagues
+  says why; its button opens the page in front, and when it has come, its tab closes and the reading goes on.
+- **⚠** = the match isn't in worldfootball's list of the day, or its page has no past meetings. A click opens the page by hand, and the
+  row follows when it is saved there.
+- There are 8 seconds between two pages, so a league of 10 takes about 2 minutes. Reloading FBref's page ends the reading.
 
 **From a match's head-to-head page:**
 

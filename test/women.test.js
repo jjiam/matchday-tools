@@ -27,7 +27,13 @@ after(async () => {
 
 const badged = page =>
     page.$$eval('.section_heading h2', hs =>
-        hs.filter(h => h.querySelector('.fbt-women')).map(h => h.textContent.replace(/\s+/g, ' ').trim()),
+        hs
+            .filter(h => h.querySelector('.fbt-women'))
+            .map(h => {
+                const words = /** @type {Element} */ (h.cloneNode(true));
+                words.querySelectorAll('button').forEach(b => b.remove()); // the script's own
+                return words.textContent.replace(/\s+/g, ' ').trim();
+            }),
     );
 
 test('daily page: W on the women\'s headings only; a starred game reads "Champions League (Women)"', async () => {

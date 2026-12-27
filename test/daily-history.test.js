@@ -35,6 +35,9 @@ after(async () => {
 const withTabs = page =>
     page.evaluate(() => {
         window.__tabs = [];
+        // The script's long waits (8 seconds and more) pass 20 times as fast.
+        const wait = window.setTimeout.bind(window);
+        window.setTimeout = /** @type {any} */ ((fn, ms, ...rest) => wait(fn, ms >= 8000 ? ms / 20 : ms, ...rest));
         window.GM_openInTab = (url, o) => {
             const tab = { url, front: o.active, closed: false, onclose: null };
             tab.close = () => {
@@ -140,60 +143,209 @@ test('a list saved already is used without opening a tab', async () => {
     await ctx.close();
 });
 
-test('a browser check on the way: ⚠, the tab stays, and a warm-up is asked for; ⚠ opens the page by hand', async () => {
+const wrong = page => page.waitForFunction(() => document.querySelector('[data-look="wrong"]'));
+const heldNow = page => page.waitForFunction(() => document.querySelector('[data-look="held"]'));
+
+test('a browser check that passes by itself: nothing is asked of you', async () => {
+    const { ctx, page, cell } = await openDay(ready);
+    await cell.click();
+    await waitFor(page, 1);
+    await visit(page, LIST.url, 0, true);
+    assert.deepEqual(await look(cell), ['reading', '⏳']);
+    await listComes(page);
+    await page.waitForFunction(() => document.querySelector('[data-look="done"]'));
+    await page.waitForTimeout(700); // longer than the script waits for that
+    assert.match(await bar(page), /ready/);
+    assert.equal((await tabs(page)).length, 1);
+    await ctx.close();
+});
+
+test('a browser check that stays: the reading is held; the check opens in front, and once passed it goes on', async () => {
     const { ctx, page, errors, cell } = await openDay(ready);
     await cell.click();
     await waitFor(page, 1);
     await visit(page, LIST.url, 0, true);
-    await page.waitForFunction(() => document.querySelector('[data-look="wrong"]'));
-    assert.match(await cell.getAttribute('title'), /asks for a browser check/);
+    await heldNow(page);
+    assert.match(await bar(page), /⏸ worldfootball asks for a browser check/);
     assert.equal((await tabs(page))[0].closed, false);
-    assert.match(await bar(page), /doesn’t answer any more: warm up again/);
+    await page.getByRole('button', { name: 'Open the check' }).click();
+    assert.deepEqual(await tabs(page), [
+        { url: `${WF}${LIST.url}`, front: false, closed: true },
+        { url: `${WF}${LIST.url}`, front: true, closed: false },
+    ]);
+    await visit(page, LIST.url, 0, true); // the check itself, in front now
+    await listComes(page);
+    await page.waitForFunction(() => document.querySelector('[data-look="done"]'));
+    assert.deepEqual(await look(cell), ['done', '✓ 2']);
+    assert.equal((await tabs(page))[1].closed, true);
+    assert.match(await bar(page), /ready/);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+});
 
+test('no answer, or its tab closed: held as well; Stop gives up and leaves the row as it was', async () => {
+    const { ctx, page, errors, cell } = await openDay(ready);
+    await cell.click();
+    await waitFor(page, 1);
+    await heldNow(page);
+    assert.match(await bar(page), /doesn’t answer/);
+    await cell.click(); // as the button in the line above
+    await page.evaluate(() => window.__tabs[1].close());
+    await heldNow(page);
+    assert.match(await bar(page), /tab was closed/);
+    await page.getByRole('button', { name: 'Stop', exact: true }).click();
+    assert.deepEqual(await look(cell), ['none', 'read']);
+    assert.match(await bar(page), /ready/);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+});
+
+test('the warm-up tab closed by hand: nothing is held, and nothing is read', async () => {
+    const { ctx, page, cell } = await openDay();
+    await cell.click();
+    await page.click('.fd-ask-yes');
+    await waitFor(page, 1);
+    await page.evaluate(() => window.__tabs[0].close());
+    await page.waitForFunction(() => /not visited yet/.test(document.querySelector('#fd-warm').textContent));
+    assert.deepEqual(await look(cell), ['none', 'read']);
+    await ctx.close();
+});
+
+test('no meetings on the page, and a match that is not recognised: ⚠, which opens the page by hand', async () => {
+    const { ctx, page, errors, cell } = await openDay(ready);
+    await cell.click();
+    await waitFor(page, 1);
+    await visit(page, LIST.url, 0);
+    await wrong(page);
+    assert.match(await cell.getAttribute('title'), /No past meetings/);
+    assert.match(await bar(page), /ready/, 'worldfootball has answered');
     await cell.click();
     assert.deepEqual((await tabs(page))[1], { url: `${WF}${LIST.url}`, front: true, closed: false });
     const detour = await gmGet(page, 'fbt_worldfootballDetour');
     assert.equal(detour.pairKey, PAIR);
     assert.equal(detour.wfMatchId, '777');
     assert.match(detour.fbrefUrl, /^\/en\/stathead\/matchup\/teams\/69d84c29\/3ae11b52\/.*#fbref-tools-dd$/);
-    // The page by hand saves the list for this pair: the row follows, and worldfootball answers again.
-    const at = await page.evaluate(() => Date.now());
-    await visit(page, LIST.url, 2);
-    await fromOtherTab(page, 'fbt_worldfootballLists', { 'te1/te2': { ...LIST, at, fbrefPairs: [PAIR] } });
+    // The page by hand saves the list for this pair: the row follows.
+    await fromOtherTab(page, 'fbt_worldfootballLists', { 'te1/te2': { ...LIST, at: KO, fbrefPairs: [PAIR] } });
     assert.deepEqual(await look(cell), ['done', '✓ 2']);
-    assert.match(await bar(page), /ready/);
+
+    // Another row, not in the day's list: found out without a tab; by hand the day's list opens.
+    await page.locator('.fd-hist-col button[data-look="none"]').first().click();
+    await wrong(page);
+    assert.equal((await tabs(page)).length, 2);
+    await page.locator('.fd-hist-col button[title*="not recognised"]').click();
+    assert.equal((await tabs(page))[2].url, DAY_URL);
     assert.deepEqual(errors, []);
     await ctx.close();
 });
 
-test('no meetings on the page, a closed tab, and a match that is not recognised', async () => {
-    const { ctx, page, errors, cell } = await openDay(ready);
-    await cell.click();
-    await waitFor(page, 1);
-    await visit(page, LIST.url, 0);
-    await page.waitForFunction(() => document.querySelector('[data-look="wrong"]'));
-    assert.match(await cell.getAttribute('title'), /No past meetings/);
-    assert.match(await bar(page), /ready/, 'worldfootball has answered');
+// ── A whole league ──
+const LEAGUE_DAY = '/en/matches/2026-12-16';
+const openLeague = async () => {
+    const ctx = await fbrefContext(browser, { [LEAGUE_DAY]: 'daily-2026-12-16.html' }, { now: '2026-12-16T09:00:00' });
+    const { page, errors } = await open(ctx, `https://fbref.com${LEAGUE_DAY}`, { before: withTabs });
+    await settled(page, 500);
+    // worldfootball's list of the day has every match of the page.
+    const games = await page.$$eval('table.stats_table tbody tr', rows =>
+        rows.flatMap((row, i) => {
+            const text = stat => (row.querySelector(`[data-stat="${stat}"]`) || { textContent: '' }).textContent.trim();
+            const time = row.querySelector('.venuetime[data-venue-epoch]');
+            const [h, a] = [text('home_team'), text('away_team')];
+            if (!h || !a || !time) return [];
+            const id = String(1000 + i);
+            return [
+                {
+                    id,
+                    t: Number(time.dataset.venueEpoch) * 1000,
+                    tk: true,
+                    h,
+                    a,
+                    hs: h,
+                    as: a,
+                    c: '',
+                    u: `/match-report/co1/x/ma${id}/a_b/`,
+                },
+            ];
+        }),
+    );
+    const at = await page.evaluate(() => Date.now());
+    await fromOtherTab(page, 'fbt_worldfootballDays', { '2026-12-16': { at, games } });
+    await visit(page, '/matches-today/dn2026-12-16/', games.length);
+    return { ctx, page, errors };
+};
+// The page the last tab asked for comes, with one meeting.
+const pageComes = async page => {
+    const url = new URL((await tabs(page)).at(-1).url).pathname;
+    const id = url.match(/\/ma(\d+)\//)[1];
+    const at = await page.evaluate(() => Date.now());
+    const teams = [
+        { id: `h${id}`, name: 'H' },
+        { id: `a${id}`, name: 'A' },
+    ];
+    const matches = [{ id: '1', date: '2019-12-16', home: `h${id}`, away: `a${id}`, hg: 1, ag: 0, comp: '' }];
+    const lists = (await gmGet(page, 'fbt_worldfootballLists')) || {};
+    await fromOtherTab(page, 'fbt_worldfootballLists', { ...lists, [`h${id}/a${id}`]: { teams, matches, url, at, fbrefPairs: [] } });
+    await visit(page, url, 1);
+};
+const headed = async page => {
+    const buttons = page.locator('.fd-league-history');
+    const all = await buttons.allInnerTexts();
+    const n = all.findIndex(text => Number(text.split('· ')[1]) >= 3);
+    const heading = page.locator('h2', { has: buttons }).nth(n);
+    await heading.evaluate(h => h.setAttribute('data-first', '')); // it loses its button at the end
+    return { text: all[n], heading: page.locator('h2[data-first]') };
+};
 
-    // Another row, not in the day's list: found out without a tab; by hand the day's list opens.
-    const other = page.locator('.fd-hist-col button[data-look="none"]').first();
-    await other.evaluate(b => b.setAttribute('id', 'other'));
-    await other.click();
-    await page.waitForFunction(() => document.querySelectorAll('[data-look="wrong"]').length === 2);
-    assert.equal((await tabs(page)).length, 1);
-    const unknown = page.locator('.fd-hist-col button[title*="not recognised"]');
-    await unknown.click();
-    assert.equal((await tabs(page))[1].url, DAY_URL);
+test('a league: its matches are read one after another; a check holds them all and none is lost; done at the end', async () => {
+    const { ctx, page, errors } = await openLeague();
+    const { text, heading } = await headed(page);
+    const n = Number(text.split('· ')[1]);
+    const label = async () => (await heading.locator('.fd-league-history').allInnerTexts()).join(' | ');
+    await heading.locator('.fd-league-history').click();
+    await waitFor(page, 1);
+    assert.equal(await label(), `History · 0 of ${n} | stop`);
+    assert.equal(await page.locator('[data-look="waiting"]').count(), n - 1);
+    await pageComes(page);
+    await waitFor(page, 2);
+    assert.equal(await label(), `History · 1 of ${n} | stop`);
+
+    await visit(page, new URL((await tabs(page))[1].url).pathname, 0, true);
+    await heldNow(page);
+    assert.equal(await page.locator('[data-look="waiting"]').count(), n - 2, 'the others still wait');
+    assert.equal(await label(), `History · 1 of ${n} | ⏸ Open the check | stop`, 'where the league is, too');
+    await heading.getByRole('button', { name: 'Open the check' }).click();
+    await waitFor(page, 3);
+    for (let i = 3; i <= n + 1; i++) {
+        await waitFor(page, i);
+        await pageComes(page);
+    }
+    await page.waitForFunction(count => document.querySelectorAll('[data-look="done"]').length === count, n);
+    await page.waitForFunction(() => !document.querySelector('[data-look="reading"], [data-look="waiting"]'));
+    assert.equal(await label(), '', 'nothing left to read');
+    assert.equal((await tabs(page)).filter(tab => !tab.closed).length, 0);
     assert.deepEqual(errors, []);
     await ctx.close();
+});
 
-    const again = await openDay(ready);
-    await again.cell.click();
-    await waitFor(again.page, 1);
-    await again.page.evaluate(() => window.__tabs[0].close());
-    await again.page.waitForFunction(() => document.querySelector('[data-look="wrong"]'));
-    assert.match(await again.cell.getAttribute('title'), /No answer/);
-    await again.ctx.close();
+test('stop ends a league and keeps what has been read; another league queued behind it goes on', async () => {
+    const { ctx, page, errors } = await openLeague();
+    const { heading } = await headed(page);
+    await heading.locator('.fd-league-history').click();
+    await waitFor(page, 1);
+    await pageComes(page);
+    await waitFor(page, 2);
+    const other = page.locator('h2:not([data-first])', { has: page.locator('.fd-league-history') }).first();
+    const total = Number((await other.innerText()).match(/History · (\d+)/)[1]);
+    await other.locator('.fd-league-history').click();
+    assert.match(await other.innerText(), new RegExp(`History · 0 of ${total}`));
+    await page.locator('h2[data-first]').getByRole('button', { name: 'stop' }).click();
+    assert.match(await page.locator('h2[data-first]').innerText(), /History · \d+$/);
+    assert.equal(await page.locator('[data-look="done"]').count(), 1);
+    assert.equal((await tabs(page))[1].closed, true);
+    await waitFor(page, 3);
+    assert.match(await other.innerText(), new RegExp(`History · 0 of ${total}`));
+    assert.deepEqual(errors, []);
+    await ctx.close();
 });
 
 test('worldfootball’s pages say that they have come, and with how much; a browser check says what it is', async () => {

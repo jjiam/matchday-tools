@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         FBref Tools — Daily Watchlist + Day Numbers
 // @namespace    http://tampermonkey.net/
-// @version      3.15.0
+// @version      3.16.0
 // @description  FBref daily pages: match watchlist with odds, xG and power dates. FBref head-to-head pages: Day Numbers (with older meetings from worldfootball.net) and the Astro board.
 // @author       AI Collaborator
 // @homepageURL  https://github.com/jjiam/matchday-tools
@@ -1338,7 +1338,7 @@
     };
     const split = () => splitOf(now, Date.now(), onScreen());
     const show = createStatusBox({
-      openTab: () => openTab(),
+      openTab: () => openTab2(),
       dismiss: () => redraw2(dismissSteps(now)),
       steps: () => redraw2(askForSteps(now)),
       off: () => turn(false)
@@ -1357,12 +1357,12 @@
     const channel = typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel(CHANNEL);
     const send = (message) => channel && channel.postMessage({ from: "opener", ...message });
     let count2 = 0;
-    const waiting2 = /* @__PURE__ */ new Map();
+    const waiting = /* @__PURE__ */ new Map();
     const heard = {
       pong: (m) => change(answered(now, m, Date.now())),
       ack({ n: n2 }) {
-        clearTimeout(waiting2.get(n2));
-        waiting2.delete(n2);
+        clearTimeout(waiting.get(n2));
+        waiting.delete(n2);
       },
       // "OTHER FIXTURES" in the second tab: show that day here.
       day({ url }) {
@@ -1381,7 +1381,7 @@
         const m = e.data || {};
         if (m.from === "viewer" && Object.hasOwn(heard, m.type)) heard[m.type](m);
       };
-    function openTab(url) {
+    function openTab2(url) {
       now = opened(now, Date.now());
       openInTab(url);
     }
@@ -1400,13 +1400,13 @@
     function sendLink(url) {
       const n2 = ++count2;
       const noAnswer = () => {
-        waiting2.delete(n2);
+        waiting.delete(n2);
         now = gone(now);
-        openTab(url);
+        openTab2(url);
         change(now);
       };
       send({ type: "go", url, n: n2 });
-      waiting2.set(n2, setTimeout(noAnswer, ACK_WAIT));
+      waiting.set(n2, setTimeout(noAnswer, ACK_WAIT));
       change(linkSent(now, split()));
     }
     let beat = 0;
@@ -1425,8 +1425,8 @@
       clearInterval(beat);
       beat = 0;
       document.removeEventListener("click", onClick, false);
-      for (const timer of waiting2.values()) clearTimeout(timer);
-      waiting2.clear();
+      for (const timer of waiting.values()) clearTimeout(timer);
+      waiting.clear();
     }
     const makeRoom = () => document.body.classList.toggle("fd-mb-compact", now.on);
     function turn(on) {
@@ -1435,7 +1435,7 @@
         const found = isPresent(now, Date.now());
         now = turnOn(now);
         makeRoom();
-        if (!found) openTab();
+        if (!found) openTab2();
         startBeat();
         change(now);
       } else {
@@ -1595,7 +1595,7 @@
   var COVER = "fd-cover";
   var LEAVE = "script, style, noscript, textarea, select";
   var HINTS = ["title", "aria-label"];
-  function createCover({ swap, silent: silent2, mute, muted }) {
+  function createCover({ swap, silent, mute, muted }) {
     const hints = /* @__PURE__ */ new Map();
     let observer = null;
     function texts() {
@@ -1636,7 +1636,7 @@
       for (const e of document.body.querySelectorAll("[title], [aria-label]"))
         for (const name of HINTS) {
           const text3 = e.getAttribute(name);
-          const shown3 = e.matches(silent2) ? "" : swap(text3 || "");
+          const shown3 = e.matches(silent) ? "" : swap(text3 || "");
           if (!text3 || shown3 === text3) continue;
           hints.set(e, { ...hints.get(e), [name]: { was: text3, shown: shown3 } });
           e.setAttribute(name, shown3);
@@ -2115,11 +2115,11 @@
     const locks = typeof navigator !== "undefined" && navigator.locks;
     if (!locks) return Promise.resolve().then(fn);
     return new Promise((resolve, reject) => {
-      const hold = async () => {
+      const hold2 = async () => {
         await Promise.resolve().then(fn).then(resolve, reject);
         await sleep(HANDOVER);
       };
-      locks.request(name, hold).catch(reject);
+      locks.request(name, hold2).catch(reject);
     });
   }
 
@@ -2355,8 +2355,8 @@
   async function fetchOdds(date, keys, { force = false, onProgress = () => {
   } } = {}) {
     if (!settings2().enabled) throw new Error("Odds are switched off in ⚙️ settings");
-    const asked = Date.now();
-    const needed = (key) => !boughtSince(key, asked) && (force || !isHeld(key, date));
+    const asked2 = Date.now();
+    const needed = (key) => !boughtSince(key, asked2) && (force || !isHeld(key, date));
     return inTurn("fbref-tools:odds", () => buy(date, keys, needed, onProgress));
   }
   async function buy(date, keys, needed, onProgress) {
@@ -2676,11 +2676,11 @@
       games.has(l.key) ? el("span", { class: "fd-games" }, `${games.get(l.key)} on this page`) : null
     );
   }
-  function leagues2(s, save, changed) {
+  function leagues2(s, save, changed2) {
     const games = gamesOnPage();
     const then = (act) => () => {
       act();
-      changed();
+      changed2();
     };
     const tick = (key, on) => then(() => Odds.setEnabled(key, on))();
     return [
@@ -2717,13 +2717,13 @@
   }
   function oddsSection({ rerender, applyOdds }) {
     const s = Odds.settings();
-    const changed = () => {
+    const changed2 = () => {
       rerender();
       applyOdds();
     };
     const save = (patch) => {
       Odds.saveSettings(patch);
-      changed();
+      changed2();
     };
     return [
       heading("Odds"),
@@ -2742,7 +2742,7 @@
       ...theOddsApi(s, save),
       ...oddsPapi(s, save),
       bookmaker(save),
-      ...leagues2(s, save, changed)
+      ...leagues2(s, save, changed2)
     ];
   }
 
@@ -2884,7 +2884,7 @@
   }
   function updateMatches(list2, infos, look2) {
     const next = [...list2];
-    let changed = false;
+    let changed2 = false;
     for (const info of infos) {
       const i = next.findIndex((m) => m.id === info.id);
       if (i < 0) continue;
@@ -2892,9 +2892,9 @@
       const merged = { ...old, ...info.record, id: info.id, url: info.record.url || old.url || "", ...known(look2(info)) };
       if (JSON.stringify(merged) === JSON.stringify(old)) continue;
       next[i] = merged;
-      changed = true;
+      changed2 = true;
     }
-    return changed ? next : null;
+    return changed2 ? next : null;
   }
   var known = (found) => Object.fromEntries(Object.entries(found).filter(([, value]) => value));
   function sortMatches(list2) {
@@ -5566,80 +5566,107 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
   // src/domain/past-meetings/worldfootball-tab.js
   var READY = 30 * MINUTE;
   var WAIT = 4e4;
+  var PATIENCE = 12e3;
   var SETTLE2 = 200;
   var LOOKS = 15;
   var dayPath2 = (date) => `/matches-today/dn${date}/`;
   var matchPath = (game) => `${game.u}head-to-head/`;
-  var silent = false;
+  var asked = null;
   var tab = null;
-  var waiting = null;
-  function onVisit(fn) {
+  var changed = () => {
+  };
+  function watchWorldfootball(fn) {
+    changed = fn;
     onChange("worldfootballVisit", () => {
       const visit = lastVisit();
-      if (visit && !visit.check) silent = false;
-      if (visit && waiting) waiting(visit);
+      if (visit && asked && asked.answers(visit)) {
+        if (visit.check) holdAfter(PATIENCE, "check");
+        else asked.done(visit);
+      }
       fn();
     });
   }
   function worldfootballState(date, now = Date.now()) {
     const visit = lastVisit();
-    const at = visit && !visit.check ? visit.at : null;
+    const check = !!visit && visit.check;
+    const at = visit && !check ? visit.at : null;
     const games = savedGames(date);
-    return { ready: !silent && games > 0 && at !== null && now - at < READY, at, games, silent };
+    return { ready: games > 0 && at !== null && now - at < READY, at, games, held: asked ? asked.held : "", check };
   }
   function closeTab() {
     const old = tab;
     tab = null;
     if (old && old.close) old.close();
   }
+  function hold(why) {
+    if (!asked) return;
+    clearTimeout(asked.timer);
+    asked.held = why;
+    changed();
+  }
+  function holdAfter(ms, why) {
+    if (!asked || asked.held || asked.warming) return;
+    clearTimeout(asked.timer);
+    asked.timer = setTimeout(() => hold(why), ms);
+  }
+  function openTab(front) {
+    closeTab();
+    const mine = GM_openInTab(WORLDFOOTBALL + asked.path, { active: front, insert: true });
+    tab = mine;
+    if (!mine) return;
+    mine.onclose = () => {
+      if (tab !== mine) return;
+      tab = null;
+      if (asked && asked.warming) giveUp();
+      else hold("closed");
+    };
+  }
+  function openPage(path, { warming = false, answers }) {
+    giveUp();
+    return new Promise((resolve) => {
+      const done = (visit) => {
+        clearTimeout(asked.timer);
+        asked = null;
+        closeTab();
+        resolve(visit);
+      };
+      asked = { path, answers, done, warming, held: "", timer: 0 };
+      openTab(warming);
+      holdAfter(WAIT, "no answer");
+    });
+  }
+  function openHeld() {
+    if (!asked) return;
+    asked.held = "";
+    openTab(true);
+    changed();
+  }
+  function giveUp() {
+    if (asked) asked.done(null);
+  }
   var hasList = (game) => {
     const list2 = listOfGame(game);
     return !!list2 && Date.now() - list2.at < DAY2;
   };
-  function openPage(path, { front, answers }) {
-    closeTab();
-    return new Promise((resolve) => {
-      const done = (visit) => {
-        waiting = null;
-        clearTimeout(timer);
-        resolve(visit);
-      };
-      const timer = front ? void 0 : setTimeout(() => done(null), WAIT);
-      waiting = (visit) => answers(visit) && done(visit);
-      const mine = GM_openInTab(WORLDFOOTBALL + path, { active: front, insert: true });
-      tab = mine;
-      if (!mine) return;
-      mine.onclose = () => {
-        if (tab !== mine) return;
-        tab = null;
-        done(null);
-      };
-    });
-  }
   async function warmUp(date) {
-    const visit = await openPage(dayPath2(date), { front: true, answers: (v) => v.count > 0 && v.url.startsWith("/matches-today/") });
-    if (visit) closeTab();
+    const visit = await openPage(dayPath2(date), { warming: true, answers: (v) => v.url.startsWith("/matches-today/") });
     return !!visit && savedGames(date) > 0;
   }
   async function readMeetings(match) {
     const game = findGame(match);
     if (!game) return "not recognised";
-    if (hasList(game)) {
-      linkHistory(listOfGame(game).key, match.pairKey);
-      return "";
+    if (!hasList(game)) {
+      const visit = await openPage(matchPath(game), { answers: (v) => v.url.includes(`/ma${game.id}/`) });
+      if (!visit) return "given up";
+      for (let n2 = 0; visit.count && n2 < LOOKS && !hasList(game); n2++) await sleep(SETTLE2);
+      if (!hasList(game)) return "no meetings";
     }
-    const visit = await openPage(matchPath(game), { front: false, answers: (v) => v.url.includes(`/ma${game.id}/`) });
-    if (!visit || visit.check) {
-      silent = true;
-      return visit ? "check" : "no answer";
-    }
-    closeTab();
-    if (!visit.count) return "no meetings";
-    for (let n2 = 0; n2 < LOOKS && !hasList(game); n2++) await sleep(SETTLE2);
-    const list2 = listOfGame(game);
-    if (!list2) return "no meetings";
-    linkHistory(list2.key, match.pairKey);
+    linkHistory(listOfGame(game).key, match.pairKey);
     return "";
+  }
+  function needsNoPage(match) {
+    const game = findGame(match);
+    return !game || hasList(game);
   }
   function pageByHand(match) {
     const game = findGame(match);
@@ -5836,19 +5863,28 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
         ${D} .fd-review .fd-btn { font-size: 13px; padding: 6px 14px; }`;
 
   // src/pages/daily-history.js
-  var GAP6 = 3e3;
+  var GAP6 = 8e3;
   var COLUMN = { label: "History", tip: "All past meetings of the two teams, from worldfootball" };
   var WRONG = {
     "not recognised": "This match was not recognised in worldfootball’s list of the day. Click to find it by hand; your pick is remembered.",
-    "no meetings": "No past meetings found on worldfootball’s page. Click to look at it.",
-    check: "worldfootball asks for a browser check. Warm up again, or click to open the page.",
-    "no answer": "No answer from worldfootball. Warm up again, or click to open the page."
+    "no meetings": "No past meetings found on worldfootball’s page. Click to look at it."
   };
+  var HELD = {
+    check: "worldfootball asks for a browser check",
+    "no answer": "worldfootball doesn’t answer: it may ask for a browser check",
+    closed: "the worldfootball tab was closed"
+  };
+  var goOn = (held) => held === "check" ? "Open the check" : "Open worldfootball";
   var HISTORY_CSS = `
     #fd-warm { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 4px 14px; font-size: 13px; color: ${COLOR.quiet}; }
     #fd-warm button { padding: 5px 11px; border-radius: 4px; font-size: 13px; font-weight: 600; cursor: pointer; ${buttonColours().soft} }
     #fd-warm b { color: ${COLOR.panelGreen}; }
     #fd-warm .fd-warm-wrong { color: ${COLOR.red}; }
+    /* Inside FBref's own headings, so !important: its styles must not win. */
+    .fd-league-history { margin-left: 8px !important; padding: 0 7px !important; border: 1px solid ${COLOR.buttonLine} !important;
+        border-radius: 4px !important; background: #fff !important; color: ${COLOR.text} !important; cursor: pointer !important;
+        font: 12px/18px ${FONT} !important; vertical-align: middle !important; }
+    .fd-league-history:disabled { cursor: default !important; color: ${COLOR.panelGreen} !important; }
     /* Drawn from data attributes, so FBref's own cell text (and its CSV export) is unchanged. */
     th.fd-hist-col, td.fd-hist-col { text-align: center !important; white-space: nowrap; }
     th.fd-hist-col::after { content: attr(data-label); }
@@ -5869,16 +5905,28 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
   });
   function createHistory({ infoOf: infoOf2, pageDate }) {
     const running = /* @__PURE__ */ new Map();
+    const leagues3 = /* @__PURE__ */ new Map();
     const queue = [];
     let busy = false;
     let warming = false;
     const bar2 = el("div", { id: "fd-warm" });
+    const state = () => worldfootballState(pageDate);
+    const isActive = (id) => ["waiting", "reading"].includes(running.get(id));
     function status() {
-      const { ready, at, games, silent: silent2 } = worldfootballState(pageDate);
+      const { ready, at, games, held, check } = state();
+      if (held) {
+        return [
+          el("span", { class: "fd-warm-wrong" }, `⏸ ${HELD[held]}`),
+          button(goOn(held), openHeld, {
+            title: "Opens the page in front. When it has come, its tab closes and the reading goes on."
+          }),
+          button("Stop", stopAll, { title: "What has been read stays" })
+        ];
+      }
       if (warming) return ["waiting for worldfootball’s page: confirm its browser check, if there is one"];
-      if (silent2) return [el("span", { class: "fd-warm-wrong" }, "worldfootball doesn’t answer any more: warm up again")];
       const list2 = games ? ` · list of the day saved, ${games} matches` : "";
       if (ready) return [el("b", {}, "✓ ready"), `last answer ${localClock(at)}${list2}`];
+      if (check) return ["asked for a browser check last"];
       return [at ? `last answer ${localClock(at)}${list2}` : "not visited yet"];
     }
     function renderBar() {
@@ -5886,12 +5934,13 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
       if (!place) return;
       if (bar2.nextElementSibling !== place) place.before(bar2);
       const title = "Opens worldfootball’s list of this day in front, so that you can pass a browser check";
-      bar2.replaceChildren(button("🌐 Warm up worldfootball", warm, { title }), ...status());
+      bar2.replaceChildren(button("🌐 Warm up worldfootball", warm, { title, disabled: busy }), ...status());
     }
     async function warm() {
       warming = true;
+      const coming = warmUp(pageDate);
       renderBar();
-      const came = await warmUp(pageDate);
+      const came = await coming;
       warming = false;
       renderBar();
       return came;
@@ -5902,33 +5951,82 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
         el(
           "p",
           { class: "fd-ask-note" },
-          "Its list of the day opens in front. If it asks for a browser check, confirm it. The tab then closes, and the match is read by itself."
+          "Its list of the day opens in front. If it asks for a browser check, confirm it. The tab then closes, and the reading starts by itself."
         )
       ],
       yes: "Open worldfootball"
     });
-    async function read2(info) {
-      if (warming || running.get(info.id) === "waiting") return;
-      if (!worldfootballState(pageDate).ready && !(await wantsToWarm() && await warm())) return;
-      running.set(info.id, "waiting");
-      queue.push(info);
+    async function read2(infos) {
+      if (warming) return false;
+      if (!busy && !state().ready && !(await wantsToWarm() && await warm())) return false;
+      const fresh2 = infos.filter((info) => !isActive(info.id));
+      fresh2.forEach((info) => running.set(info.id, "waiting"));
+      queue.push(...fresh2);
+      if (!busy) work().catch((err) => console.warn("[FBref Tools] worldfootball:", err));
       render();
-      if (!busy) await work();
+      return true;
     }
     async function work() {
       busy = true;
       while (queue.length) {
         const info = queue.shift();
+        const match = matchOfRow2(info);
+        const quick = needsNoPage(match);
         running.set(info.id, "reading");
         render();
-        const wrong = await readMeetings(matchOfRow2(info));
-        if (wrong) running.set(info.id, wrong);
+        const wrong = await readMeetings(match);
+        if (wrong && wrong !== "given up") running.set(info.id, wrong);
         else running.delete(info.id);
-        if (worldfootballState(pageDate).silent) queue.splice(0).forEach(({ id }) => running.delete(id));
         render();
-        if (queue.length) await sleep(GAP6);
+        if (queue.length && !quick) await sleep(GAP6);
       }
       busy = false;
+      render();
+    }
+    function stop(ids) {
+      const reading = ids.some((id) => running.get(id) === "reading");
+      const left2 = queue.filter((info) => !ids.includes(info.id));
+      queue.splice(0, queue.length, ...left2);
+      ids.filter(isActive).forEach((id) => running.delete(id));
+      if (reading) giveUp();
+      render();
+    }
+    const stopAll = () => stop([...running.keys()]);
+    function toRead(table2, lists) {
+      const infos = [...table2.querySelectorAll("tbody tr")].map(infoOf2).filter((info) => info && info.h2hKey);
+      const ahead = infos.filter((info) => !info.record.score);
+      return (ahead.length ? ahead : infos).filter((info) => !lists.has(info.h2hKey) && !running.has(info.id));
+    }
+    async function readLeague(table2) {
+      const infos = toRead(table2, linkedLists());
+      if (!await read2(infos)) return;
+      leagues3.set(
+        table2,
+        infos.map((info) => info.id)
+      );
+      render();
+    }
+    function leagueButtons(table2, { lists, held }) {
+      const ids = leagues3.get(table2) || [];
+      const left2 = ids.filter(isActive).length;
+      const props = { class: "fd-league-history" };
+      const holds = held && ids.some((id) => running.get(id) === "reading");
+      if (left2)
+        return [
+          button(`History · ${ids.length - left2} of ${ids.length}`, () => {
+          }, { ...props, disabled: true }),
+          ...holds ? [button(`⏸ ${goOn(held)}`, openHeld, { ...props, title: HELD[held] })] : [],
+          button("stop", () => stop(ids), { ...props, title: "What has been read stays" })
+        ];
+      const n2 = toRead(table2, lists).length;
+      const title = "Reads all past meetings of these matches from worldfootball, one after another in a background tab";
+      return n2 ? [button(`History · ${n2}`, () => readLeague(table2), { ...props, title })] : [];
+    }
+    function renderHeading(table2, known2) {
+      const heading2 = headingOf(table2);
+      if (!heading2) return;
+      heading2.querySelectorAll(".fd-league-history").forEach((old) => old.remove());
+      heading2.append(...leagueButtons(table2, known2));
     }
     function openByHand(info) {
       const match = matchOfRow2(info);
@@ -5937,39 +6035,39 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
       saveWorldfootballDetour({ ...match, teams: [info.record.home, info.record.away], fbrefUrl, wfMatchId });
       GM_openInTab(url, { active: true, insert: true });
     }
-    function lookOf(info, lists) {
-      const state = running.get(info.id);
+    function lookOf(info, { lists, held }) {
+      const now = running.get(info.id);
       const count2 = lists.get(info.h2hKey);
-      if (state === "waiting") return { v: "waiting", state, title: "After the matches before it" };
-      if (state === "reading") return { v: "⏳", state, title: "Reading worldfootball in a background tab…" };
-      if (count2) return { v: `✓ ${count2}`, state: "done", title: `${count2} past meetings saved from worldfootball` };
-      if (state) return { v: "⚠", state: "wrong", title: WRONG[state], click: () => openByHand(info) };
-      return {
-        v: "read",
-        state: "none",
-        title: "Read all past meetings from worldfootball, in a background tab",
-        click: () => read2(info)
-      };
+      if (now === "waiting") return { v: "waiting", look: now, title: "After the matches before it" };
+      if (now === "reading" && held)
+        return { v: "⏸", look: "held", title: `Held: ${HELD[held]}. Click to open the page in front.`, click: openHeld };
+      if (now === "reading") return { v: "⏳", look: now, title: "Reading worldfootball in a background tab…" };
+      if (count2) return { v: `✓ ${count2}`, look: "done", title: `${count2} past meetings saved from worldfootball` };
+      if (now) return { v: "⚠", look: "wrong", title: WRONG[now], click: () => openByHand(info) };
+      const title = "Read all past meetings from worldfootball, in a background tab";
+      return { v: "read", look: "none", title, click: () => read2([info]) };
     }
-    function fill2(cell, info, lists) {
+    function fill2(cell, info, known2) {
       if (!info || !info.h2hKey) return cell.replaceChildren();
-      const { v, state, title, click } = lookOf(info, lists);
-      const props = { "data-v": v, "data-look": state, title, "aria-label": `${v}: ${title}`, disabled: !click };
+      const { v, look: look2, title, click } = lookOf(info, known2);
+      const props = { "data-v": v, "data-look": look2, title, "aria-label": `${v}: ${title}`, disabled: !click };
       return cell.replaceChildren(button("", () => click && click(), props));
     }
     function render() {
       renderBar();
       const lists = linkedLists();
+      const { held } = state();
       scheduleTables().forEach((table2) => {
+        renderHeading(table2, { lists, held });
         table2.querySelectorAll("tr").forEach((row4) => {
           const heading2 = !!row4.closest("thead");
           const cells3 = extraCells(row4, { cls: "fd-hist-col", columns: [COLUMN], heading: heading2, onNew: () => {
           } });
-          if (!heading2) fill2(cells3[0], infoOf2(row4), lists);
+          if (!heading2) fill2(cells3[0], infoOf2(row4), { lists, held });
         });
       });
     }
-    onVisit(renderBar);
+    watchWorldfootball(render);
     onChange("worldfootballLists", render);
     onChange("worldfootballDays", renderBar);
     return { render };
@@ -7285,7 +7383,7 @@ ${worldfootballStyles(D, t, g)}
   }
 
   // src/main.js
-  var VERSION = "3.15.0";
+  var VERSION = "3.16.0";
   var WORLDFOOTBALL_PAGES = { test: (p) => WORLDFOOTBALL_DAY_PAGES.test(p) || WORLDFOOTBALL_H2H_PAGES.test(p) };
   var MODULES = [
     { name: "Daily Match Watchlist", host: "fbref.com", pages: DAILY_PAGES, run: () => runDaily({ version: VERSION }) },

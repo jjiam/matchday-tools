@@ -9,33 +9,41 @@ import { findGame, lastVisit, linkHistory, listOfGame, savedGames } from './worl
 
 const READY = 30 * MINUTE; // a passed browser check is good for about that long
 const WAIT = 40000; // no page in the background by then: something is in the way
+const PATIENCE = 12000; // a browser check can pass by itself
 const SETTLE = 200; // between looks at the storage: what another tab saves can come in any order
 const LOOKS = 15;
 
 const dayPath = date => `/matches-today/dn${date}/`;
 const matchPath = game => `${game.u}head-to-head/`;
 
-let silent = false; // the last page asked for didn't come
+// The page asked for, until it has come or is given up. held: why the owner is needed ('' = not):
+// 'check' | 'no answer' | 'closed' (its tab)
+/** @type {{ path: string, answers: (visit: any) => boolean, done: (visit: any) => void, warming: boolean, held: string, timer: any } | null} */
+let asked = null;
 let tab = null; // the one tab that is used
-/** @type {((visit: any) => void) | null} */
-let waiting = null;
+let changed = () => {};
 
-// Calls fn after each visit to worldfootball, in any tab.
-export function onVisit(fn) {
+// Calls fn after each visit to worldfootball, in any tab, and when the page asked for is held or goes on.
+export function watchWorldfootball(fn) {
+    changed = fn;
     onChange('worldfootballVisit', () => {
         const visit = lastVisit();
-        if (visit && !visit.check) silent = false;
-        if (visit && waiting) waiting(visit);
+        if (visit && asked && asked.answers(visit)) {
+            if (visit.check) holdAfter(PATIENCE, 'check');
+            else asked.done(visit);
+        }
         fn();
     });
 }
 
-// Has worldfootball answered lately, and is the list of that day saved? → { ready, at: the last answer or null, games }
+// Has worldfootball answered lately, and is the list of that day saved?
+// → { ready, at: the last answer or null, games, held, check: a browser check came last }
 export function worldfootballState(date, now = Date.now()) {
     const visit = lastVisit();
-    const at = visit && !visit.check ? visit.at : null;
+    const check = !!visit && visit.check;
+    const at = visit && !check ? visit.at : null;
     const games = savedGames(date);
-    return { ready: !silent && games > 0 && at !== null && now - at < READY, at, games, silent };
+    return { ready: games > 0 && at !== null && now - at < READY, at, games, held: asked ? asked.held : '', check };
 }
 
 function closeTab() {
@@ -44,64 +52,92 @@ function closeTab() {
     if (old && old.close) old.close();
 }
 
+function hold(why) {
+    if (!asked) return;
+    clearTimeout(asked.timer);
+    asked.held = why;
+    changed();
+}
+function holdAfter(ms, why) {
+    if (!asked || asked.held || asked.warming) return; // at a warm-up the owner is there
+    clearTimeout(asked.timer);
+    asked.timer = setTimeout(() => hold(why), ms);
+}
+
+function openTab(front) {
+    closeTab();
+    const mine = GM_openInTab(WORLDFOOTBALL + asked.path, { active: front, insert: true });
+    tab = mine;
+    if (!mine) return;
+    mine.onclose = () => {
+        if (tab !== mine) return; // closed here
+        tab = null;
+        if (asked && asked.warming) giveUp();
+        else hold('closed');
+    };
+}
+
+// Opens a page → its visit, or null when it is given up. It is waited for as long as it takes: a browser check may need the owner.
+// answers(visit): is that this page, or a check in its place?
+function openPage(path, { warming = false, answers }) {
+    giveUp();
+    return new Promise(resolve => {
+        const done = visit => {
+            clearTimeout(asked.timer);
+            asked = null;
+            closeTab();
+            resolve(visit);
+        };
+        asked = { path, answers, done, warming, held: '', timer: 0 };
+        openTab(warming);
+        holdAfter(WAIT, 'no answer');
+    });
+}
+
+// The page that is held, in front: the owner passes the check there, and everything goes on by itself.
+export function openHeld() {
+    if (!asked) return;
+    asked.held = '';
+    openTab(true);
+    changed();
+}
+
+export function giveUp() {
+    if (asked) asked.done(null);
+}
+
 // The list of a game is saved, and not older than a day: nothing to read.
 const hasList = game => {
     const list = listOfGame(game);
     return !!list && Date.now() - list.at < DAY;
 };
 
-// Opens a page → its visit { count, check }, or null when it didn't come: too late, or its tab was closed.
-// answers(visit): is that an answer from this page?
-function openPage(path, { front, answers }) {
-    closeTab();
-    return new Promise(resolve => {
-        const done = visit => {
-            waiting = null;
-            clearTimeout(timer);
-            resolve(visit);
-        };
-        const timer = front ? undefined : setTimeout(() => done(null), WAIT);
-        waiting = visit => answers(visit) && done(visit);
-        const mine = GM_openInTab(WORLDFOOTBALL + path, { active: front, insert: true });
-        tab = mine;
-        if (!mine) return;
-        mine.onclose = () => {
-            if (tab !== mine) return; // closed here
-            tab = null;
-            done(null);
-        };
-    });
-}
-
 // Warm-up: the list of that day opens in front, for as long as the owner needs to pass a check → has it come?
 export async function warmUp(date) {
-    const visit = await openPage(dayPath(date), { front: true, answers: v => v.count > 0 && v.url.startsWith('/matches-today/') });
-    if (visit) closeTab();
+    const visit = await openPage(dayPath(date), { warming: true, answers: v => v.url.startsWith('/matches-today/') });
     return !!visit && savedGames(date) > 0;
 }
 
 // The meetings of a match of the day, read in a background tab and linked to its FBref page. The day's list must be saved.
 // match: { date, utc, women, homeNames, awayNames, pairKey } → '' when done, else what went wrong:
-// 'not recognised' | 'no meetings' | 'check' | 'no answer'
+// 'not recognised' | 'no meetings' | 'given up'
 export async function readMeetings(match) {
     const game = findGame(match);
     if (!game) return 'not recognised';
-    if (hasList(game)) {
-        linkHistory(listOfGame(game).key, match.pairKey);
-        return '';
+    if (!hasList(game)) {
+        const visit = await openPage(matchPath(game), { answers: v => v.url.includes(`/ma${game.id}/`) });
+        if (!visit) return 'given up';
+        for (let n = 0; visit.count && n < LOOKS && !hasList(game); n++) await sleep(SETTLE);
+        if (!hasList(game)) return 'no meetings';
     }
-    const visit = await openPage(matchPath(game), { front: false, answers: v => v.url.includes(`/ma${game.id}/`) });
-    if (!visit || visit.check) {
-        silent = true; // its tab stays open: the owner may see there what is in the way
-        return visit ? 'check' : 'no answer';
-    }
-    closeTab();
-    if (!visit.count) return 'no meetings';
-    for (let n = 0; n < LOOKS && !hasList(game); n++) await sleep(SETTLE);
-    const list = listOfGame(game);
-    if (!list) return 'no meetings';
-    linkHistory(list.key, match.pairKey);
+    linkHistory(listOfGame(game).key, match.pairKey);
     return '';
+}
+
+// Is this match read without opening a page?
+export function needsNoPage(match) {
+    const game = findGame(match);
+    return !game || hasList(game);
 }
 
 // Where the owner can go on by hand: the match's own page, or the day's list to find it in. → { url, wfMatchId }

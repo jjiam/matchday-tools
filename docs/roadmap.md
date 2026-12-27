@@ -45,11 +45,8 @@ head-to-head page is opened; until then the hover text says "not checked yet".
 - [x] 1. Trial: the warm-up, then one match in a background tab (3.15.0). Tried by the owner in Firefox: the tabs open, save and
       close by themselves, the background tab stays in the background, every match was recognised. **After a few matches another
       browser check came.**
-- [ ] 1b. So a check in the middle of a run is normal, not an error. The rows waiting are kept, not dropped as in 3.15.0; the tab
-      with the check stays open and is waited for; once the owner has confirmed it (or it passes by itself), the run goes on with
-      the same match. The line above the leagues says so and offers to open the check in front. Longer pauses between matches, to
-      ask less of the site.
-- [ ] 2. A whole league: queue, row states, errors and the way by hand.
+- [ ] 2. (built, being tried) A whole league: a button on its heading, a queue, stop. A check in the middle is normal: the reading is
+      held, nothing is dropped, and it goes on once the check has passed. 8 seconds between two pages.
 - [ ] 3. Power numbers on the rows and in the watchlist. Exact and family numbers can follow from the same lists.
 
 ## R43 — Letdown check (low priority)

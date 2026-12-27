@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.16.0 — 2026-12-27
+
+- **Past meetings for a whole league:** **History · 10** on a league's heading reads its matches from worldfootball one after another in
+  a background tab, with progress and **stop**. Several leagues queue up.
+- A browser check in between holds the reading and drops nothing. One that passes by itself is waited for; for one that stays, **Open
+  the check** opens it in front, and once passed everything goes on.
+- 8 seconds between two pages (3 before).
+- Tests: 374 → 379.
+
 ## 3.15.0 — 2026-12-26
 
 - **A trial on the day's matches page:** past meetings from worldfootball without leaving the page. **Warm up worldfootball** opens its
