@@ -6,6 +6,7 @@
 // both report "visible". So the second tab is pinged over the channel and the answer is compared.
 //
 // This file handles clicks, messages and timers; what they mean is in session.js, the box in status-box.js.
+import { openTab as openPage } from '../../infrastructure/dom/index.js';
 import { FBREF, dateOfDayPath, dayPath, keyFromHref, matchupLinkAt, matchupLinks } from '../../adapters/fbref/index.js';
 import { CHANNEL, matchBrowser, withTag } from '../match-browser.js';
 import * as session from '../session.js';
@@ -29,13 +30,7 @@ function markRow(href) {
     link?.closest('tr')?.classList.add('fd-mb-row');
 }
 
-function openInTab(url) {
-    try {
-        GM_openInTab(withTag(url || location.origin + dayPath()), { active: false, insert: true });
-    } catch (err) {
-        console.warn('[FBref Tools] Could not open the match browser tab:', err);
-    }
-}
+const openInTab = url => openPage(withTag(url || location.origin + dayPath()), { front: false });
 
 export function createMatchBrowser() {
     let now = session.newSession(matchBrowser.isOn());

@@ -1,5 +1,6 @@
 // FBref's own past meetings of two teams, kept for the day's matches page: from a head-to-head page that was opened, or asked for.
 import { FBREF, FBrefError, MATCHUP_MARK, askFBref, fetchFBref, historyTable, readHistory } from '../../adapters/fbref/index.js';
+import { openTab } from '../../infrastructure/dom/index.js';
 import { read, write } from '../../infrastructure/storage/index.js';
 
 // → { at, teams: [A, B], matches: [{ dateStr, home, away, score }] } or null
@@ -28,7 +29,7 @@ export async function readFbref(pairKey, path, teams) {
     } catch (err) {
         console.warn('[FBref Tools] FBref head-to-head:', err);
         const kind = err instanceof FBrefError ? err.kind : 'failed';
-        if (kind === 'check') GM_openInTab(FBREF + path, { active: true, insert: true });
+        if (kind === 'check') openTab(FBREF + path, { front: true });
         return { check: 'fbref check', paused: 'fbref refused', refused: 'fbref refused' }[kind] || 'fbref failed';
     }
 }

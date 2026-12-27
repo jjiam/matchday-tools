@@ -265,7 +265,7 @@ src/
   pages/                what runs on each page
     daily.js              daily pages: puts the parts together, says what is redrawn when
     daily-stars.js        the ☆ on every row, and what was read from it
-    daily-history.js      older meetings from the page: the warm-up, and the History column
+    daily-history.js      past meetings on the page: the warm-up, the leagues' buttons, History and Power no. (drawing only)
     daily-odds.js         buying odds from the page; "Enable <league>?" after a star
     matchup.js            head-to-head pages: adds the Analyze and Astro tabs and the box above the table
     matchup-star.js       the ☆ there; match-look.js: what the watchlist takes over about a match
@@ -328,6 +328,7 @@ src/
       history-merge.js      merging worldfootball meetings into FBref's (with the safety checks)
       worldfootball.js      everything that reads worldfootball.net (day lists, head-to-head)
       worldfootball-store.js      saved day lists, head-to-head lists, the detour to worldfootball
+      reading.js            reads the matches one after another: the queue, stopping, what went wrong
       worldfootball-tab.js  opens its pages in a tab, waits for them and closes it: the warm-up, one match
       worldfootball-ui/     the worldfootball line in the Day Numbers panel, review of a list that fails the check
     meetings-summary/     head-to-head average, and the older meetings beside FBref's scorebox

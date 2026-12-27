@@ -1,5 +1,4 @@
 // What other modules may import from domain/past-meetings/ (re-exports only).
-export { keptFbref, readFbref } from './fbref-meetings.js';
 export {
     historyChanged,
     keepPageMeetings,
@@ -18,7 +17,8 @@ export {
     saveWorldfootballDetour,
 } from './worldfootball-store.js';
 export { meeting } from './meeting.js';
-export { giveUp, needsNoPage, pageByHand, readMeetings, warmUp, onVisit, worldfootballState } from './worldfootball-tab.js';
+export { onVisit, pageByHand, worldfootballState } from './worldfootball-tab.js';
+export { createReading } from './reading.js';
 export { WORLDFOOTBALL_DAY_PAGES, WORLDFOOTBALL_H2H_PAGES, pageProblem, readDayPage, readH2HPage } from './worldfootball.js';
 export { RETURN_HASH, worldfootballLine } from './worldfootball-ui/line.js';
 export { worldfootballStyles } from './worldfootball-ui/styles.js';

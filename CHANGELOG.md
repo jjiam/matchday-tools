@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.20.3 — 2026-12-27
+
+- Reading past meetings no longer gets stuck when something unexpected goes wrong (e.g. a tab that can't be opened): the match gets a ⚠
+  and the next one is read. Before, only reloading the page helped.
+- Stopping one league while another waits keeps the 10 seconds between two matches.
+- Inside: the reading (queue, stop, errors) and its drawing are two files; pages are opened in tabs at one place.
+- Tests: 389 → 391.
+
 ## 3.20.2 — 2026-12-27
 
 - Two small points from SonarQube Cloud in 3.20.1; nothing you can see.

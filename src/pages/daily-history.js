@@ -1,35 +1,32 @@
 // Past meetings, from worldfootball and FBref, for the matches of the day: the warm-up above the leagues, a button on each
-// league's heading, and a History cell on each row.
-import { COLOR, FONT, MONTHS, ask, button, buttonColours, el, localClock } from '../infrastructure/dom/index.js';
+// league's heading, and the History and Power no. cells on each row. Drawing and clicks; the reading itself is
+// domain/past-meetings/reading.js.
+import { COLOR, FONT, MONTHS, ask, button, buttonColours, el, localClock, openTab } from '../infrastructure/dom/index.js';
 import { powerNumber, powerOf } from '../domain/day-numbers/index.js';
 import { onChange } from '../infrastructure/storage/index.js';
-import { extraCells, firstCompetition, headingOf, matchupPath, pausedUntil, scheduleTables } from '../adapters/fbref/index.js';
+import { FBREF, extraCells, firstCompetition, headingOf, matchupPath, pausedUntil, scheduleTables } from '../adapters/fbref/index.js';
 import {
     RETURN_HASH,
-    giveUp,
-    keptFbref,
-    needsNoPage,
+    createReading,
     onVisit,
     pageByHand,
-    readFbref,
-    readMeetings,
     savedMeetings,
     saveWorldfootballDetour,
-    warmUp,
     worldfootballState,
 } from '../domain/past-meetings/index.js';
 import { shownNames } from '../domain/hidden-names/index.js';
-import { sleep } from '../infrastructure/http/index.js';
 
-const GAP = 10000; // between two matches: each takes a page of worldfootball and one of FBref, which allows 10 a minute, yours included
 const HISTORY = { label: 'History', tip: 'All past meetings of the two teams, from worldfootball and FBref' };
 const WRONG = {
     'not recognised':
         'This match was not recognised in worldfootball’s list of the day. Click to find it by hand; your pick is remembered.',
     'fbref failed': 'FBref’s head-to-head page could not be read. Click to try again.',
+    unexpected: 'Something unexpected went wrong. Click to try again.',
     'no answer': 'No answer from worldfootball. Click to open the page.',
     'no meetings': 'No past meetings found on worldfootball’s page. Click to look at it.',
 };
+const AGAIN = ['fbref failed', 'unexpected']; // a click on these tries again; on the others it opens the page by hand
+
 // Nothing more can be read: Cloudflare's pages until the owner has seen to it, and a refusal of FBref for an hour.
 const STOPPED = {
     'fbref check': {
@@ -78,15 +75,37 @@ export const HISTORY_CSS = `
 
 const pathOf = info => matchupPath(info.record.url, info.h2hKey);
 
-// What worldfootball needs to know of a row's match.
-const matchOfRow = info => ({
+// A row's match, as the reading needs it (reading.js).
+const jobOf = info => ({
+    id: info.id,
     date: info.record.date,
     utc: info.utc,
     women: info.record.women,
     homeNames: info.homeNames,
     awayNames: info.awayNames,
     pairKey: info.h2hKey,
+    path: pathOf(info),
+    teams: [info.record.home, info.record.away],
 });
+
+const wantsToWarm = () =>
+    ask({
+        title: ['Warm up worldfootball first?'],
+        body: [
+            el(
+                'p',
+                { class: 'fd-ask-note' },
+                'Its list of the day opens in front. If it asks for a browser check, confirm it. The tab then closes, and the reading starts by itself.',
+            ),
+        ],
+        yes: 'Open worldfootball',
+    });
+
+function tellWhyStopped(problem) {
+    const { title, text } = STOPPED[problem];
+    const until = problem === 'fbref refused' ? ` It can go on at ${localClock(pausedUntil())}.` : '';
+    void ask({ title: [title], body: [el('p', { class: 'fd-ask-note' }, text, until)], yes: 'OK', no: '' });
+}
 
 // onRead(): the meetings of a match have been read.
 export function createHistory({ infoOf, pageDate, onRead }) {
@@ -94,19 +113,14 @@ export function createHistory({ infoOf, pageDate, onRead }) {
         label: `Power no. ${Number(pageDate.slice(8))}`,
         tip: 'The team that has won on this day of the month, in any month, and never lost to the other',
     };
-    const running = new Map(); // match id → 'waiting' | 'reading' | what went wrong
     const leagues = new Map(); // table → the match ids of its run
-    const queue = [];
-    let busy = false;
-    let warming = false;
     const bar = el('div', { id: 'fd-warm' });
-    const state = () => worldfootballState(pageDate);
-    const isActive = id => ['waiting', 'reading'].includes(running.get(id));
+    const reading = createReading({ pageDate, wantsToWarm, onChange: () => render(), onRead, onEnd: tellWhyStopped });
 
     // ── Warm-up ──
     function status() {
-        const { ready, at, games, problem } = state();
-        const waitsForOwner = warming && problem !== 'blocked';
+        const { ready, at, games, problem } = worldfootballState(pageDate);
+        const waitsForOwner = reading.isWarming() && problem !== 'blocked';
         if (waitsForOwner) return ['waiting for worldfootball’s page: confirm its browser check, if there is one'];
         if (problem) return [el('span', { class: 'fd-warm-wrong' }, STOPPED[problem].title)];
         const list = games ? ` · list of the day saved, ${games} matches` : '';
@@ -118,89 +132,18 @@ export function createHistory({ infoOf, pageDate, onRead }) {
         if (!place) return;
         if (bar.nextElementSibling !== place) place.before(bar);
         const title = 'Opens worldfootball’s list of this day in front, so that you can pass a browser check';
-        bar.replaceChildren(button('🌐 Warm up worldfootball', warm, { title, disabled: busy }), ...status());
+        bar.replaceChildren(button('🌐 Warm up worldfootball', reading.warm, { title, disabled: reading.isBusy() }), ...status());
     }
-    async function warm() {
-        warming = true;
-        const coming = warmUp(pageDate);
-        renderBar();
-        const came = await coming;
-        warming = false;
-        renderBar();
-        return came;
-    }
-    const wantsToWarm = () =>
-        ask({
-            title: ['Warm up worldfootball first?'],
-            body: [
-                el(
-                    'p',
-                    { class: 'fd-ask-note' },
-                    'Its list of the day opens in front. If it asks for a browser check, confirm it. The tab then closes, and the reading starts by itself.',
-                ),
-            ],
-            yes: 'Open worldfootball',
-        });
-
-    // ── Reading ── one match after another; what is clicked meanwhile queues up
-    // → were they taken? Not when worldfootball isn't ready and stays so.
-    async function read(infos) {
-        if (warming) return false;
-        const asksWorldfootball = !state().games || infos.some(info => !needsNoPage(matchOfRow(info)));
-        if (!busy && asksWorldfootball && !state().ready && !((await wantsToWarm()) && (await warm()))) return false;
-        const fresh = infos.filter(info => !isActive(info.id));
-        fresh.forEach(info => running.set(info.id, 'waiting'));
-        queue.push(...fresh);
-        if (!busy) work().catch(err => console.warn('[FBref Tools] worldfootball:', err));
-        render();
-        return true;
-    }
-    async function work() {
-        busy = true;
-        while (queue.length) {
-            const info = queue.shift();
-            const match = matchOfRow(info);
-            const quick = needsNoPage(match) && !!keptFbref(info.h2hKey);
-            running.set(info.id, 'reading');
-            render();
-            const wrong = (await readMeetings(match)) || (await readFbref(info.h2hKey, pathOf(info), [info.record.home, info.record.away]));
-            if (running.get(info.id) !== 'reading') continue; // stopped meanwhile
-            if (wrong && !STOPPED[wrong]) running.set(info.id, wrong);
-            else running.delete(info.id);
-            if (!wrong) onRead();
-            if (STOPPED[wrong]) stopFor(wrong);
-            render();
-            if (queue.length && !quick) await sleep(GAP);
-        }
-        busy = false;
-        render();
-    }
-    // Takes these matches out of the run; what has been read stays.
-    function stop(ids) {
-        const reading = ids.some(id => running.get(id) === 'reading');
-        const left = queue.filter(info => !ids.includes(info.id));
-        queue.splice(0, queue.length, ...left);
-        ids.filter(isActive).forEach(id => running.delete(id));
-        if (reading) giveUp();
-        render();
-    }
-    function stopFor(problem) {
-        stop([...running.keys()]);
-        const { title, text } = STOPPED[problem];
-        const until = problem === 'fbref refused' ? ` It can go on at ${localClock(pausedUntil())}.` : '';
-        void ask({ title: [title], body: [el('p', { class: 'fd-ask-note' }, text, until)], yes: 'OK', no: '' });
-    }
-
     // ── A whole league ──
     // The matches to read: those still to be played (on a day that is over: all), without saved meetings and without a ⚠.
     function toRead(table, meetingsOf) {
         const infos = [...table.querySelectorAll('tbody tr')].map(row => infoOf(row)).filter(info => info && info.h2hKey);
         const ahead = infos.filter(info => !info.record.score);
-        return (ahead.length ? ahead : infos).filter(info => !meetingsOf(info.h2hKey) && !running.has(info.id));
+        return (ahead.length ? ahead : infos).filter(info => !meetingsOf(info.h2hKey) && !reading.stateOf(info.id));
     }
     async function readLeague(table) {
         const infos = toRead(table, savedMeetings());
-        if (!(await read(infos))) return;
+        if (!(await reading.read(infos.map(jobOf)))) return;
         leagues.set(
             table,
             infos.map(info => info.id),
@@ -209,12 +152,12 @@ export function createHistory({ infoOf, pageDate, onRead }) {
     }
     function leagueButtons(table, meetingsOf) {
         const ids = leagues.get(table) || [];
-        const left = ids.filter(isActive).length;
+        const left = ids.filter(reading.isActive).length;
         const props = { class: 'fd-league-history' };
         if (left)
             return [
                 button(`⚡ Power dates · ${ids.length - left} of ${ids.length}`, () => {}, { ...props, disabled: true }),
-                button('stop', () => stop(ids), { ...props, title: 'What has been read stays' }),
+                button('stop', () => reading.stop(ids), { ...props, title: 'What has been read stays' }),
             ];
         const n = toRead(table, meetingsOf).length;
         const title =
@@ -230,18 +173,17 @@ export function createHistory({ infoOf, pageDate, onRead }) {
 
     // On worldfootball, in front, as from the match's head-to-head page: what is saved there comes back here by itself.
     function openByHand(info) {
-        const match = matchOfRow(info);
-        const { url, wfMatchId } = pageByHand(match);
-        const fbrefUrl = pathOf(info) + RETURN_HASH;
-        saveWorldfootballDetour({ ...match, teams: [info.record.home, info.record.away], fbrefUrl, wfMatchId });
-        GM_openInTab(url, { active: true, insert: true });
+        const job = jobOf(info);
+        const { url, wfMatchId } = pageByHand(job);
+        saveWorldfootballDetour({ ...job, fbrefUrl: job.path + RETURN_HASH, wfMatchId });
+        openTab(url, { front: true });
     }
 
     // ── Drawing ──
     // The meetings of both sites are known and merged.
     function found(info, { ok, meetings }) {
         if (!ok) {
-            const open = () => GM_openInTab(`https://fbref.com${pathOf(info)}${RETURN_HASH}`, { active: true, insert: true });
+            const open = () => openTab(FBREF + pathOf(info) + RETURN_HASH, { front: true });
             const title = 'worldfootball’s list doesn’t match FBref’s meetings. Click to decide on the match’s head-to-head page.';
             return { v: '⚠', look: 'wrong', title, click: open };
         }
@@ -259,17 +201,14 @@ export function createHistory({ infoOf, pageDate, onRead }) {
         return { v: `⚡ ${dates.length}`, look: 'power', title: `Power dates on ${when}: ${years} · ${saved}` };
     }
     function lookOf(info, history) {
-        const now = running.get(info.id);
+        const now = reading.stateOf(info.id);
         if (now === 'waiting') return { v: 'waiting', look: now, title: 'After the matches before it' };
         if (now === 'reading') return { v: '⏳', look: now, title: 'Reading worldfootball, in a background tab, and FBref…' };
         if (history) return found(info, history);
-        const again = () => {
-            running.delete(info.id);
-            return read([info]);
-        };
-        if (now) return { v: '⚠', look: 'wrong', title: WRONG[now], click: now === 'fbref failed' ? again : () => openByHand(info) };
+        const read = () => reading.read([jobOf(info)]);
+        if (now) return { v: '⚠', look: 'wrong', title: WRONG[now], click: AGAIN.includes(now) ? read : () => openByHand(info) };
         const title = 'Read all past meetings, from worldfootball in a background tab and from FBref';
-        return { v: 'read', look: 'none', title, click: () => read([info]) };
+        return { v: 'read', look: 'none', title, click: read };
     }
     function fill(cell, info, history) {
         const { v, look, title, click } = lookOf(info, history);

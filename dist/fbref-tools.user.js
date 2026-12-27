@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         FBref Tools — Daily Watchlist + Day Numbers
 // @namespace    http://tampermonkey.net/
-// @version      3.20.2
+// @version      3.20.3
 // @description  FBref daily pages: match watchlist with odds, xG and power dates. FBref head-to-head pages: Day Numbers (with older meetings from worldfootball.net) and the Astro board.
 // @author       AI Collaborator
 // @homepageURL  https://github.com/jjiam/matchday-tools
@@ -231,221 +231,6 @@
     if (pausedUntil2 > now) kept[keyOf("fbrefRequests")] = { pausedUntil: pausedUntil2 };
     for (const [key, value] of Object.entries(kept)) GM_setValue(key, value);
     for (const key of GM_listValues()) if (!(key in kept)) GM_deleteValue(key);
-  }
-
-  // src/shared/time.js
-  var MINUTE = 6e4;
-  var HOUR = 60 * MINUTE;
-  var DAY2 = 24 * HOUR;
-
-  // src/shared/kick-offs.js
-  function kickOffTimes(said) {
-    const times = [];
-    for (const { source, utc } of said) {
-      if (!utc) continue;
-      const same = times.find((t) => Math.abs(t.utc - utc) < MINUTE);
-      if (same) same.sources.push(source);
-      else times.push({ utc, sources: [source] });
-    }
-    return times;
-  }
-
-  // src/shared/order.js
-  var ascending = (a, b) => {
-    if (a === b) return 0;
-    return a < b ? -1 : 1;
-  };
-
-  // src/shared/pair-key.js
-  var pairKey = (a, b) => a && b ? [a, b].sort(ascending).join("/") : null;
-
-  // src/shared/team-match.js
-  var STOP = /* @__PURE__ */ new Set([
-    // Women's-team suffixes: FBref writes "Manchester City", odds feeds "Manchester City Women".
-    "women",
-    "womens",
-    "ladies",
-    "femenino",
-    "feminino",
-    "frauen",
-    "fc",
-    "afc",
-    "cf",
-    "sc",
-    "ac",
-    "ssc",
-    "as",
-    "cd",
-    "ud",
-    "rcd",
-    "sv",
-    "vfl",
-    "vfb",
-    "tsg",
-    "fk",
-    "sk",
-    "bk",
-    "sl",
-    "gd",
-    "ss",
-    "us",
-    "nk",
-    "hnk",
-    "gnk",
-    "kv",
-    "krc",
-    "kaa",
-    "rsc",
-    "bsc",
-    "pfc",
-    "ofk",
-    "rc",
-    "sd",
-    "ks",
-    "cs",
-    "ca",
-    "se",
-    "ec",
-    "cr",
-    "ad",
-    "rb",
-    "spvgg",
-    "club",
-    "clube",
-    "de",
-    "del",
-    "da",
-    "do",
-    "the",
-    "and",
-    "calcio",
-    "1"
-  ]);
-  var TOKEN_ALIASES = { utd: "united", munchen: "munich", st: "saint", dep: "deportivo" };
-  var NAME_ALIASES = {
-    "nott ham forest": "nottingham forest",
-    wolves: "wolverhampton wanderers",
-    spurs: "tottenham hotspur",
-    "paris s g": "paris saint germain",
-    psg: "paris saint germain",
-    internazionale: "inter milan",
-    qpr: "queens park rangers",
-    "sporting cp": "sporting lisbon",
-    "athletic club": "athletic bilbao",
-    "mk dons": "milton keynes dons"
-  };
-  var FOLD = { ø: "o", æ: "ae", œ: "oe", ß: "ss", đ: "d", ł: "l", ı: "i", þ: "th", ð: "d" };
-  var normCache = /* @__PURE__ */ new Map();
-  function norm(name) {
-    if (normCache.has(name)) return normCache.get(name);
-    let s = String(name || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[øæœßđłıþð]/g, (c) => FOLD[c]).replace(/\b[a-z](?:\.[a-z])+\.?(?![a-z])/g, (m) => m.replace(/\./g, "")).replace(/&/g, " and ").replace(/[^a-z0-9]+/g, " ").trim();
-    s = s.replace(/\b[a-z](?: [a-z]\b)+/g, (m) => m.replace(/ /g, ""));
-    s = NAME_ALIASES[s] || s;
-    const toks = s.split(" ").map((t) => TOKEN_ALIASES[t] || t).filter((t) => t && !STOP.has(t));
-    normCache.set(name, toks);
-    return toks;
-  }
-  var sameWord = (x, y) => x === y || x.length >= 4 && y.length >= 4 && (x.startsWith(y) || y.startsWith(x) || x.endsWith(y) || y.endsWith(x));
-  function similarity(a, b) {
-    const A = norm(a), B = norm(b);
-    if (!A.length || !B.length) return 0;
-    if (A.join("") === B.join("")) return 1;
-    const used = /* @__PURE__ */ new Set();
-    let hit = 0;
-    for (const x of A) {
-      const j = B.findIndex((y, idx) => !used.has(idx) && sameWord(x, y));
-      if (j >= 0) {
-        used.add(j);
-        hit++;
-      }
-    }
-    const dice = 2 * hit / (A.length + B.length);
-    const shorter = A.length <= B.length ? A : B;
-    const contained = hit === shorter.length && shorter.some((t) => t.length >= 3);
-    return contained ? Math.max(dice, 0.8) : dice;
-  }
-  var bestSimilarity = (names, other) => Math.max(0, ...names.filter(Boolean).map((n2) => similarity(n2, other)));
-
-  // src/shared/same-match.js
-  var BOTH_TEAMS = 0.6;
-  var CLEAR = 0.9;
-  var LOOSE = 0.4;
-  var SAME_KICKOFF = 5 * MINUTE;
-  var SAME_GAME = 3 * HOUR;
-  var SAME_DAY = 36 * HOUR;
-  var words = (name) => norm(name).filter((w) => w.length >= 3);
-  var shareWord = (names, others) => {
-    const known2 = new Set(others.flatMap(words));
-    return names.some((n2) => words(n2).some((w) => known2.has(w)));
-  };
-  var nameScore = (names, others) => Math.max(0, ...others.filter(Boolean).map((o) => bestSimilarity(names, o)));
-  function pairTeams(a, b) {
-    const score = (swapped2) => {
-      const home = nameScore(a.home, swapped2 ? b.away : b.home);
-      const away = nameScore(a.away, swapped2 ? b.home : b.away);
-      return { swapped: swapped2, home, away, lo: Math.min(home, away), hi: Math.max(home, away) };
-    };
-    const [straight, swapped] = [score(false), score(true)];
-    const rank = (s) => s.lo + s.hi / 100;
-    return rank(swapped) > rank(straight) ? swapped : straight;
-  }
-  function timeGap(fixture, candidate, anyTime) {
-    let gap = null;
-    let limit = SAME_DAY;
-    const at = candidate.utc || candidate.near;
-    if (fixture.utc && candidate.utc) {
-      gap = Math.abs(fixture.utc - candidate.utc);
-      limit = SAME_GAME;
-    } else if (fixture.date && at) gap = Math.abs(Date.parse(`${fixture.date}T12:00:00Z`) - at);
-    if (anyTime) return gap ?? 0;
-    return gap !== null && gap <= limit ? gap : null;
-  }
-  var otherSex = (a, b) => typeof a.women === "boolean" && typeof b.women === "boolean" && a.women !== b.women;
-  function judge(fixture, candidate, anyTime) {
-    const gap = timeGap(fixture, candidate, anyTime);
-    if (gap === null || otherSex(fixture, candidate)) return null;
-    const sameKickoff = !!fixture.utc && !!candidate.utc && Math.abs(fixture.utc - candidate.utc) <= SAME_KICKOFF;
-    const teams = pairTeams(fixture, candidate);
-    const { lo, hi, swapped } = teams;
-    const weaker = teams.home <= teams.away ? "home" : "away";
-    const loosely = lo >= LOOSE || shareWord(fixture[weaker], candidate[swapped ? otherSide(weaker) : weaker]);
-    return {
-      candidate,
-      swapped,
-      score: lo + hi / 100,
-      gap,
-      both: lo >= BOTH_TEAMS || sameKickoff && hi >= CLEAR && loosely,
-      one: (sameKickoff || anyTime) && hi >= CLEAR
-    };
-  }
-  var better = (a, b) => a.score > b.score || a.score === b.score && a.gap < b.gap;
-  function findSameMatch(fixture, candidates, { oneTeam = false, anyTime = false } = {}) {
-    const judged = candidates.map((c) => judge(fixture, c, anyTime)).filter(Boolean);
-    const pick = ({ candidate, swapped }) => ({ candidate, swapped });
-    const both = judged.filter((j) => j.both);
-    if (both.length) return pick(both.reduce((best, j) => better(j, best) ? j : best));
-    const one = judged.filter((j) => j.one);
-    return oneTeam && one.length === 1 ? pick(one[0]) : null;
-  }
-  var otherSide = (side) => side === "home" ? "away" : "home";
-
-  // src/shared/team-names.js
-  var aliasKey = (n2) => String(n2 || "").trim().toLowerCase();
-  var teamAliases = () => read("teamNames");
-  function withAliases(names) {
-    const map = teamAliases();
-    const out = names.filter(Boolean);
-    names.forEach((n2) => (map[aliasKey(n2)] || []).forEach((a) => out.includes(a) || out.push(a)));
-    return out;
-  }
-  function learnAlias(fbrefName, otherNames) {
-    if (!fbrefName) return;
-    const map = teamAliases();
-    const k = aliasKey(fbrefName);
-    const list2 = new Set(map[k] || []);
-    otherNames.filter(Boolean).forEach((n2) => list2.add(n2));
-    map[k] = [...list2];
-    write("teamNames", map);
   }
 
   // src/infrastructure/dom/dates.js
@@ -766,6 +551,16 @@
     });
   }
 
+  // src/infrastructure/dom/tabs.js
+  function openTab(url, { front }) {
+    try {
+      return GM_openInTab(url, { active: front, insert: true }) || null;
+    } catch (err) {
+      console.warn("[FBref Tools] Could not open a tab:", err);
+      return null;
+    }
+  }
+
   // src/infrastructure/dom/time.js
   function utcOffsetMinutes(utcMs, localHHMM) {
     const m = String(localHHMM || "").match(/^(\d{1,2}):(\d{2})/);
@@ -787,6 +582,221 @@
   var localStamp = (ms) => new Date(ms).toLocaleString([], { dateStyle: "short", timeStyle: "short" });
   var utcClock = (ms) => new Date(ms).toISOString().slice(11, 16) + " UTC";
   var utcStamp = (ms) => `${new Date(ms).toISOString().slice(0, 10)} ${utcClock(ms)}`;
+
+  // src/shared/time.js
+  var MINUTE = 6e4;
+  var HOUR = 60 * MINUTE;
+  var DAY2 = 24 * HOUR;
+
+  // src/shared/kick-offs.js
+  function kickOffTimes(said) {
+    const times = [];
+    for (const { source, utc } of said) {
+      if (!utc) continue;
+      const same = times.find((t) => Math.abs(t.utc - utc) < MINUTE);
+      if (same) same.sources.push(source);
+      else times.push({ utc, sources: [source] });
+    }
+    return times;
+  }
+
+  // src/shared/order.js
+  var ascending = (a, b) => {
+    if (a === b) return 0;
+    return a < b ? -1 : 1;
+  };
+
+  // src/shared/pair-key.js
+  var pairKey = (a, b) => a && b ? [a, b].sort(ascending).join("/") : null;
+
+  // src/shared/team-match.js
+  var STOP = /* @__PURE__ */ new Set([
+    // Women's-team suffixes: FBref writes "Manchester City", odds feeds "Manchester City Women".
+    "women",
+    "womens",
+    "ladies",
+    "femenino",
+    "feminino",
+    "frauen",
+    "fc",
+    "afc",
+    "cf",
+    "sc",
+    "ac",
+    "ssc",
+    "as",
+    "cd",
+    "ud",
+    "rcd",
+    "sv",
+    "vfl",
+    "vfb",
+    "tsg",
+    "fk",
+    "sk",
+    "bk",
+    "sl",
+    "gd",
+    "ss",
+    "us",
+    "nk",
+    "hnk",
+    "gnk",
+    "kv",
+    "krc",
+    "kaa",
+    "rsc",
+    "bsc",
+    "pfc",
+    "ofk",
+    "rc",
+    "sd",
+    "ks",
+    "cs",
+    "ca",
+    "se",
+    "ec",
+    "cr",
+    "ad",
+    "rb",
+    "spvgg",
+    "club",
+    "clube",
+    "de",
+    "del",
+    "da",
+    "do",
+    "the",
+    "and",
+    "calcio",
+    "1"
+  ]);
+  var TOKEN_ALIASES = { utd: "united", munchen: "munich", st: "saint", dep: "deportivo" };
+  var NAME_ALIASES = {
+    "nott ham forest": "nottingham forest",
+    wolves: "wolverhampton wanderers",
+    spurs: "tottenham hotspur",
+    "paris s g": "paris saint germain",
+    psg: "paris saint germain",
+    internazionale: "inter milan",
+    qpr: "queens park rangers",
+    "sporting cp": "sporting lisbon",
+    "athletic club": "athletic bilbao",
+    "mk dons": "milton keynes dons"
+  };
+  var FOLD = { ø: "o", æ: "ae", œ: "oe", ß: "ss", đ: "d", ł: "l", ı: "i", þ: "th", ð: "d" };
+  var normCache = /* @__PURE__ */ new Map();
+  function norm(name) {
+    if (normCache.has(name)) return normCache.get(name);
+    let s = String(name || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[øæœßđłıþð]/g, (c) => FOLD[c]).replace(/\b[a-z](?:\.[a-z])+\.?(?![a-z])/g, (m) => m.replace(/\./g, "")).replace(/&/g, " and ").replace(/[^a-z0-9]+/g, " ").trim();
+    s = s.replace(/\b[a-z](?: [a-z]\b)+/g, (m) => m.replace(/ /g, ""));
+    s = NAME_ALIASES[s] || s;
+    const toks = s.split(" ").map((t) => TOKEN_ALIASES[t] || t).filter((t) => t && !STOP.has(t));
+    normCache.set(name, toks);
+    return toks;
+  }
+  var sameWord = (x, y) => x === y || x.length >= 4 && y.length >= 4 && (x.startsWith(y) || y.startsWith(x) || x.endsWith(y) || y.endsWith(x));
+  function similarity(a, b) {
+    const A = norm(a), B = norm(b);
+    if (!A.length || !B.length) return 0;
+    if (A.join("") === B.join("")) return 1;
+    const used = /* @__PURE__ */ new Set();
+    let hit = 0;
+    for (const x of A) {
+      const j = B.findIndex((y, idx) => !used.has(idx) && sameWord(x, y));
+      if (j >= 0) {
+        used.add(j);
+        hit++;
+      }
+    }
+    const dice = 2 * hit / (A.length + B.length);
+    const shorter = A.length <= B.length ? A : B;
+    const contained = hit === shorter.length && shorter.some((t) => t.length >= 3);
+    return contained ? Math.max(dice, 0.8) : dice;
+  }
+  var bestSimilarity = (names, other) => Math.max(0, ...names.filter(Boolean).map((n2) => similarity(n2, other)));
+
+  // src/shared/same-match.js
+  var BOTH_TEAMS = 0.6;
+  var CLEAR = 0.9;
+  var LOOSE = 0.4;
+  var SAME_KICKOFF = 5 * MINUTE;
+  var SAME_GAME = 3 * HOUR;
+  var SAME_DAY = 36 * HOUR;
+  var words = (name) => norm(name).filter((w) => w.length >= 3);
+  var shareWord = (names, others) => {
+    const known2 = new Set(others.flatMap(words));
+    return names.some((n2) => words(n2).some((w) => known2.has(w)));
+  };
+  var nameScore = (names, others) => Math.max(0, ...others.filter(Boolean).map((o) => bestSimilarity(names, o)));
+  function pairTeams(a, b) {
+    const score = (swapped2) => {
+      const home = nameScore(a.home, swapped2 ? b.away : b.home);
+      const away = nameScore(a.away, swapped2 ? b.home : b.away);
+      return { swapped: swapped2, home, away, lo: Math.min(home, away), hi: Math.max(home, away) };
+    };
+    const [straight, swapped] = [score(false), score(true)];
+    const rank = (s) => s.lo + s.hi / 100;
+    return rank(swapped) > rank(straight) ? swapped : straight;
+  }
+  function timeGap(fixture, candidate, anyTime) {
+    let gap = null;
+    let limit = SAME_DAY;
+    const at = candidate.utc || candidate.near;
+    if (fixture.utc && candidate.utc) {
+      gap = Math.abs(fixture.utc - candidate.utc);
+      limit = SAME_GAME;
+    } else if (fixture.date && at) gap = Math.abs(Date.parse(`${fixture.date}T12:00:00Z`) - at);
+    if (anyTime) return gap ?? 0;
+    return gap !== null && gap <= limit ? gap : null;
+  }
+  var otherSex = (a, b) => typeof a.women === "boolean" && typeof b.women === "boolean" && a.women !== b.women;
+  function judge(fixture, candidate, anyTime) {
+    const gap = timeGap(fixture, candidate, anyTime);
+    if (gap === null || otherSex(fixture, candidate)) return null;
+    const sameKickoff = !!fixture.utc && !!candidate.utc && Math.abs(fixture.utc - candidate.utc) <= SAME_KICKOFF;
+    const teams = pairTeams(fixture, candidate);
+    const { lo, hi, swapped } = teams;
+    const weaker = teams.home <= teams.away ? "home" : "away";
+    const loosely = lo >= LOOSE || shareWord(fixture[weaker], candidate[swapped ? otherSide(weaker) : weaker]);
+    return {
+      candidate,
+      swapped,
+      score: lo + hi / 100,
+      gap,
+      both: lo >= BOTH_TEAMS || sameKickoff && hi >= CLEAR && loosely,
+      one: (sameKickoff || anyTime) && hi >= CLEAR
+    };
+  }
+  var better = (a, b) => a.score > b.score || a.score === b.score && a.gap < b.gap;
+  function findSameMatch(fixture, candidates, { oneTeam = false, anyTime = false } = {}) {
+    const judged = candidates.map((c) => judge(fixture, c, anyTime)).filter(Boolean);
+    const pick = ({ candidate, swapped }) => ({ candidate, swapped });
+    const both = judged.filter((j) => j.both);
+    if (both.length) return pick(both.reduce((best, j) => better(j, best) ? j : best));
+    const one = judged.filter((j) => j.one);
+    return oneTeam && one.length === 1 ? pick(one[0]) : null;
+  }
+  var otherSide = (side) => side === "home" ? "away" : "home";
+
+  // src/shared/team-names.js
+  var aliasKey = (n2) => String(n2 || "").trim().toLowerCase();
+  var teamAliases = () => read("teamNames");
+  function withAliases(names) {
+    const map = teamAliases();
+    const out = names.filter(Boolean);
+    names.forEach((n2) => (map[aliasKey(n2)] || []).forEach((a) => out.includes(a) || out.push(a)));
+    return out;
+  }
+  function learnAlias(fbrefName, otherNames) {
+    if (!fbrefName) return;
+    const map = teamAliases();
+    const k = aliasKey(fbrefName);
+    const list2 = new Set(map[k] || []);
+    otherNames.filter(Boolean).forEach((n2) => list2.add(n2));
+    map[k] = [...list2];
+    write("teamNames", map);
+  }
 
   // src/shared/women.js
   var WOMEN_COMPS = new Set(
@@ -1466,20 +1476,14 @@
     const link = key && matchupLinks().find((a) => keyFromHref(a.getAttribute("href")) === key);
     link?.closest("tr")?.classList.add("fd-mb-row");
   }
-  function openInTab(url) {
-    try {
-      GM_openInTab(withTag(url || location.origin + dayPath()), { active: false, insert: true });
-    } catch (err) {
-      console.warn("[FBref Tools] Could not open the match browser tab:", err);
-    }
-  }
+  var openInTab = (url) => openTab(withTag(url || location.origin + dayPath()), { front: false });
   function createMatchBrowser() {
     let now = newSession(matchBrowser.isOn());
     let onState = () => {
     };
     const split = () => splitOf(now, Date.now(), onScreen());
     const show = createStatusBox({
-      openTab: () => openTab(),
+      openTab: () => openTab2(),
       dismiss: () => redraw2(dismissSteps(now)),
       steps: () => redraw2(askForSteps(now)),
       off: () => turn(false)
@@ -1522,7 +1526,7 @@
         const m = e.data || {};
         if (m.from === "viewer" && Object.hasOwn(heard, m.type)) heard[m.type](m);
       };
-    function openTab(url) {
+    function openTab2(url) {
       now = opened(now, Date.now());
       openInTab(url);
     }
@@ -1543,7 +1547,7 @@
       const noAnswer = () => {
         waiting.delete(n2);
         now = gone(now);
-        openTab(url);
+        openTab2(url);
         change(now);
       };
       send({ type: "go", url, n: n2 });
@@ -1576,7 +1580,7 @@
         const found = isPresent(now, Date.now());
         now = turnOn(now);
         makeRoom();
-        if (!found) openTab();
+        if (!found) openTab2();
         startBeat();
         change(now);
       } else {
@@ -5328,35 +5332,6 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
     return records.find(({ wins, losses }) => wins.length > 0 && losses.length === 0) || null;
   }
 
-  // src/domain/past-meetings/fbref-meetings.js
-  var keptFbref = (pairKey2) => read("fbrefMeetings")[pairKey2] || null;
-  var allKeptFbref = () => read("fbrefMeetings");
-  function keepFbref(pairKey2, { teams, matches: matches2 }) {
-    const kept = matches2.map(({ dateStr, home, away, score }) => ({ dateStr, home, away, score }));
-    write("fbrefMeetings", { ...read("fbrefMeetings"), [pairKey2]: { at: Date.now(), teams, matches: kept } });
-  }
-  async function readFbref(pairKey2, path, teams) {
-    const kept = () => keptFbref(pairKey2);
-    try {
-      await askFBref(kept, async () => {
-        const page = await fetchFBref(path, MATCHUP_MARK);
-        if (!page.title.includes(MATCHUP_MARK)) throw new FBrefError("failed", "Not a head-to-head page.");
-        const table2 = historyTable(page);
-        const history2 = table2 ? readHistory(table2) : { matches: [] };
-        keepFbref(pairKey2, history2.matches.length ? (
-          /** @type {any} */
-          history2
-        ) : { teams, matches: [] });
-      });
-      return "";
-    } catch (err) {
-      console.warn("[FBref Tools] FBref head-to-head:", err);
-      const kind = err instanceof FBrefError ? err.kind : "failed";
-      if (kind === "check") GM_openInTab(FBREF + path, { active: true, insert: true });
-      return { check: "fbref check", paused: "fbref refused", refused: "fbref refused" }[kind] || "fbref failed";
-    }
-  }
-
   // src/domain/past-meetings/history-merge.js
   var MIN_NAME = 0.6;
   var MIN_OVERLAP = 0.6;
@@ -5418,6 +5393,35 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
     out.added = olderMeetings(fb, wf, out.names);
     out.ok = true;
     return out;
+  }
+
+  // src/domain/past-meetings/fbref-meetings.js
+  var keptFbref = (pairKey2) => read("fbrefMeetings")[pairKey2] || null;
+  var allKeptFbref = () => read("fbrefMeetings");
+  function keepFbref(pairKey2, { teams, matches: matches2 }) {
+    const kept = matches2.map(({ dateStr, home, away, score }) => ({ dateStr, home, away, score }));
+    write("fbrefMeetings", { ...read("fbrefMeetings"), [pairKey2]: { at: Date.now(), teams, matches: kept } });
+  }
+  async function readFbref(pairKey2, path, teams) {
+    const kept = () => keptFbref(pairKey2);
+    try {
+      await askFBref(kept, async () => {
+        const page = await fetchFBref(path, MATCHUP_MARK);
+        if (!page.title.includes(MATCHUP_MARK)) throw new FBrefError("failed", "Not a head-to-head page.");
+        const table2 = historyTable(page);
+        const history2 = table2 ? readHistory(table2) : { matches: [] };
+        keepFbref(pairKey2, history2.matches.length ? (
+          /** @type {any} */
+          history2
+        ) : { teams, matches: [] });
+      });
+      return "";
+    } catch (err) {
+      console.warn("[FBref Tools] FBref head-to-head:", err);
+      const kind = err instanceof FBrefError ? err.kind : "failed";
+      if (kind === "check") openTab(FBREF + path, { front: true });
+      return { check: "fbref check", paused: "fbref refused", refused: "fbref refused" }[kind] || "fbref failed";
+    }
   }
 
   // src/domain/past-meetings/worldfootball-store.js
@@ -5771,9 +5775,10 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
       };
       const timer = front ? void 0 : setTimeout(() => done(null), WAIT);
       asked = { seen: (visit) => answers(visit) && done(visit), giveUp: () => done(null) };
-      const mine = GM_openInTab(WORLDFOOTBALL + path, { active: front, insert: true });
+      const mine = openTab(WORLDFOOTBALL + path, { front });
       tab = mine;
       if (mine) mine.onclose = () => tab === mine && done(null);
+      else done(null);
     });
   }
   function giveUp() {
@@ -5794,7 +5799,7 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
       const visit = await openPage(matchPath(game), { front: false, answers: (v) => v.url.includes(`/ma${game.id}/`) });
       if (!visit) return "no answer";
       if (visit.problem) {
-        GM_openInTab(WORLDFOOTBALL + matchPath(game), { active: true, insert: true });
+        openTab(WORLDFOOTBALL + matchPath(game), { front: true });
         return visit.problem;
       }
       for (let n2 = 0; visit.count && n2 < LOOKS && !hasList(game); n2++) await sleep(SETTLE2);
@@ -5810,6 +5815,81 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
   function pageByHand(match) {
     const game = findGame(match);
     return { url: WORLDFOOTBALL + (game ? matchPath(game) : dayPath2(match.date)), wfMatchId: game ? game.id : null };
+  }
+
+  // src/domain/past-meetings/reading.js
+  var GAP6 = 1e4;
+  var ENDS_ALL = ["check", "blocked", "fbref check", "fbref refused"];
+  async function readOne(job) {
+    try {
+      return await readMeetings(job) || await readFbref(job.pairKey, job.path, job.teams);
+    } catch (err) {
+      console.warn("[FBref Tools] Past meetings:", err);
+      return "unexpected";
+    }
+  }
+  function createReading({ pageDate, wantsToWarm: wantsToWarm2, onChange: onChange2, onRead, onEnd }) {
+    const states = /* @__PURE__ */ new Map();
+    const queue = [];
+    let busy = false;
+    let warming = false;
+    const isActive = (id) => ["waiting", "reading"].includes(states.get(id));
+    async function warm() {
+      warming = true;
+      const coming = warmUp(pageDate);
+      onChange2();
+      try {
+        return await coming;
+      } finally {
+        warming = false;
+        onChange2();
+      }
+    }
+    async function isReadyFor(jobs) {
+      const { ready, games } = worldfootballState(pageDate);
+      if (busy || ready || games && jobs.every(needsNoPage)) return true;
+      return await wantsToWarm2() && await warm();
+    }
+    async function read2(jobs) {
+      if (warming || !await isReadyFor(jobs)) return false;
+      const fresh2 = jobs.filter((job) => !isActive(job.id));
+      fresh2.forEach((job) => states.set(job.id, "waiting"));
+      queue.push(...fresh2);
+      if (!busy) void work();
+      onChange2();
+      return true;
+    }
+    async function work() {
+      busy = true;
+      while (queue.length) {
+        const job = queue.shift();
+        const asksNothing = needsNoPage(job) && !!keptFbref(job.pairKey);
+        states.set(job.id, "reading");
+        onChange2();
+        const wrong = await readOne(job);
+        if (states.get(job.id) === "reading") settle2(job, wrong);
+        onChange2();
+        if (queue.length && !asksNothing) await sleep(GAP6);
+      }
+      busy = false;
+      onChange2();
+    }
+    function settle2(job, wrong) {
+      if (wrong && !ENDS_ALL.includes(wrong)) return states.set(job.id, wrong);
+      states.delete(job.id);
+      if (!wrong) return onRead();
+      stop([...states.keys()]);
+      return onEnd(wrong);
+    }
+    function stop(ids) {
+      const reading = ids.some((id) => states.get(id) === "reading");
+      const left2 = queue.filter((job) => !ids.includes(job.id));
+      queue.splice(0, queue.length, ...left2);
+      ids.filter(isActive).forEach((id) => states.delete(id));
+      if (reading) giveUp();
+      onChange2();
+    }
+    return { read: read2, stop, warm, isActive, stateOf: (id) => states.get(id), isBusy: () => busy, isWarming: () => warming };
   }
 
   // src/domain/past-meetings/worldfootball-ui/review.js
@@ -6374,14 +6454,15 @@ ${worldfootballStyles(D, t, g)}
   }
 
   // src/pages/daily-history.js
-  var GAP6 = 1e4;
   var HISTORY = { label: "History", tip: "All past meetings of the two teams, from worldfootball and FBref" };
   var WRONG = {
     "not recognised": "This match was not recognised in worldfootball’s list of the day. Click to find it by hand; your pick is remembered.",
     "fbref failed": "FBref’s head-to-head page could not be read. Click to try again.",
+    unexpected: "Something unexpected went wrong. Click to try again.",
     "no answer": "No answer from worldfootball. Click to open the page.",
     "no meetings": "No past meetings found on worldfootball’s page. Click to look at it."
   };
+  var AGAIN = ["fbref failed", "unexpected"];
   var STOPPED = {
     "fbref check": {
       title: "FBref asks for a browser check",
@@ -6426,30 +6507,44 @@ ${worldfootballStyles(D, t, g)}
     td.fd-hist-col button[data-look="wrong"] { color: ${COLOR.red}; font-weight: 600; }
 `;
   var pathOf = (info) => matchupPath(info.record.url, info.h2hKey);
-  var matchOfRow2 = (info) => ({
+  var jobOf = (info) => ({
+    id: info.id,
     date: info.record.date,
     utc: info.utc,
     women: info.record.women,
     homeNames: info.homeNames,
     awayNames: info.awayNames,
-    pairKey: info.h2hKey
+    pairKey: info.h2hKey,
+    path: pathOf(info),
+    teams: [info.record.home, info.record.away]
   });
+  var wantsToWarm = () => ask({
+    title: ["Warm up worldfootball first?"],
+    body: [
+      el(
+        "p",
+        { class: "fd-ask-note" },
+        "Its list of the day opens in front. If it asks for a browser check, confirm it. The tab then closes, and the reading starts by itself."
+      )
+    ],
+    yes: "Open worldfootball"
+  });
+  function tellWhyStopped(problem) {
+    const { title, text: text3 } = STOPPED[problem];
+    const until = problem === "fbref refused" ? ` It can go on at ${localClock(pausedUntil())}.` : "";
+    void ask({ title: [title], body: [el("p", { class: "fd-ask-note" }, text3, until)], yes: "OK", no: "" });
+  }
   function createHistory({ infoOf: infoOf2, pageDate, onRead }) {
     const POWER_NUMBER = {
       label: `Power no. ${Number(pageDate.slice(8))}`,
       tip: "The team that has won on this day of the month, in any month, and never lost to the other"
     };
-    const running = /* @__PURE__ */ new Map();
     const leagues3 = /* @__PURE__ */ new Map();
-    const queue = [];
-    let busy = false;
-    let warming = false;
     const bar2 = el("div", { id: "fd-warm" });
-    const state = () => worldfootballState(pageDate);
-    const isActive = (id) => ["waiting", "reading"].includes(running.get(id));
+    const reading = createReading({ pageDate, wantsToWarm, onChange: () => render(), onRead, onEnd: tellWhyStopped });
     function status() {
-      const { ready, at, games, problem } = state();
-      const waitsForOwner = warming && problem !== "blocked";
+      const { ready, at, games, problem } = worldfootballState(pageDate);
+      const waitsForOwner = reading.isWarming() && problem !== "blocked";
       if (waitsForOwner) return ["waiting for worldfootball’s page: confirm its browser check, if there is one"];
       if (problem) return [el("span", { class: "fd-warm-wrong" }, STOPPED[problem].title)];
       const list2 = games ? ` · list of the day saved, ${games} matches` : "";
@@ -6461,81 +6556,16 @@ ${worldfootballStyles(D, t, g)}
       if (!place) return;
       if (bar2.nextElementSibling !== place) place.before(bar2);
       const title = "Opens worldfootball’s list of this day in front, so that you can pass a browser check";
-      bar2.replaceChildren(button("🌐 Warm up worldfootball", warm, { title, disabled: busy }), ...status());
-    }
-    async function warm() {
-      warming = true;
-      const coming = warmUp(pageDate);
-      renderBar();
-      const came = await coming;
-      warming = false;
-      renderBar();
-      return came;
-    }
-    const wantsToWarm = () => ask({
-      title: ["Warm up worldfootball first?"],
-      body: [
-        el(
-          "p",
-          { class: "fd-ask-note" },
-          "Its list of the day opens in front. If it asks for a browser check, confirm it. The tab then closes, and the reading starts by itself."
-        )
-      ],
-      yes: "Open worldfootball"
-    });
-    async function read2(infos) {
-      if (warming) return false;
-      const asksWorldfootball = !state().games || infos.some((info) => !needsNoPage(matchOfRow2(info)));
-      if (!busy && asksWorldfootball && !state().ready && !(await wantsToWarm() && await warm())) return false;
-      const fresh2 = infos.filter((info) => !isActive(info.id));
-      fresh2.forEach((info) => running.set(info.id, "waiting"));
-      queue.push(...fresh2);
-      if (!busy) work().catch((err) => console.warn("[FBref Tools] worldfootball:", err));
-      render();
-      return true;
-    }
-    async function work() {
-      busy = true;
-      while (queue.length) {
-        const info = queue.shift();
-        const match = matchOfRow2(info);
-        const quick = needsNoPage(match) && !!keptFbref(info.h2hKey);
-        running.set(info.id, "reading");
-        render();
-        const wrong = await readMeetings(match) || await readFbref(info.h2hKey, pathOf(info), [info.record.home, info.record.away]);
-        if (running.get(info.id) !== "reading") continue;
-        if (wrong && !STOPPED[wrong]) running.set(info.id, wrong);
-        else running.delete(info.id);
-        if (!wrong) onRead();
-        if (STOPPED[wrong]) stopFor(wrong);
-        render();
-        if (queue.length && !quick) await sleep(GAP6);
-      }
-      busy = false;
-      render();
-    }
-    function stop(ids) {
-      const reading = ids.some((id) => running.get(id) === "reading");
-      const left2 = queue.filter((info) => !ids.includes(info.id));
-      queue.splice(0, queue.length, ...left2);
-      ids.filter(isActive).forEach((id) => running.delete(id));
-      if (reading) giveUp();
-      render();
-    }
-    function stopFor(problem) {
-      stop([...running.keys()]);
-      const { title, text: text3 } = STOPPED[problem];
-      const until = problem === "fbref refused" ? ` It can go on at ${localClock(pausedUntil())}.` : "";
-      void ask({ title: [title], body: [el("p", { class: "fd-ask-note" }, text3, until)], yes: "OK", no: "" });
+      bar2.replaceChildren(button("🌐 Warm up worldfootball", reading.warm, { title, disabled: reading.isBusy() }), ...status());
     }
     function toRead(table2, meetingsOf) {
       const infos = [...table2.querySelectorAll("tbody tr")].map((row4) => infoOf2(row4)).filter((info) => info && info.h2hKey);
       const ahead = infos.filter((info) => !info.record.score);
-      return (ahead.length ? ahead : infos).filter((info) => !meetingsOf(info.h2hKey) && !running.has(info.id));
+      return (ahead.length ? ahead : infos).filter((info) => !meetingsOf(info.h2hKey) && !reading.stateOf(info.id));
     }
     async function readLeague(table2) {
       const infos = toRead(table2, savedMeetings());
-      if (!await read2(infos)) return;
+      if (!await reading.read(infos.map(jobOf))) return;
       leagues3.set(
         table2,
         infos.map((info) => info.id)
@@ -6544,13 +6574,13 @@ ${worldfootballStyles(D, t, g)}
     }
     function leagueButtons(table2, meetingsOf) {
       const ids = leagues3.get(table2) || [];
-      const left2 = ids.filter(isActive).length;
+      const left2 = ids.filter(reading.isActive).length;
       const props = { class: "fd-league-history" };
       if (left2)
         return [
           button(`⚡ Power dates · ${ids.length - left2} of ${ids.length}`, () => {
           }, { ...props, disabled: true }),
-          button("stop", () => stop(ids), { ...props, title: "What has been read stays" })
+          button("stop", () => reading.stop(ids), { ...props, title: "What has been read stays" })
         ];
       const n2 = toRead(table2, meetingsOf).length;
       const title = "Reads all past meetings of these matches, from worldfootball in a background tab and from FBref, one match after another";
@@ -6563,15 +6593,14 @@ ${worldfootballStyles(D, t, g)}
       heading2.append(...leagueButtons(table2, meetingsOf));
     }
     function openByHand(info) {
-      const match = matchOfRow2(info);
-      const { url, wfMatchId } = pageByHand(match);
-      const fbrefUrl = pathOf(info) + RETURN_HASH;
-      saveWorldfootballDetour({ ...match, teams: [info.record.home, info.record.away], fbrefUrl, wfMatchId });
-      GM_openInTab(url, { active: true, insert: true });
+      const job = jobOf(info);
+      const { url, wfMatchId } = pageByHand(job);
+      saveWorldfootballDetour({ ...job, fbrefUrl: job.path + RETURN_HASH, wfMatchId });
+      openTab(url, { front: true });
     }
     function found(info, { ok, meetings: meetings2 }) {
       if (!ok) {
-        const open = () => GM_openInTab(`https://fbref.com${pathOf(info)}${RETURN_HASH}`, { active: true, insert: true });
+        const open = () => openTab(FBREF + pathOf(info) + RETURN_HASH, { front: true });
         const title = "worldfootball’s list doesn’t match FBref’s meetings. Click to decide on the match’s head-to-head page.";
         return { v: "⚠", look: "wrong", title, click: open };
       }
@@ -6589,17 +6618,14 @@ ${worldfootballStyles(D, t, g)}
       return { v: `⚡ ${dates.length}`, look: "power", title: `Power dates on ${when}: ${years} · ${saved}` };
     }
     function lookOf(info, history2) {
-      const now = running.get(info.id);
+      const now = reading.stateOf(info.id);
       if (now === "waiting") return { v: "waiting", look: now, title: "After the matches before it" };
       if (now === "reading") return { v: "⏳", look: now, title: "Reading worldfootball, in a background tab, and FBref…" };
       if (history2) return found(info, history2);
-      const again = () => {
-        running.delete(info.id);
-        return read2([info]);
-      };
-      if (now) return { v: "⚠", look: "wrong", title: WRONG[now], click: now === "fbref failed" ? again : () => openByHand(info) };
+      const read2 = () => reading.read([jobOf(info)]);
+      if (now) return { v: "⚠", look: "wrong", title: WRONG[now], click: AGAIN.includes(now) ? read2 : () => openByHand(info) };
       const title = "Read all past meetings, from worldfootball in a background tab and from FBref";
-      return { v: "read", look: "none", title, click: () => read2([info]) };
+      return { v: "read", look: "none", title, click: read2 };
     }
     function fill2(cell, info, history2) {
       const { v, look: look2, title, click } = lookOf(info, history2);
@@ -7530,7 +7556,7 @@ ${worldfootballStyles(D, t, g)}
   }
 
   // src/main.js
-  var VERSION = "3.20.2";
+  var VERSION = "3.20.3";
   var WORLDFOOTBALL_PAGES = { test: (p) => WORLDFOOTBALL_DAY_PAGES.test(p) || WORLDFOOTBALL_H2H_PAGES.test(p) };
   var MODULES = [
     { name: "Daily Match Watchlist", host: "fbref.com", pages: DAILY_PAGES, run: () => runDaily({ version: VERSION }) },

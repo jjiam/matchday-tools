@@ -223,6 +223,52 @@ test('no answer, or its tab closed: ⚠ on that row, and the next match is read'
     await ctx.close();
 });
 
+test('a tab that can’t be opened: ⚠ on that row, and the reading goes on instead of getting stuck', async () => {
+    const { ctx, page, errors, cell } = await openDay(ready);
+    await page.evaluate(() => {
+        const works = window.GM_openInTab;
+        window.GM_openInTab = () => {
+            window.GM_openInTab = works; // refused once
+            throw new Error('refused');
+        };
+    });
+    await cell.click();
+    await page.waitForFunction(() => document.querySelector('[data-look="wrong"]'), null, { timeout: 4000 });
+    assert.equal(await page.locator('#fd-warm button').first().isDisabled(), false);
+    await cell.click(); // by hand
+    assert.equal((await tabs(page))[0].front, true);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+});
+
+test('something unexpected while reading: ⚠ on that row, a click tries again, and the others are read', async () => {
+    const { ctx, page, cell } = await openDay(async p => {
+        await ready(p);
+        await p.evaluate(() => {
+            const get = window.GM_getValue;
+            window.__broken = false;
+            window.GM_getValue = (key, ...rest) => {
+                if (window.__broken && key === 'fbt_worldfootballLists') {
+                    window.__broken = false; // once
+                    throw new Error('storage');
+                }
+                return get(key, ...rest);
+            };
+        });
+    });
+    await cell.click();
+    await waitFor(page, 1);
+    await page.evaluate(() => (window.__broken = true));
+    await visit(page, LIST.url, 2);
+    await page.waitForFunction(() => document.querySelector('[data-look="wrong"]'), null, { timeout: 4000 });
+    assert.match(await cell.getAttribute('title'), /unexpected/);
+    await cell.click();
+    await waitFor(page, 2);
+    await listComes(page);
+    await page.waitForFunction(() => document.querySelector('[data-look="power"]'), null, { timeout: 4000 });
+    await ctx.close();
+});
+
 test('the warm-up tab closed by hand: nothing is held, and nothing is read', async () => {
     const { ctx, page, cell } = await openDay();
     await cell.click();
