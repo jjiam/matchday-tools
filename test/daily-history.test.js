@@ -433,26 +433,44 @@ test('worldfootball read already: only FBref is asked, without a warm-up; its li
     await ctx.close();
 });
 
-for (const [name, answer] of [
-    ['refuses', { status: 429, body: 'rate limit' }],
-    ['asks for a browser check', { status: 200, body: '<title>Just a moment...</title>' }],
-])
-    test(`FBref ${name}: the reading stops with a message, and nothing more is asked`, async () => {
-        const { ctx, page, cell } = await openDay(ready, answer);
-        await cell.click();
-        await waitFor(page, 1);
-        await page.locator('.fd-hist-col button[data-look="none"]').first().click();
-        await listComes(page);
-        await page.locator('.fd-ask').waitFor();
-        assert.match(await page.locator('.fd-ask').innerText(), /^FBref asks the script to slow down/);
-        await page.click('.fd-ask-yes');
-        assert.equal(await page.locator('[data-look="waiting"], [data-look="reading"]').count(), 0);
-        assert.deepEqual(await look(cell), ['none', 'read']);
-        await cell.click();
-        await page.locator('.fd-ask').waitFor();
-        assert.equal(ctx.__asked.length, 1, 'not asked again');
-        await ctx.close();
+test('FBref refuses: the reading stops with a message, and nothing more is asked for an hour', async () => {
+    const { ctx, page, cell } = await openDay(ready, { status: 429, body: 'rate limit' });
+    await cell.click();
+    await waitFor(page, 1);
+    await page.locator('.fd-hist-col button[data-look="none"]').first().click();
+    await listComes(page);
+    await page.locator('.fd-ask').waitFor();
+    assert.match(await page.locator('.fd-ask').innerText(), /^FBref asks the script to slow down[^]*It can go on at 0?3:30/);
+    await page.click('.fd-ask-yes');
+    assert.equal(await page.locator('[data-look="waiting"], [data-look="reading"]').count(), 0);
+    assert.deepEqual(await look(cell), ['none', 'read']);
+    await cell.click();
+    await page.locator('.fd-ask').waitFor();
+    assert.equal(ctx.__asked.length, 1, 'not asked again');
+    await ctx.close();
+});
+
+test('FBref asks for a browser check: the head-to-head page opens in front; once passed, a click goes on', async () => {
+    const { ctx, page, cell } = await openDay(ready, { status: 403, body: '<title>Just a moment...</title>' });
+    await cell.click();
+    await waitFor(page, 1);
+    await listComes(page);
+    await page.locator('.fd-ask').waitFor();
+    assert.match(await page.locator('.fd-ask').innerText(), /^FBref asks for a browser check/);
+    assert.deepEqual((await tabs(page))[1], {
+        url: 'https://fbref.com/en/stathead/matchup/teams/69d84c29/3ae11b52/Braga-vs-FK-Egnatia-History',
+        front: true,
+        closed: false,
     });
+    await page.click('.fd-ask-yes');
+    // Passed: FBref answers again, and no hour has to go by.
+    await ctx.route('https://fbref.com/en/stathead/matchup/teams/**', route =>
+        route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: fbrefPage(BOTH) }),
+    );
+    await cell.click();
+    await page.waitForFunction(() => document.querySelector('[data-look="power"]'));
+    await ctx.close();
+});
 
 test('worldfootball’s pages say that they have come, and with how much; Cloudflare’s two pages are told apart', async () => {
     const H2H = '/match-report/co50/netherlands-eerste-divisie/ma12136399/fc-emmen_helmond-sport/head-to-head/';

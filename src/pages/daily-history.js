@@ -3,7 +3,7 @@
 import { COLOR, FONT, MONTHS, ask, button, buttonColours, el, localClock } from '../infrastructure/dom/index.js';
 import { powerNumber, powerOf } from '../domain/day-numbers/index.js';
 import { onChange } from '../infrastructure/storage/index.js';
-import { extraCells, firstCompetition, headingOf, matchupPath, scheduleTables } from '../adapters/fbref/index.js';
+import { extraCells, firstCompetition, headingOf, matchupPath, pausedUntil, scheduleTables } from '../adapters/fbref/index.js';
 import {
     RETURN_HASH,
     giveUp,
@@ -30,8 +30,12 @@ const WRONG = {
     'no answer': 'No answer from worldfootball. Click to open the page.',
     'no meetings': 'No past meetings found on worldfootball’s page. Click to look at it.',
 };
-// Nothing more can be read: Cloudflare's two pages until the owner has seen to it, and a refusal of FBref for an hour.
+// Nothing more can be read: Cloudflare's pages until the owner has seen to it, and a refusal of FBref for an hour.
 const STOPPED = {
+    'fbref check': {
+        title: 'FBref asks for a browser check',
+        text: 'The reading has stopped. The match’s head-to-head page is open in a new tab: confirm the check there, then click ⚡ again. What has been read stays.',
+    },
     'fbref refused': {
         title: 'FBref asks the script to slow down',
         text: 'The reading has stopped, and the script asks FBref for nothing for an hour. What has been read stays.',
@@ -183,7 +187,8 @@ export function createHistory({ infoOf, pageDate, onRead }) {
     function stopFor(problem) {
         stop([...running.keys()]);
         const { title, text } = STOPPED[problem];
-        void ask({ title: [title], body: [el('p', { class: 'fd-ask-note' }, text)], yes: 'OK', no: '' });
+        const until = problem === 'fbref refused' ? ` It can go on at ${localClock(pausedUntil())}.` : '';
+        void ask({ title: [title], body: [el('p', { class: 'fd-ask-note' }, text, until)], yes: 'OK', no: '' });
     }
 
     // ── A whole league ──

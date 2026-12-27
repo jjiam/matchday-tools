@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         FBref Tools — Daily Watchlist + Day Numbers
 // @namespace    http://tampermonkey.net/
-// @version      3.19.1
+// @version      3.19.2
 // @description  FBref daily pages: match watchlist with odds, xG and power dates. FBref head-to-head pages: Day Numbers (with older meetings from worldfootball.net) and the Astro board.
 // @author       AI Collaborator
 // @homepageURL  https://github.com/jjiam/matchday-tools
@@ -1242,9 +1242,10 @@
   var pausedUntil = () => Math.max(0, Number(requests().pausedUntil) || 0);
   var noteRequest = () => write("fbrefRequests", { ...requests(), lastAt: Date.now() });
   var pauseUntil = (time) => write("fbrefRequests", { ...requests(), pausedUntil: time });
-  var isChallenge = (html, mark) => !html.includes(mark) && /challenge-platform|cf-chl|Just a moment|rate limit/i.test(html);
+  var isCheck = (html) => html.includes("_cf_chl_opt") || /<title>Just a moment/i.test(html);
+  var isRefusal = (html, mark) => !html.includes(mark) && /rate limit|too many requests/i.test(html);
   var FBrefError = class extends Error {
-    /** @param {'paused'|'refused'|'failed'} kind */
+    /** @param {'check'|'paused'|'refused'|'failed'} kind */
     constructor(kind, message) {
       super(message);
       this.kind = kind;
@@ -1280,9 +1281,10 @@
   }
   async function fetchFBref(path, mark) {
     const { html, status, ok } = await fetchPage(path);
-    if ([403, 429, 503].includes(status) || isChallenge(html, mark)) {
+    if (isCheck(html)) throw new FBrefError("check", "FBref asks for a browser check. Open one of its pages, then try again.");
+    if ([403, 429, 503].includes(status) || isRefusal(html, mark)) {
       pauseUntil(Date.now() + PAUSE);
-      throw new FBrefError("refused", "FBref refused the request (too many requests or a browser check). Paused for an hour.");
+      throw new FBrefError("refused", "FBref refused the request (too many requests). Paused for an hour.");
     }
     if (!ok) throw new FBrefError("failed", `FBref answered ${status}.`);
     return new DOMParser().parseFromString(html, "text/html");
@@ -5325,7 +5327,9 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
       return "";
     } catch (err) {
       console.warn("[FBref Tools] FBref head-to-head:", err);
-      return err instanceof FBrefError && err.kind !== "failed" ? "fbref refused" : "fbref failed";
+      const kind = err instanceof FBrefError ? err.kind : "failed";
+      if (kind === "check") GM_openInTab(FBREF + path, { active: true, insert: true });
+      return { check: "fbref check", paused: "fbref refused", refused: "fbref refused" }[kind] || "fbref failed";
     }
   }
 
@@ -6355,6 +6359,10 @@ ${worldfootballStyles(D, t, g)}
     "no meetings": "No past meetings found on worldfootball’s page. Click to look at it."
   };
   var STOPPED = {
+    "fbref check": {
+      title: "FBref asks for a browser check",
+      text: "The reading has stopped. The match’s head-to-head page is open in a new tab: confirm the check there, then click ⚡ again. What has been read stays."
+    },
     "fbref refused": {
       title: "FBref asks the script to slow down",
       text: "The reading has stopped, and the script asks FBref for nothing for an hour. What has been read stays."
@@ -6493,7 +6501,8 @@ ${worldfootballStyles(D, t, g)}
     function stopFor(problem) {
       stop([...running.keys()]);
       const { title, text: text3 } = STOPPED[problem];
-      void ask({ title: [title], body: [el("p", { class: "fd-ask-note" }, text3)], yes: "OK", no: "" });
+      const until = problem === "fbref refused" ? ` It can go on at ${localClock(pausedUntil())}.` : "";
+      void ask({ title: [title], body: [el("p", { class: "fd-ask-note" }, text3, until)], yes: "OK", no: "" });
     }
     function toRead(table2, meetingsOf) {
       const infos = [...table2.querySelectorAll("tbody tr")].map((row4) => infoOf2(row4)).filter((info) => info && info.h2hKey);
@@ -7497,7 +7506,7 @@ ${worldfootballStyles(D, t, g)}
   }
 
   // src/main.js
-  var VERSION = "3.19.1";
+  var VERSION = "3.19.2";
   var WORLDFOOTBALL_PAGES = { test: (p) => WORLDFOOTBALL_DAY_PAGES.test(p) || WORLDFOOTBALL_H2H_PAGES.test(p) };
   var MODULES = [
     { name: "Daily Match Watchlist", host: "fbref.com", pages: DAILY_PAGES, run: () => runDaily({ version: VERSION }) },
