@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         FBref Tools — Daily Watchlist + Day Numbers
 // @namespace    http://tampermonkey.net/
-// @version      3.21.0
+// @version      3.21.1
 // @description  FBref daily pages: match watchlist with odds, xG and power dates. FBref head-to-head pages: Day Numbers (with older meetings from worldfootball.net) and the Astro board.
 // @author       AI Collaborator
 // @homepageURL  https://github.com/jjiam/matchday-tools
@@ -1168,7 +1168,7 @@
   var hasScore = (row4) => /\d/.test(cellText(cells(row4).scoreCell));
   function gamesIn(table2, wanted) {
     const women = isWomenMatchup(table2);
-    const rows = [...table2.querySelectorAll("tbody tr")].filter(wanted);
+    const rows = [...table2.querySelectorAll("tbody tr")].filter((row4) => wanted(row4));
     const games = rows.map((row4) => gameOfRow(row4)).filter(Boolean);
     return games.map((game) => ({ ...game, women })).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
   }
@@ -7568,7 +7568,7 @@ ${worldfootballStyles(D, t, g)}
   }
 
   // src/main.js
-  var VERSION = "3.21.0";
+  var VERSION = "3.21.1";
   var WORLDFOOTBALL_PAGES = { test: (p) => WORLDFOOTBALL_DAY_PAGES.test(p) || WORLDFOOTBALL_H2H_PAGES.test(p) };
   var MODULES = [
     { name: "Daily Match Watchlist", host: "fbref.com", pages: DAILY_PAGES, run: () => runDaily({ version: VERSION }) },

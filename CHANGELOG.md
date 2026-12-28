@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.21.1 — 2026-12-28
+
+- A small point from SonarQube Cloud in 3.21.0; nothing you can see.
+
 ## 3.21.0 — 2026-12-28
 
 - **The home team is easy to see** on head-to-head pages: it comes first and has a house (⌂) after its name, in recent form, the

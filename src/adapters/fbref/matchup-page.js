@@ -193,7 +193,7 @@ const hasScore = row => /\d/.test(cellText(cells(row).scoreCell));
 // The games in these rows, soonest first, each with `women`.
 function gamesIn(table, wanted) {
     const women = isWomenMatchup(table);
-    const rows = [...table.querySelectorAll('tbody tr')].filter(wanted);
+    const rows = [...table.querySelectorAll('tbody tr')].filter(row => wanted(row));
     const games = rows.map(row => gameOfRow(row)).filter(Boolean);
     return games.map(game => ({ ...game, women })).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
 }
