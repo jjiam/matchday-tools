@@ -121,9 +121,9 @@ an hour before asking again.
 
 ## Astro tab (head-to-head pages)
 
-An **Astro** tab sits right after **Analyze**. It shows the next game: the earliest row without a score from today on (FBref lists the latest first, so with two unplayed rows it is the lower one).
+An **Astro** tab sits right after **Analyze**. It shows the next game: today's, else the first one after it, by date.
 
-**previous game**, beside the title, shows the last game that was played in its place, with its own date, venue and place; **next game**
+**previous game**, beside the title, shows the last game before today in its place (by date, as FBref's score can come late; one that was called off doesn't count), with its own date, venue and place; **next game**
 goes back. On a board (whole-sign or Sripati) the other game's chart is drawn at once, when its place is found. Older games often have
 no kick-off time on FBref; then there is nothing to calculate.
 

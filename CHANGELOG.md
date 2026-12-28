@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.20.4 — 2026-12-28
+
+- Astro takes the next and the previous game by date. A game played yesterday without its score on FBref yet was skipped: "previous" went
+  one game too far back. Today's game stays the next one until the day is over; games that were called off don't count.
+- On a page without a game ahead, Astro opens with the previous one.
+- Tests: 391 → 392.
+
 ## 3.20.3 — 2026-12-27
 
 - Reading past meetings no longer gets stuck when something unexpected goes wrong (e.g. a tab that can't be opened): the match gets a ⚠

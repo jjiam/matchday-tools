@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         FBref Tools — Daily Watchlist + Day Numbers
 // @namespace    http://tampermonkey.net/
-// @version      3.20.3
+// @version      3.20.4
 // @description  FBref daily pages: match watchlist with odds, xG and power dates. FBref head-to-head pages: Day Numbers (with older meetings from worldfootball.net) and the Astro board.
 // @author       AI Collaborator
 // @homepageURL  https://github.com/jjiam/matchday-tools
@@ -1159,16 +1159,18 @@
     };
   }
   var hasScore = (row4) => /\d/.test(cellText(cells(row4).scoreCell));
-  function gamesIn(table2, played) {
+  function gamesIn(table2, wanted) {
     const women = isWomenMatchup(table2);
-    const rows = [...table2.querySelectorAll("tbody tr")].filter((row4) => hasScore(row4) === played);
+    const rows = [...table2.querySelectorAll("tbody tr")].filter(wanted);
     const games = rows.map((row4) => gameOfRow(row4)).filter(Boolean);
     return games.map((game) => ({ ...game, women })).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
   }
-  var readUpcoming = (table2) => gamesIn(table2, false);
-  function previousGame(table2) {
-    const last = gamesIn(table2, true).pop();
-    return last ? { ...last, played: true } : null;
+  var readUpcoming = (table2) => gamesIn(table2, (row4) => !hasScore(row4));
+  function gamesAround(table2, today) {
+    const calledOff = (row4) => !hasScore(row4) && UNPLAYABLE.test(cellText(row4.querySelector('[data-stat="notes"]')));
+    const games = gamesIn(table2, (row4) => !calledOff(row4));
+    const previous = games.filter((game) => game.date < today).pop();
+    return { next: games.find((game) => game.date >= today) || null, previous: previous ? { ...previous, past: true } : null };
   }
   function nextGame(upcoming2, today) {
     return upcoming2.find((u) => u.date >= today) || upcoming2[upcoming2.length - 1] || null;
@@ -4854,7 +4856,7 @@ ${sourceOf(x)}` };
     ["Competition", [game.comp, game.round !== game.comp && game.round].filter(Boolean).join(" · ") || "—"],
     ["Date", `${longDate(game.date)} (${game.date})`],
     ["Venue", game.venue || "—"],
-    ["Local kick-off", game.localTime ? el("span", {}, strong(game.localTime), " venue time") : `not on FBref${game.played ? "" : " yet"}`],
+    ["Local kick-off", game.localTime ? el("span", {}, strong(game.localTime), " venue time") : `not on FBref${game.past ? "" : " yet"}`],
     ["UTC offset", offsetOf(game)],
     ["Kick-off (UTC)", game.utc ? strong(utcStamp(game.utc)) : "—"],
     ["Your time", game.utc ? yourTime(game.utc) : "—"]
@@ -4884,7 +4886,7 @@ ${sourceOf(x)}` };
     let [kickOff] = times;
     const swapLink = (page) => swap ? button(swap.label, () => swap.go(page), { class: "fa-swap" }) : null;
     function calculate(straightOn = false) {
-      const noTime = game.played ? "FBref has no kick-off time for this game" : "No kick-off time on FBref yet";
+      const noTime = game.past ? "FBref has no kick-off time for this game" : "No kick-off time on FBref yet";
       if (!kickOff) return form.say(`${noTime}, so there is nothing to calculate.`, "err");
       const place = form.coordinates();
       if (!place) return form.say("Enter a latitude and longitude first.", "err");
@@ -4909,7 +4911,7 @@ ${sourceOf(x)}` };
       el(
         "h3",
         { class: "fd-title" },
-        `🔭 Astro — ${game.played ? "previous" : "next"} game`,
+        `🔭 Astro — ${game.past ? "previous" : "next"} game`,
         game.women ? womenBadge() : null,
         swapLink(0)
       ),
@@ -4942,8 +4944,7 @@ ${sourceOf(x)}` };
     const close = button("✕", () => panel.remove(), { class: "fa-close", title: "Close" });
     const anchor = document.getElementById("fd-dashboard") || panelSpot(table2);
     anchor.parentNode.insertBefore(panel, anchor);
-    const next = nextGame(readUpcoming(table2), todayISO());
-    const previous = previousGame(table2);
+    const { next, previous } = gamesAround(table2, todayISO());
     function open(game, page = 0) {
       const other = game === next ? previous : next;
       const swap = other && { label: `${other === next ? "next" : "previous"} game`, go: (from) => open(other, from) };
@@ -4951,12 +4952,8 @@ ${sourceOf(x)}` };
       panel.replaceChildren(close, ...pages);
       void start(page);
     }
-    if (next) return open(next);
-    panel.append(
-      close,
-      el("h3", { class: "fd-title" }, "🔭 Astro", previous ? button("previous game", () => open(previous), { class: "fa-swap" }) : null),
-      el("p", { class: "fa-muted" }, "No upcoming game on this page: every row in the history already has a score.")
-    );
+    if (next || previous) return open(next || previous);
+    panel.append(close, el("h3", { class: "fd-title" }, "🔭 Astro"), el("p", { class: "fa-muted" }, "No game with a date on this page."));
   }
 
   // src/astro/panel/places-settings.js
@@ -7556,7 +7553,7 @@ ${worldfootballStyles(D, t, g)}
   }
 
   // src/main.js
-  var VERSION = "3.20.3";
+  var VERSION = "3.20.4";
   var WORLDFOOTBALL_PAGES = { test: (p) => WORLDFOOTBALL_DAY_PAGES.test(p) || WORLDFOOTBALL_H2H_PAGES.test(p) };
   var MODULES = [
     { name: "Daily Match Watchlist", host: "fbref.com", pages: DAILY_PAGES, run: () => runDaily({ version: VERSION }) },

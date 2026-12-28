@@ -464,3 +464,29 @@ test('previous game without a kick-off time on FBref: said when it is to be calc
     assert.match(await page.locator('#fd-astro .fa-msg').textContent(), /^FBref has no kick-off time for this game/);
     await ctx.close();
 });
+
+test('next and previous go by date: yesterday’s game without a score is the previous one, today’s is the next even with one', async () => {
+    const on = async (now, change = html => html) => {
+        const ctx = await fbrefContext(browser, ROUTES, { now: `${now}T12:00:00` });
+        const body = change(fixture('matchup-oxford-doncaster.html'));
+        await ctx.route('https://fbref.com' + OXF, route => route.fulfill({ contentType: 'text/html; charset=utf-8', body }));
+        const { page, errors } = await open(ctx, 'https://fbref.com' + OXF, { mock: MOCK });
+        await page.click('#fd-astro-btn');
+        const seen = [];
+        for (let n = 0; n < 2; n++) {
+            seen.push([(await title(page)).match(/next|previous/)[0], (await field(page, 'Date').textContent()).slice(-11, -1)]);
+            if (!n && (await swap(page).count())) await swap(page).click();
+        }
+        assert.deepEqual(errors, []);
+        await ctx.close();
+        return seen.map(x => x.join(' '));
+    };
+    // Unplayed on FBref: 15 December 2026 and 13 April 2027; played last: 30 April 2022.
+    assert.deepEqual(await on('2026-12-15'), ['next 2026-12-15', 'previous 2022-04-30']);
+    assert.deepEqual(await on('2026-12-16'), ['next 2027-04-13', 'previous 2026-12-15'], 'its score is not there yet');
+    assert.deepEqual(await on('2022-04-30'), ['next 2022-04-30', 'previous 2021-12-07'], 'today, with a score');
+    assert.deepEqual(await on('2027-04-14'), ['previous 2027-04-13', 'previous 2027-04-13'], 'none ahead');
+    // Called off: it was not played.
+    const off = html => html.replace(/(2026-12-15<\/a>[^]*?data-stat="notes"[^>]*>)/, '$1Match Postponed');
+    assert.deepEqual(await on('2026-12-16', off), ['next 2027-04-13', 'previous 2022-04-30']);
+});

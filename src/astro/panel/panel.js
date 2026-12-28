@@ -13,7 +13,7 @@ import {
     readTheme,
     localClock,
 } from '../../infrastructure/dom/index.js';
-import { historyTable, panelSpot, readUpcoming, nextGame, previousGame } from '../../adapters/fbref/index.js';
+import { gamesAround, historyTable, panelSpot } from '../../adapters/fbref/index.js';
 import { kickOffTimes, womenBadge } from '../../shared/index.js';
 import { injectAstroStyles } from './styles.js';
 import { showWholeSignBoard, showSripatiBoard } from './board.js';
@@ -35,7 +35,7 @@ const aboutGame = game => [
     ['Competition', [game.comp, game.round !== game.comp && game.round].filter(Boolean).join(' · ') || '—'],
     ['Date', `${longDate(game.date)} (${game.date})`],
     ['Venue', game.venue || '—'],
-    ['Local kick-off', game.localTime ? el('span', {}, strong(game.localTime), ' venue time') : `not on FBref${game.played ? '' : ' yet'}`],
+    ['Local kick-off', game.localTime ? el('span', {}, strong(game.localTime), ' venue time') : `not on FBref${game.past ? '' : ' yet'}`],
     ['UTC offset', offsetOf(game)],
     ['Kick-off (UTC)', game.utc ? strong(utcStamp(game.utc)) : '—'],
     ['Your time', game.utc ? yourTime(game.utc) : '—'],
@@ -75,7 +75,7 @@ function gamePages(game, times, swap) {
 
     // straightOn: to the Sripati board.
     function calculate(straightOn = false) {
-        const noTime = game.played ? 'FBref has no kick-off time for this game' : 'No kick-off time on FBref yet';
+        const noTime = game.past ? 'FBref has no kick-off time for this game' : 'No kick-off time on FBref yet';
         if (!kickOff) return form.say(`${noTime}, so there is nothing to calculate.`, 'err');
         const place = form.coordinates();
         if (!place) return form.say('Enter a latitude and longitude first.', 'err');
@@ -101,7 +101,7 @@ function gamePages(game, times, swap) {
         el(
             'h3',
             { class: 'fd-title' },
-            `🔭 Astro — ${game.played ? 'previous' : 'next'} game`,
+            `🔭 Astro — ${game.past ? 'previous' : 'next'} game`,
             game.women ? womenBadge() : null,
             swapLink(0),
         ),
@@ -140,8 +140,7 @@ export function openAstroPanel(kickOffsOf = fbrefOnly) {
     const anchor = document.getElementById('fd-dashboard') || panelSpot(table);
     anchor.parentNode.insertBefore(panel, anchor);
 
-    const next = nextGame(readUpcoming(table), todayISO());
-    const previous = previousGame(table);
+    const { next, previous } = gamesAround(table, todayISO());
 
     /** @param {any} game  @param {number} [page] */
     function open(game, page = 0) {
@@ -152,10 +151,6 @@ export function openAstroPanel(kickOffsOf = fbrefOnly) {
         panel.replaceChildren(close, ...pages);
         void start(page);
     }
-    if (next) return open(next);
-    panel.append(
-        close,
-        el('h3', { class: 'fd-title' }, '🔭 Astro', previous ? button('previous game', () => open(previous), { class: 'fa-swap' }) : null),
-        el('p', { class: 'fa-muted' }, 'No upcoming game on this page: every row in the history already has a score.'),
-    );
+    if (next || previous) return open(next || previous);
+    panel.append(close, el('h3', { class: 'fd-title' }, '🔭 Astro'), el('p', { class: 'fa-muted' }, 'No game with a date on this page.'));
 }
