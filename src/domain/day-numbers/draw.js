@@ -1,11 +1,13 @@
 // The Day Numbers panel's markup, from an analysis to HTML text. Pure: what is shown depends on what comes in only.
 // Every name, date and score goes through esc().
 import { esc } from '../../infrastructure/dom/index.js';
+import { homeClass } from '../../shared/index.js';
 import { adviceText, errorText, historyText, recordsText, sourceText, sumText } from './texts.js';
 
 // The panel before anything is analysed. history: matchHistory().
 export function shellHTML(history) {
     const [teamA, teamB] = history.teams;
+    const house = homeClass(history.home === teamA);
     return `
         <h3 class="fd-title">📅 Day Numbers</h3>
         <p class="fd-help">
@@ -17,7 +19,7 @@ export function shellHTML(history) {
         </p>
         <p class="fd-parsed">
             Parsed <strong id="fd-count">${history.meetings.length} matches</strong><span id="fd-count-src">${sourceText(history)}</span>.
-            Comparing <span class="fd-team-a">${esc(teamA)}</span> vs <span class="fd-team-b">${esc(teamB)}</span>.
+            Comparing <span class="fd-team-a ${house}">${esc(teamA)}</span> vs <span class="fd-team-b">${esc(teamB)}</span>.
             <span id="fd-power" title="Enter a DD and analyze: power date = current month + DD">Power dates found <strong>–</strong>.</span>
         </p>
         <div class="fd-wf" id="fd-wf"></div>
@@ -45,9 +47,10 @@ function modeHTML({ mode, day }) {
         : `→ ${sumText(day)} → Checking records where reduced DD sum = <strong>${day.root}</strong> <span class="fd-muted fd-tiny">(Matches DD: ${day.family.join(', ')})</span>`;
 }
 
-const teamCard = (key, name, rec, color) => `
+// looks: { color, house: the home team's class, or '' }
+const teamCard = (key, name, rec, { color, house }) => `
             <div class="fd-team-card" data-teamkey="${key}" style="--team:${color}">
-                <span class="fd-team-name">${esc(name)}</span>
+                <span class="fd-team-name ${house}">${esc(name)}</span>
                 <span class="fd-muted fd-tiny">(${rec.count} matches)</span>
                 <span class="fd-click-hint">click for dates ▾</span><br>
                 <span class="fd-wtext">${rec.wins.length} Wins</span> •
@@ -82,7 +85,7 @@ const historyCard = result => `
             </div>`;
 
 // The results of one analysis (analysis.js, analyze). input: what was typed; colors: of the two teams.
-export function resultsHTML(result, { input, teams, colors }) {
+export function resultsHTML(result, { input, teams, colors, home = null }) {
     if (!result.meetings.length)
         return `
                 <div class="fd-mode">Input <strong>"${esc(input)}"</strong> ${modeHTML(result)}</div>
@@ -95,8 +98,8 @@ export function resultsHTML(result, { input, teams, colors }) {
             <div class="fd-inner">
                 <div class="fd-label">${recordsText(result)}${result.meetings.length} total matches</div>
                 <div class="fd-cards">
-                    ${teamCard('A', teams[0], result.records[0], colors[0])}
-                    ${teamCard('B', teams[1], result.records[1], colors[1])}
+                    ${teamCard('A', teams[0], result.records[0], { color: colors[0], house: homeClass(home === teams[0]) })}
+                    ${teamCard('B', teams[1], result.records[1], { color: colors[1], house: '' })}
                 </div>
                 <div id="fd-team-details"></div>
                 ${historyCard(result)}
@@ -128,13 +131,13 @@ const column = (title, icon, cls, list) => `
                 }
             </div>`;
 
-// The dates behind one team's card. key: 'A' or 'B'; powerDates: marked with an arrow.
-export function detailsHTML(key, name, rec, powerDates = []) {
+// The dates behind one team's card. key: 'A' or 'B'; powerDates: marked with an arrow; home: the home team, if known.
+export function detailsHTML(key, name, rec, { powerDates = [], home = null } = {}) {
     const marked = list => list.map(e => ({ ...e, power: powerDates.includes(e.date) }));
     return `
             <div class="fd-box">
                 <div class="fd-box-title">
-                    📋 Date details for <span class="fd-team-${key === 'A' ? 'a' : 'b'}">${esc(name)}</span>
+                    📋 Date details for <span class="fd-team-${key === 'A' ? 'a' : 'b'} ${homeClass(name === home)}">${esc(name)}</span>
                     <span class="fd-tiny">(click team again to collapse)</span>
                 </div>
                 <div class="fd-cols">

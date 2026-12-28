@@ -1,4 +1,5 @@
 // What other modules may import from shared/ (re-exports only).
+export { HOME_TEAM_CSS, homeClass } from './home-team.js';
 export { kickOffTimes } from './kick-offs.js';
 export { ascending } from './order.js';
 export { pairKey } from './pair-key.js';

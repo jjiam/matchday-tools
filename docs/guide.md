@@ -121,9 +121,9 @@ an hour before asking again.
 
 ## Astro tab (head-to-head pages)
 
-An **Astro** tab sits right after **Analyze**. It shows the next game: the earliest row without a score from today on (FBref lists the latest first, so with two unplayed rows it is the lower one).
+An **Astro** tab sits right after **Analyze**. It shows the next game: today's, else the first one after it, by date.
 
-**previous game**, beside the title, shows the last game that was played in its place, with its own date, venue and place; **next game**
+**previous game**, beside the title, shows the last game before today in its place (by date, as FBref's score can come late; one that was called off doesn't count), with its own date, venue and place; **next game**
 goes back. On a board (whole-sign or Sripati) the other game's chart is drawn at once, when its place is found. Older games often have
 no kick-off time on FBref; then there is nothing to calculate.
 
@@ -176,6 +176,10 @@ you click Continue; it is not bundled into the userscript. It then loads the Swi
 about 2 MB from jsDelivr, once per page) and calculates with them: these files are Astrodienst's compression of NASA JPL's
 ephemeris. If they can't be loaded, the built-in Moshier ephemeris is used. The line under the board title says which one was used.
 Licence: `@swisseph/browser` is AGPL-3.0, and the Swiss Ephemeris is dual-licensed by Astrodienst (AGPL or commercial).
+
+**Home and away.** In every part the script adds to the page, the home team comes first and has a house after its name (⌂; blue where the
+teams have colours). It is the home team of the match the page was opened for, else of the next one; when neither is known, the teams
+stay in the order of FBref's table, without a house. Past matches keep their own home team first. FBref's own parts are left alone.
 
 **Venue Record.** The box right above FBref's match table, there on each of FBref's tabs without a click, tells who won the past
 matches (no box when the teams have never met). It says "venue" and "matches", as FBref does:
@@ -265,7 +269,7 @@ src/
   pages/                what runs on each page
     daily.js              daily pages: puts the parts together, says what is redrawn when
     daily-stars.js        the ☆ on every row, and what was read from it
-    daily-history.js      older meetings from the page: the warm-up, and the History column
+    daily-history.js      past meetings on the page: the warm-up, the leagues' buttons, History and Power no. (drawing only)
     daily-odds.js         buying odds from the page; "Enable <league>?" after a star
     matchup.js            head-to-head pages: adds the Analyze and Astro tabs and the box above the table
     matchup-star.js       the ☆ there; match-look.js: what the watchlist takes over about a match
@@ -328,6 +332,7 @@ src/
       history-merge.js      merging worldfootball meetings into FBref's (with the safety checks)
       worldfootball.js      everything that reads worldfootball.net (day lists, head-to-head)
       worldfootball-store.js      saved day lists, head-to-head lists, the detour to worldfootball
+      reading.js            reads the matches one after another: the queue, stopping, what went wrong
       worldfootball-tab.js  opens its pages in a tab, waits for them and closes it: the warm-up, one match
       worldfootball-ui/     the worldfootball line in the Day Numbers panel, review of a list that fails the check
     meetings-summary/     head-to-head average, and the older meetings beside FBref's scorebox
@@ -383,6 +388,7 @@ test/
                         17 Dec FBref and xGaura pages (every listed game paired)
   xg-requests.test.js   how often xGaura is asked: limits, pauses, when a list is read again
   layout-diff.test.js   what npm run compare says about two measurements
+  home-team.test.js     the home team first and marked, in every part of the head-to-head page
   hidden-names.test.js  hidden team names: codes, no name left to read, the eye, the switch
   form-score.test.js    the Form score: weights, limits, fewer than 5 results
   form.test.js          recent form: links saved from the day's matches, team pages read once and kept, refusals;

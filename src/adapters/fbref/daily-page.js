@@ -10,7 +10,7 @@ import { isWomenTable } from './women.js';
 const LOG = '[FBref Watchlist]';
 
 // Results that mean "no game to bet on".
-const UNPLAYABLE = /postponed|cancel|abandon|suspend|awarded/i;
+export const UNPLAYABLE = /postponed|cancel|abandon|suspend|awarded/i;
 
 // Returns the YYYY-MM-DD this page lists, or null if this isn't a daily fixtures page
 // (e.g. an individual match report under /en/matches/<id>/...).

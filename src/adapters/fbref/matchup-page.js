@@ -4,6 +4,7 @@ import { COMP_LINK, compIdOfHref } from './addresses.js';
 import { kickOffOf } from './kick-off.js';
 import { scoreboxTeamNames } from './scorebox.js';
 import { squadIdOf, fullNameOf } from './team-links.js';
+import { UNPLAYABLE } from './daily-page.js';
 import { isWomenMatchup } from './women.js';
 
 // The match history table.
@@ -189,21 +190,24 @@ function gameOfRow(row) {
 
 const hasScore = row => /\d/.test(cellText(cells(row).scoreCell));
 
-// The games in the table with or without a score, soonest first, each with `women`.
-function gamesIn(table, played) {
+// The games in these rows, soonest first, each with `women`.
+function gamesIn(table, wanted) {
     const women = isWomenMatchup(table);
-    const rows = [...table.querySelectorAll('tbody tr')].filter(row => hasScore(row) === played);
+    const rows = [...table.querySelectorAll('tbody tr')].filter(row => wanted(row));
     const games = rows.map(row => gameOfRow(row)).filter(Boolean);
     return games.map(game => ({ ...game, women })).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
 }
 
 // Fixtures still to be played (no score yet), soonest first.
-export const readUpcoming = table => gamesIn(table, false);
+export const readUpcoming = table => gamesIn(table, row => !hasScore(row));
 
-// The last game that was played, with played: true; or null.
-export function previousGame(table) {
-    const last = gamesIn(table, true).pop();
-    return last ? { ...last, played: true } : null;
+// The games around a day, by date alone: a score can be missing for hours after a game. A game that was called off doesn't count.
+// → { next: that day or the first one after it, previous: the last one before it, with past: true }, each null without one
+export function gamesAround(table, today) {
+    const calledOff = row => !hasScore(row) && UNPLAYABLE.test(cellText(row.querySelector('[data-stat="notes"]')));
+    const games = gamesIn(table, row => !calledOff(row));
+    const previous = games.filter(game => game.date < today).pop();
+    return { next: games.find(game => game.date >= today) || null, previous: previous ? { ...previous, past: true } : null };
 }
 
 // The next game: the earliest unplayed fixture from today on. FBref lists the latest first, so with

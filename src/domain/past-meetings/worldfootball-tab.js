@@ -1,6 +1,7 @@
 // Reads worldfootball through a tab of this browser, for the day's matches page: worldfootball answers a script's request with a
 // browser check, and only the owner can pass one. Its pages save what they have (pages/worldfootball.js) and say that they have
 // come (noteVisit); here a tab is opened, waited for and closed.
+import { openTab } from '../../infrastructure/dom/index.js';
 import { sleep } from '../../infrastructure/http/index.js';
 import { onChange } from '../../infrastructure/storage/index.js';
 import { DAY, MINUTE } from '../../shared/index.js';
@@ -57,9 +58,10 @@ function openPage(path, { front, answers }) {
         };
         const timer = front ? undefined : setTimeout(() => done(null), WAIT);
         asked = { seen: visit => answers(visit) && done(visit), giveUp: () => done(null) };
-        const mine = GM_openInTab(WORLDFOOTBALL + path, { active: front, insert: true });
+        const mine = openTab(WORLDFOOTBALL + path, { front });
         tab = mine;
         if (mine) mine.onclose = () => tab === mine && done(null);
+        else done(null);
     });
 }
 
@@ -90,7 +92,7 @@ export async function readMeetings(match) {
         const visit = await openPage(matchPath(game), { front: false, answers: v => v.url.includes(`/ma${game.id}/`) });
         if (!visit) return 'no answer';
         if (visit.problem) {
-            GM_openInTab(WORLDFOOTBALL + matchPath(game), { active: true, insert: true });
+            openTab(WORLDFOOTBALL + matchPath(game), { front: true });
             return visit.problem;
         }
         for (let n = 0; visit.count && n < LOOKS && !hasList(game); n++) await sleep(SETTLE);

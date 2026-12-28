@@ -1,5 +1,32 @@
 # Changelog
 
+## 3.21.1 — 2026-12-28
+
+- A small point from SonarQube Cloud in 3.21.0; nothing you can see.
+
+## 3.21.0 — 2026-12-28
+
+- **The home team is easy to see** on head-to-head pages: it comes first and has a house (⌂) after its name, in recent form, the
+  average, the xG card, Venue Record, Day Numbers and Astro. Venue Record, Day Numbers and the average followed FBref's table before.
+  The sentence at the end of Day Numbers is about the home team now.
+- Home means: in the match the page was opened for, else the next one. When it isn't known, FBref's order stays, without a house.
+- Tests: 392 → 395.
+
+## 3.20.4 — 2026-12-28
+
+- Astro takes the next and the previous game by date. A game played yesterday without its score on FBref yet was skipped: "previous" went
+  one game too far back. Today's game stays the next one until the day is over; games that were called off don't count.
+- On a page without a game ahead, Astro opens with the previous one.
+- Tests: 391 → 392.
+
+## 3.20.3 — 2026-12-27
+
+- Reading past meetings no longer gets stuck when something unexpected goes wrong (e.g. a tab that can't be opened): the match gets a ⚠
+  and the next one is read. Before, only reloading the page helped.
+- Stopping one league while another waits keeps the 10 seconds between two matches.
+- Inside: the reading (queue, stop, errors) and its drawing are two files; pages are opened in tabs at one place.
+- Tests: 389 → 391.
+
 ## 3.20.2 — 2026-12-27
 
 - Two small points from SonarQube Cloud in 3.20.1; nothing you can see.

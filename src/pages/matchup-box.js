@@ -7,8 +7,9 @@ import { FORM_CSS, FORM_GAMES, formPart, linksOfPage } from '../domain/form/inde
 import { XG_CARD_CSS, showXgCard } from '../domain/xg/index.js';
 import { showSummary } from '../domain/meetings-summary/index.js';
 import { STAR_CSS } from '../domain/watchlist/index.js';
-import { keepPageMeetings } from '../domain/past-meetings/index.js';
+import { keepPageMeetings, putHomeFirst } from '../domain/past-meetings/index.js';
 import { showVenueRecord } from '../domain/venue-record/index.js';
+import { HOME_TEAM_CSS } from '../shared/index.js';
 import { hideMatchupNames } from './matchup-names.js';
 import { matchupStar } from './matchup-star.js';
 
@@ -86,8 +87,9 @@ export function showMatchupBox() {
     keepPageMeetings(table);
     const links = linksOfPage();
     const game = gameOfPage(links, table);
+    if (game) putHomeFirst(table, game);
 
-    addStyles('fd-form-css', FRAME_CSS + FORM_CSS + STAR_CSS + XG_CARD_CSS);
+    addStyles('fd-form-css', FRAME_CSS + HOME_TEAM_CSS + FORM_CSS + STAR_CSS + XG_CARD_CSS);
     const fixtures = fixturesLink(game);
     const form = formPart(links, fixtures);
     const box = el('div', { id: 'fd-h2h-boxes' }, form);
@@ -106,5 +108,5 @@ export function showMatchupBox() {
         console.error('[FBref Tools] Venue Record failed:', err);
     }
     showXgCard(box, game, matchupStar(game, table)).catch(err => console.warn('[FBref Tools] xGaura card:', err));
-    showSummary({ box: form, table, game });
+    showSummary({ box: form, table });
 }
