@@ -8,7 +8,7 @@ import { xgSettings } from '../xg-store.js';
 import { XG_ORIGIN, xgDateOf } from '../xgaura.js';
 import { Odds, OUTCOMES, ago, keptKickOff, selectedOdds, toggleSelectedOdd } from '../../odds/index.js';
 import { onChange } from '../../../infrastructure/storage/index.js';
-import { kickOffTimes } from '../../../shared/index.js';
+import { kickOffTimes, homeClass } from '../../../shared/index.js';
 
 export const XG_CARD_CSS = `
 #fd-xg{flex:1 1 360px;min-width:300px;padding:2px 0 2px 14px;border-left:1px solid ${COLOR.rowLine}}
@@ -137,7 +137,7 @@ const top = (title, match, star) =>
 // Both teams with their xG, and the score once there is one.
 function teamsPart(match, { home, away, names, score }) {
     const line = (name, listed, xg, i) => [
-        el('span', { class: 'fd-xg-n', title: `xGaura: ${listed}` }, name),
+        el('span', { class: `fd-xg-n ${homeClass(i === 0)}`, title: `xGaura: ${listed}` }, name),
         el('span', { class: 'fd-xg-v' }, xg.toFixed(2), score ? el('span', { class: 'fd-xg-sc' }, `  ${score[i]}`) : ''),
     ];
     return el('span', { class: 'fd-xg-teams' }, line(match.home, names.home, home, 0), line(match.away, names.away, away, 1));
@@ -205,7 +205,7 @@ export async function showXgCard(wrap, match, star = null) {
     });
     const note = text =>
         box.replaceChildren(
-            top(match ? `xG ${match.home} vs ${match.away}` : 'xG (xGaura)', match, star),
+            top(match ? ['xG ', el('span', { class: homeClass(true) }, match.home), ` vs ${match.away}`] : 'xG (xGaura)', match, star),
             el('p', { class: 'fd-xg-note' }, text),
         );
     if (!match) {

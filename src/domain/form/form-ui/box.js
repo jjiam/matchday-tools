@@ -1,6 +1,7 @@
 // "Recent form" on head-to-head pages: each team's last results (all competitions) from its FBref team page, and the Form
 // score. The box around it, with xG and the head-to-head average, is pages/matchup-box.js.
 import { COLOR, el, localDate } from '../../../infrastructure/dom/index.js';
+import { homeClass } from '../../../shared/index.js';
 import { FBrefError } from '../../../adapters/fbref/index.js';
 import { FORM_GAMES, formOf } from '../form.js';
 import { formScore, scoreLevel } from '../form-score.js';
@@ -44,7 +45,7 @@ function teamCell(team, side) {
     return el(
         'span',
         { class: 'fd-form-team' },
-        el('a', { href: team.path, title: 'FBref team page' }, team.name),
+        el('a', { class: homeClass(side === 'home'), href: team.path, title: 'FBref team page' }, team.name),
         el('span', { class: 'fd-form-side' }, side),
     );
 }

@@ -93,11 +93,11 @@ test('Venue Record: the venue of the next match, all matches there and the last 
 
 test('Venue Record: no match at the venue yet; matches of the host without a venue are mentioned', async () => {
     // Newest first at all venues: draw, Nottingham, Sunderland, Nottingham, draw.
-    const ALL = 'All venues (last 5 matches) 2 1 2 40% 20% 40%';
+    const ALL = 'All venues (last 5 matches) 1 2 2 20% 40% 40%'; // Sunderland is at home: first
     const { ctx, page } = await openPage(MATCHUP);
     assert.equal(
         await words(page),
-        `Venue Record · Stadium of Light ${HEAD('Nottingham', 'Sunderland')} Same venue (no matches at this venue) 0 0 0 – – – ${ALL}`,
+        `Venue Record · Stadium of Light ${HEAD('Sunderland', 'Nottingham')} Same venue (no matches at this venue) 0 0 0 – – – ${ALL}`,
     );
     await ctx.close();
 

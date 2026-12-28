@@ -14,15 +14,15 @@ function olderTotals({ teams, older, include, saved }) {
 }
 
 // Adds the average to `box` and the figures to the scorebox, and keeps both up to date.
-// table: FBref's history table; game: the game this page is about (or null).
-export function showSummary({ box, table, game }) {
+// table: FBref's history table.
+export function showSummary({ box, table }) {
     addStyles('fd-h2h-css', AVERAGE_CSS + SCOREBOX_CSS);
     let shown = null;
     const draw = () => {
         try {
             const history = matchHistory(table);
             const older = olderTotals(history);
-            const next = averageBlock(history.fbref, game, older);
+            const next = averageBlock(history.fbref, history, older);
             if (shown && shown.isConnected) shown.replaceWith(next);
             else box.append(next);
             shown = next;

@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.21.0 — 2026-12-28
+
+- **The home team is easy to see** on head-to-head pages: it comes first and has a house (⌂) after its name, in recent form, the
+  average, the xG card, Venue Record, Day Numbers and Astro. Venue Record, Day Numbers and the average followed FBref's table before.
+  The sentence at the end of Day Numbers is about the home team now.
+- Home means: in the match the page was opened for, else the next one. When it isn't known, FBref's order stays, without a house.
+- Tests: 392 → 395.
+
 ## 3.20.4 — 2026-12-28
 
 - Astro takes the next and the previous game by date. A game played yesterday without its score on FBref yet was skipped: "previous" went

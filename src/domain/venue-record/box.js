@@ -25,7 +25,7 @@ function keepWidth(box) {
 // table: the history table with all matches; date: the day of the match this page is about, or null.
 // FBref's meetings only; no box when the teams have none.
 export function showVenueRecord(table, date) {
-    const { fbref, teams } = matchHistory(table);
+    const { fbref, teams, home } = matchHistory(table);
     if (!fbref.length) return;
     injectStyles(readTheme(table));
 
@@ -40,7 +40,7 @@ export function showVenueRecord(table, date) {
     const numbers = el('div', { class: 'fd-vr-paper' });
     function draw() {
         const picked = (selectedMatches(table) || []).map(meeting).filter(Boolean);
-        numbers.innerHTML = recordHTML({ ...known, selected: picked.length ? recordOf(picked, teams) : null }, teams);
+        numbers.innerHTML = recordHTML({ ...known, selected: picked.length ? recordOf(picked, teams) : null }, teams, home);
     }
     draw();
     onSelection(table, draw);

@@ -3,7 +3,7 @@
 // them count the same meetings. Collecting only: what the meetings mean is up to the feature.
 import { readHistory, keyFromHref } from '../../adapters/fbref/index.js';
 import { onChange } from '../../infrastructure/storage/index.js';
-import { withAliases } from '../../shared/index.js';
+import { bestSimilarity, withAliases } from '../../shared/index.js';
 import { mergeHistory } from './history-merge.js';
 import { allKeptFbref, keepFbref } from './fbref-meetings.js';
 import {
@@ -21,9 +21,19 @@ const tables = new WeakMap();
 function fbrefPart(table) {
     if (!tables.has(table)) {
         const { matches, teams } = readHistory(table);
-        tables.set(table, { teams, fbref: matches.map(meeting).filter(Boolean) });
+        tables.set(table, { teams, home: null, fbref: matches.map(meeting).filter(Boolean) });
     }
     return tables.get(table);
+}
+
+// The match the page is about is known: from now on its home team comes first, in every part of the page.
+// game: { home, homeNames }
+export function putHomeFirst(table, game) {
+    const part = fbrefPart(table);
+    const [a, b] = part.teams.map(team => bestSimilarity([game.home, ...(game.homeNames || [])], team));
+    if (a === b) return; // can't be told
+    part.home = part.teams[a > b ? 0 : 1];
+    part.teams = [part.home, part.teams[a > b ? 1 : 0]];
 }
 
 // The saved worldfootball list for this pair, checked. `saved` is null when there is none.
@@ -39,7 +49,8 @@ function savedPart(fbref, teams, pairKey, lists = undefined) {
 }
 
 // → { pairKey      the page's pair of teams
-//     teams        [A, B], in the order they first appear in FBref's table
+//     teams        [A, B]: home and away of the match the page is about, else in the order they first appear in FBref's table
+//     home         the home team of that match (then the first of the teams), or null when it isn't known
 //     fbref        FBref's meetings
 //     older        the saved worldfootball meetings FBref doesn't have ([] unless the list checks out)
 //     include      "Include older matches" is on
@@ -47,10 +58,10 @@ function savedPart(fbref, teams, pairKey, lists = undefined) {
 //     saved        null, or { ok, merge, list, key, linked }: the saved list and how the check went }
 export function matchHistory(table) {
     const pairKey = keyFromHref(location.pathname);
-    const { teams, fbref } = fbrefPart(table);
+    const { teams, home, fbref } = fbrefPart(table);
     const { older, saved } = savedPart(fbref, teams, pairKey);
     const { include } = worldfootballSettings();
-    return { pairKey, teams, fbref, older, include, meetings: include && older.length ? [...fbref, ...older] : fbref, saved };
+    return { pairKey, teams, home, fbref, older, include, meetings: include && older.length ? [...fbref, ...older] : fbref, saved };
 }
 
 // The page's own meetings, kept for the day's matches page.

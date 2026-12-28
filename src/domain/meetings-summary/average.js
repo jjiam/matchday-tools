@@ -1,7 +1,7 @@
 // Goals per game for each team over their past meetings — the goals each side scored against the other, spread evenly
 // over the games they played each other. FBref's meetings, with a second figure when older ones are included.
 import { COLOR, el } from '../../infrastructure/dom/index.js';
-import { bestSimilarity } from '../../shared/index.js';
+import { homeClass } from '../../shared/index.js';
 
 export const AVERAGE_CSS = `
 #fd-form .fd-h2h-avg{margin-top:10px}
@@ -23,17 +23,8 @@ export function goalAverages(meetings) {
     return { games, teams: [...goals].map(([name, g]) => ({ name, goals: g, avg: g / games })) };
 }
 
-// The two teams in the order of this game (home first), when the names can be told apart.
-function inGameOrder(teams, game) {
-    if (!game || teams.length !== 2) return teams;
-    const homeFirst =
-        bestSimilarity([game.home, ...(game.homeNames || [])], teams[0].name) >=
-        bestSimilarity([game.home, ...(game.homeNames || [])], teams[1].name);
-    return homeFirst ? teams : [teams[1], teams[0]];
-}
-
-// meetings: FBref's. game: { home, away, homeNames } or null. older: olderTotals() (summary.js) or null.
-export function averageBlock(meetings, game, older = null) {
+// meetings: FBref's. order: { teams, home } of matchHistory(). older: olderTotals() (summary.js) or null.
+export function averageBlock(meetings, { teams: order, home }, older = null) {
     const { games, teams } = goalAverages(meetings);
     const head = el(
         'div',
@@ -51,6 +42,8 @@ export function averageBlock(meetings, game, older = null) {
         );
     // No meeting in FBref's table, but some from worldfootball: the teams come from there, FBref's column stays empty.
     const shown = games ? teams : older.extra.teams.map(t => ({ name: t.name, goals: 0, avg: 0 }));
+    const place = ({ name }) => (order.includes(name) ? order.indexOf(name) : order.length); // an old name of a team: last
+    const inOrder = [...shown].sort((a, b) => place(a) - place(b));
     const both = teams.reduce((s, t) => s + t.goals, 0);
     const more = name => (older ? older.extra.teams.find(x => x.name === name) : null);
     const allGames = older ? games + older.extra.games : games;
@@ -59,11 +52,11 @@ export function averageBlock(meetings, game, older = null) {
         'div',
         { class: 'fd-h2h-avg' },
         head,
-        inGameOrder(shown, game).map(t =>
+        inOrder.map(t =>
             el(
                 'div',
                 { class: 'fd-form-row fd-h2h-row' },
-                el('span', { class: 'fd-form-team' }, t.name),
+                el('span', { class: 'fd-form-team' }, el('span', { class: homeClass(t.name === home) }, t.name)),
                 el('b', { class: 'fd-h2h-v', title: `${t.goals} goals in ${games} meetings` }, games ? t.avg.toFixed(2) : '–'),
                 el('span', { class: 'fd-form-sum' }, games ? `goals per game (${t.goals} in ${games})` : 'no meetings on FBref'),
                 more(t.name)

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         FBref Tools — Daily Watchlist + Day Numbers
 // @namespace    http://tampermonkey.net/
-// @version      3.20.4
+// @version      3.21.0
 // @description  FBref daily pages: match watchlist with odds, xG and power dates. FBref head-to-head pages: Day Numbers (with older meetings from worldfootball.net) and the Astro board.
 // @author       AI Collaborator
 // @homepageURL  https://github.com/jjiam/matchday-tools
@@ -582,6 +582,13 @@
   var localStamp = (ms) => new Date(ms).toLocaleString([], { dateStyle: "short", timeStyle: "short" });
   var utcClock = (ms) => new Date(ms).toISOString().slice(11, 16) + " UTC";
   var utcStamp = (ms) => `${new Date(ms).toISOString().slice(0, 10)} ${utcClock(ms)}`;
+
+  // src/shared/home-team.js
+  var HOME_CLASS = "fd-home-team";
+  var HOME_TEAM_CSS = `
+.${HOME_CLASS}::after { content: '⌂'; margin-left: 4px; font-weight: normal; }
+`;
+  var homeClass = (isHome) => isHome ? HOME_CLASS : "";
 
   // src/shared/time.js
   var MINUTE = 6e4;
@@ -3354,7 +3361,7 @@ ${where}${g.opp} · ${g.gf}–${g.ga}`;
     return el(
       "span",
       { class: "fd-form-team" },
-      el("a", { href: team.path, title: "FBref team page" }, team.name),
+      el("a", { class: homeClass(side === "home"), href: team.path, title: "FBref team page" }, team.name),
       el("span", { class: "fd-form-side" }, side)
     );
   }
@@ -3825,7 +3832,7 @@ ${sourceOf(x)}` };
   var top = (title, match, star) => el("div", { class: "fd-xg-top" }, el("div", { class: "fd-xg-h" }, title), star, match ? oddsRow(match) : "");
   function teamsPart(match, { home, away, names, score }) {
     const line2 = (name, listed, xg, i) => [
-      el("span", { class: "fd-xg-n", title: `xGaura: ${listed}` }, name),
+      el("span", { class: `fd-xg-n ${homeClass(i === 0)}`, title: `xGaura: ${listed}` }, name),
       el("span", { class: "fd-xg-v" }, xg.toFixed(2), score ? el("span", { class: "fd-xg-sc" }, `  ${score[i]}`) : "")
     ];
     return el("span", { class: "fd-xg-teams" }, line2(match.home, names.home, home, 0), line2(match.away, names.away, away, 1));
@@ -3885,7 +3892,7 @@ ${sourceOf(x)}` };
       if (remote) refreshOdds(match);
     });
     const note = (text3) => box2.replaceChildren(
-      top(match ? `xG ${match.home} vs ${match.away}` : "xG (xGaura)", match, star),
+      top(match ? ["xG ", el("span", { class: homeClass(true) }, match.home), ` vs ${match.away}`] : "xG (xGaura)", match, star),
       el("p", { class: "fd-xg-note" }, text3)
     );
     if (!match) {
@@ -4312,6 +4319,7 @@ ${sourceOf(x)}` };
     teamA: game.homeNames && game.homeNames[1] || game.home,
     teamB: game.awayNames && game.awayNames[1] || game.away
   });
+  var homeFirst = ({ teamA, teamB }) => [el("span", { class: homeClass(true) }, teamA), ` v ${teamB}`];
   function table(headers, rows) {
     const cell = (c) => c && typeof c === "object" ? el("td", { class: c.cls || "", title: c.title || "" }, c.text) : el("td", {}, c);
     return el(
@@ -4407,7 +4415,7 @@ ${sourceOf(x)}` };
   function showWholeSignBoard(page, { game, utc, according, lat, lon, back, sripati, straightOn = false, swap }) {
     const names = teamNames(game);
     page.replaceChildren(
-      el("h3", { class: "fd-title" }, `🔭 Astro — ${names.teamA} v ${names.teamB}`, game.women ? womenBadge() : null, swap),
+      el("h3", { class: "fd-title" }, "🔭 Astro — ", ...homeFirst(names), game.women ? womenBadge() : null, swap),
       el(
         "p",
         { class: "fa-muted" },
@@ -4466,7 +4474,7 @@ ${sourceOf(x)}` };
     const names = teamNames(game);
     const sr = charts.map((c) => ({ ...c, ...sripatiTable(c.chart, names) }));
     page.replaceChildren(
-      el("h3", { class: "fd-title" }, `🔭 Astro — Sripati — ${names.teamA} v ${names.teamB}`, game.women ? womenBadge() : null, swap),
+      el("h3", { class: "fd-title" }, "🔭 Astro — Sripati — ", ...homeFirst(names), game.women ? womenBadge() : null, swap),
       el(
         "p",
         { class: "fa-muted" },
@@ -4843,7 +4851,7 @@ ${sourceOf(x)}` };
   }
 
   // src/astro/panel/panel.js
-  var strong = (text3) => el("strong", {}, text3);
+  var strong = (...content) => el("strong", {}, ...content);
   var yourTime = (ms) => new Date(ms).toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit", timeZoneName: "short" });
   function offsetOf({ utc, localTime }) {
     const offset = utc ? utcOffsetMinutes(utc, localTime) : null;
@@ -4852,7 +4860,7 @@ ${sourceOf(x)}` };
     return el("span", { title }, strong(formatOffset(offset)), " at the venue that day");
   }
   var aboutGame = (game) => [
-    ["Game", strong(`${game.home} v ${game.away}`)],
+    ["Game", strong(el("span", { class: homeClass(true) }, game.home), ` v ${game.away}`)],
     ["Competition", [game.comp, game.round !== game.comp && game.round].filter(Boolean).join(" · ") || "—"],
     ["Date", `${longDate(game.date)} (${game.date})`],
     ["Venue", game.venue || "—"],
@@ -5566,9 +5574,16 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
   function fbrefPart(table2) {
     if (!tables.has(table2)) {
       const { matches: matches2, teams } = readHistory(table2);
-      tables.set(table2, { teams, fbref: matches2.map(meeting).filter(Boolean) });
+      tables.set(table2, { teams, home: null, fbref: matches2.map(meeting).filter(Boolean) });
     }
     return tables.get(table2);
+  }
+  function putHomeFirst(table2, game) {
+    const part = fbrefPart(table2);
+    const [a, b] = part.teams.map((team) => bestSimilarity([game.home, ...game.homeNames || []], team));
+    if (a === b) return;
+    part.home = part.teams[a > b ? 0 : 1];
+    part.teams = [part.home, part.teams[a > b ? 1 : 0]];
   }
   function savedPart(fbref, teams, pairKey2, lists = void 0) {
     const hit = pairKey2 ? historyFor(pairKey2, teams, lists) : null;
@@ -5582,10 +5597,10 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
   }
   function matchHistory(table2) {
     const pairKey2 = keyFromHref(location.pathname);
-    const { teams, fbref } = fbrefPart(table2);
+    const { teams, home, fbref } = fbrefPart(table2);
     const { older, saved } = savedPart(fbref, teams, pairKey2);
     const { include } = worldfootballSettings();
-    return { pairKey: pairKey2, teams, fbref, older, include, meetings: include && older.length ? [...fbref, ...older] : fbref, saved };
+    return { pairKey: pairKey2, teams, home, fbref, older, include, meetings: include && older.length ? [...fbref, ...older] : fbref, saved };
   }
   function keepPageMeetings(table2) {
     const pairKey2 = keyFromHref(location.pathname);
@@ -6116,6 +6131,7 @@ Saved: matching watchlist entries get ⚡.`;
   // src/domain/day-numbers/draw.js
   function shellHTML(history2) {
     const [teamA, teamB] = history2.teams;
+    const house = homeClass(history2.home === teamA);
     return `
         <h3 class="fd-title">📅 Day Numbers</h3>
         <p class="fd-help">
@@ -6127,7 +6143,7 @@ Saved: matching watchlist entries get ⚡.`;
         </p>
         <p class="fd-parsed">
             Parsed <strong id="fd-count">${history2.meetings.length} matches</strong><span id="fd-count-src">${sourceText(history2)}</span>.
-            Comparing <span class="fd-team-a">${esc(teamA)}</span> vs <span class="fd-team-b">${esc(teamB)}</span>.
+            Comparing <span class="fd-team-a ${house}">${esc(teamA)}</span> vs <span class="fd-team-b">${esc(teamB)}</span>.
             <span id="fd-power" title="Enter a DD and analyze: power date = current month + DD">Power dates found <strong>–</strong>.</span>
         </p>
         <div class="fd-wf" id="fd-wf"></div>
@@ -6148,9 +6164,9 @@ Saved: matching watchlist entries get ⚡.`;
   function modeHTML({ mode, day: day2 }) {
     return mode === "exact" ? `→ exact day <strong>${day2.dd}</strong> <span class="fd-muted fd-tiny">(Only DD: ${day2.dd})</span>` : `→ ${sumText(day2)} → Checking records where reduced DD sum = <strong>${day2.root}</strong> <span class="fd-muted fd-tiny">(Matches DD: ${day2.family.join(", ")})</span>`;
   }
-  var teamCard = (key, name, rec, color) => `
+  var teamCard = (key, name, rec, { color, house }) => `
             <div class="fd-team-card" data-teamkey="${key}" style="--team:${color}">
-                <span class="fd-team-name">${esc(name)}</span>
+                <span class="fd-team-name ${house}">${esc(name)}</span>
                 <span class="fd-muted fd-tiny">(${rec.count} matches)</span>
                 <span class="fd-click-hint">click for dates ▾</span><br>
                 <span class="fd-wtext">${rec.wins.length} Wins</span> •
@@ -6181,7 +6197,7 @@ Saved: matching watchlist entries get ⚡.`;
                     </div>
                 </div>
             </div>`;
-  function resultsHTML(result, { input, teams, colors }) {
+  function resultsHTML(result, { input, teams, colors, home = null }) {
     if (!result.meetings.length)
       return `
                 <div class="fd-mode">Input <strong>"${esc(input)}"</strong> ${modeHTML(result)}</div>
@@ -6194,8 +6210,8 @@ Saved: matching watchlist entries get ⚡.`;
             <div class="fd-inner">
                 <div class="fd-label">${recordsText(result)}${result.meetings.length} total matches</div>
                 <div class="fd-cards">
-                    ${teamCard("A", teams[0], result.records[0], colors[0])}
-                    ${teamCard("B", teams[1], result.records[1], colors[1])}
+                    ${teamCard("A", teams[0], result.records[0], { color: colors[0], house: homeClass(home === teams[0]) })}
+                    ${teamCard("B", teams[1], result.records[1], { color: colors[1], house: "" })}
                 </div>
                 <div id="fd-team-details"></div>
                 ${historyCard(result)}
@@ -6217,12 +6233,12 @@ Saved: matching watchlist entries get ⚡.`;
                     </div>`
   ).join("") : '<div class="fd-muted fd-tiny"><em>None</em></div>'}
             </div>`;
-  function detailsHTML(key, name, rec, powerDates = []) {
+  function detailsHTML(key, name, rec, { powerDates = [], home = null } = {}) {
     const marked = (list2) => list2.map((e) => ({ ...e, power: powerDates.includes(e.date) }));
     return `
             <div class="fd-box">
                 <div class="fd-box-title">
-                    📋 Date details for <span class="fd-team-${key === "A" ? "a" : "b"}">${esc(name)}</span>
+                    📋 Date details for <span class="fd-team-${key === "A" ? "a" : "b"} ${homeClass(name === home)}">${esc(name)}</span>
                     <span class="fd-tiny">(click team again to collapse)</span>
                 </div>
                 <div class="fd-cols">
@@ -6387,7 +6403,7 @@ ${worldfootballStyles(D, t, g)}
     injectStyles(theme);
     addBadges(table2);
     let history2 = matchHistory(table2);
-    const { teams } = history2;
+    const { teams, home } = history2;
     const dashboard = createDashboard(history2, table2);
     const part = (id) => dashboard.querySelector(id);
     const results = part("#fd-results-area");
@@ -6411,7 +6427,7 @@ ${worldfootballStyles(D, t, g)}
       result = analyze(history2.meetings, teams, dd, mode);
       openTeam = null;
       results.classList.add("fd-has-results");
-      results.innerHTML = resultsHTML(result, { input, teams, colors: [theme.teamA, theme.teamB] });
+      results.innerHTML = resultsHTML(result, { input, teams, colors: [theme.teamA, theme.teamB], home });
     }
     function findPower(dd) {
       const power = powerDate(history2.meetings, dd, (/* @__PURE__ */ new Date()).getMonth());
@@ -6423,7 +6439,7 @@ ${worldfootballStyles(D, t, g)}
     function toggleTeam(key) {
       openTeam = openTeam === key ? null : key;
       const n2 = key === "A" ? 0 : 1;
-      part("#fd-team-details").innerHTML = openTeam ? detailsHTML(key, teams[n2], result.records[n2], powerDates) : "";
+      part("#fd-team-details").innerHTML = openTeam ? detailsHTML(key, teams[n2], result.records[n2], { powerDates, home }) : "";
       results.querySelectorAll(".fd-team-card").forEach((c) => c.classList.toggle("fd-open", c.getAttribute("data-teamkey") === openTeam));
     }
     function reload() {
@@ -6909,12 +6925,7 @@ ${worldfootballStyles(D, t, g)}
     const games = played.length;
     return { games, teams: [...goals].map(([name, g]) => ({ name, goals: g, avg: g / games })) };
   }
-  function inGameOrder(teams, game) {
-    if (!game || teams.length !== 2) return teams;
-    const homeFirst = bestSimilarity([game.home, ...game.homeNames || []], teams[0].name) >= bestSimilarity([game.home, ...game.homeNames || []], teams[1].name);
-    return homeFirst ? teams : [teams[1], teams[0]];
-  }
-  function averageBlock(meetings2, game, older = null) {
+  function averageBlock(meetings2, { teams: order, home }, older = null) {
     const { games, teams } = goalAverages(meetings2);
     const head = el(
       "div",
@@ -6931,6 +6942,8 @@ ${worldfootballStyles(D, t, g)}
         el("p", { class: "fd-form-note" }, "No past meetings in FBref’s head-to-head table.")
       );
     const shown3 = games ? teams : older.extra.teams.map((t) => ({ name: t.name, goals: 0, avg: 0 }));
+    const place = ({ name }) => order.includes(name) ? order.indexOf(name) : order.length;
+    const inOrder = [...shown3].sort((a, b) => place(a) - place(b));
     const both = teams.reduce((s, t) => s + t.goals, 0);
     const more = (name) => older ? older.extra.teams.find((x) => x.name === name) : null;
     const allGames = older ? games + older.extra.games : games;
@@ -6939,11 +6952,11 @@ ${worldfootballStyles(D, t, g)}
       "div",
       { class: "fd-h2h-avg" },
       head,
-      inGameOrder(shown3, game).map(
+      inOrder.map(
         (t) => el(
           "div",
           { class: "fd-form-row fd-h2h-row" },
-          el("span", { class: "fd-form-team" }, t.name),
+          el("span", { class: "fd-form-team" }, el("span", { class: homeClass(t.name === home) }, t.name)),
           el("b", { class: "fd-h2h-v", title: `${t.goals} goals in ${games} meetings` }, games ? t.avg.toFixed(2) : "–"),
           el("span", { class: "fd-form-sum" }, games ? `goals per game (${t.goals} in ${games})` : "no meetings on FBref"),
           more(t.name) ? el(
@@ -7044,14 +7057,14 @@ ${worldfootballStyles(D, t, g)}
     if (!include || !older.length) return null;
     return { teams, extra: tally(older, teams), added: older.length, savedAt: saved.list.at };
   }
-  function showSummary({ box: box2, table: table2, game }) {
+  function showSummary({ box: box2, table: table2 }) {
     addStyles("fd-h2h-css", AVERAGE_CSS + SCOREBOX_CSS);
     let shown3 = null;
     const draw = () => {
       try {
         const history2 = matchHistory(table2);
         const older = olderTotals(history2);
-        const next = averageBlock(history2.fbref, game, older);
+        const next = averageBlock(history2.fbref, history2, older);
         if (shown3 && shown3.isConnected) shown3.replaceWith(next);
         else box2.append(next);
         shown3 = next;
@@ -7070,7 +7083,7 @@ ${worldfootballStyles(D, t, g)}
   var lastText = (count2) => count2 === 1 ? "last match" : `last ${count2} matches`;
   var sameText = (count2) => count2 ? matches(count2) : "no matches at this venue";
   var CLASSES = ["fd-team-a", "fd-team-b", "fd-drawn"];
-  var three = (texts, half = "") => texts.map((s, i) => `<strong class="${CLASSES[i]} ${i ? "" : half}">${s}</strong>`).join("");
+  var three = (texts, first = "") => texts.map((s, i) => `<strong class="${CLASSES[i]} ${i ? "" : first}">${s}</strong>`).join("");
   function row2(name, which, { wins, draws, weighted }) {
     const shares = weighted ? [...weighted.wins, weighted.draws].map((n2) => `${n2}%`) : ["–", "–", "–"];
     return `
@@ -7080,13 +7093,14 @@ ${worldfootballStyles(D, t, g)}
                     ${three(shares, "fd-vr-right")}
                 </div>`;
   }
-  function recordHTML({ same, all, selected, missing, host }, teams) {
+  function recordHTML({ same, all, selected, missing, host }, teams, home = null) {
     const names = [esc(teams[0]), esc(teams[1]), "Draw"];
+    const house = homeClass(home === teams[0]);
     return `
             <div class="fd-vr">
                 <span></span><span class="fd-vr-head">Count</span>
                 <span class="fd-vr-head fd-vr-right" title="${WEIGHTED_HINT}">🧪 Weighted</span>
-                <span></span>${three(names)}${three(names, "fd-vr-right")}
+                <span></span>${three(names, house)}${three(names, `fd-vr-right ${house}`)}
                 ${same ? row2("Same venue", sameText(same.count), same) : ""}
                 ${row2("All venues", lastText(all.count), all)}
                 ${selected ? row2("Selected venue", matches(selected.count), selected) : ""}
@@ -7157,7 +7171,7 @@ ${worldfootballStyles(D, t, g)}
     };
   }
   function showVenueRecord(table2, date) {
-    const { fbref, teams } = matchHistory(table2);
+    const { fbref, teams, home } = matchHistory(table2);
     if (!fbref.length) return;
     injectStyles2(readTheme(table2));
     const ground = date ? groundOn(table2, date) : null;
@@ -7170,7 +7184,7 @@ ${worldfootballStyles(D, t, g)}
     const numbers = el("div", { class: "fd-vr-paper" });
     function draw() {
       const picked = (selectedMatches(table2) || []).map(meeting).filter(Boolean);
-      numbers.innerHTML = recordHTML({ ...known2, selected: picked.length ? recordOf(picked, teams) : null }, teams);
+      numbers.innerHTML = recordHTML({ ...known2, selected: picked.length ? recordOf(picked, teams) : null }, teams, home);
     }
     draw();
     onSelection(table2, draw);
@@ -7343,7 +7357,8 @@ ${worldfootballStyles(D, t, g)}
     keepPageMeetings(table2);
     const links = linksOfPage();
     const game = gameOfPage(links, table2);
-    addStyles("fd-form-css", FRAME_CSS + FORM_CSS + STAR_CSS + XG_CARD_CSS);
+    if (game) putHomeFirst(table2, game);
+    addStyles("fd-form-css", FRAME_CSS + HOME_TEAM_CSS + FORM_CSS + STAR_CSS + XG_CARD_CSS);
     const fixtures = fixturesLink(game);
     const form = formPart(links, fixtures);
     const box2 = el("div", { id: "fd-h2h-boxes" }, form);
@@ -7361,7 +7376,7 @@ ${worldfootballStyles(D, t, g)}
       console.error("[FBref Tools] Venue Record failed:", err);
     }
     showXgCard(box2, game, matchupStar(game, table2)).catch((err) => console.warn("[FBref Tools] xGaura card:", err));
-    showSummary({ box: form, table: table2, game });
+    showSummary({ box: form, table: table2 });
   }
 
   // src/pages/matchup.js
@@ -7553,7 +7568,7 @@ ${worldfootballStyles(D, t, g)}
   }
 
   // src/main.js
-  var VERSION = "3.20.4";
+  var VERSION = "3.21.0";
   var WORLDFOOTBALL_PAGES = { test: (p) => WORLDFOOTBALL_DAY_PAGES.test(p) || WORLDFOOTBALL_H2H_PAGES.test(p) };
   var MODULES = [
     { name: "Daily Match Watchlist", host: "fbref.com", pages: DAILY_PAGES, run: () => runDaily({ version: VERSION }) },

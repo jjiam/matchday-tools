@@ -6,13 +6,15 @@ import { signOf, houseFromCusps } from '../zodiac.js';
 import { wholeSignChart, SWE_VERSION } from '../ephemeris.js';
 import { significatorTable, mergeAspects, MAX_ORB } from '../significators.js';
 import { sripatiTable, signDegree } from '../sripati.js';
-import { HOUR, womenBadge } from '../../shared/index.js';
+import { HOUR, homeClass, womenBadge } from '../../shared/index.js';
 
 const num = (x, d = 4) => (typeof x === 'number' && Number.isFinite(x) ? x.toFixed(d) : '—');
 const teamNames = game => ({
     teamA: (game.homeNames && game.homeNames[1]) || game.home,
     teamB: (game.awayNames && game.awayNames[1]) || game.away,
 });
+
+const homeFirst = ({ teamA, teamB }) => [el('span', { class: homeClass(true) }, teamA), ` v ${teamB}`];
 
 // A table: headers, rows of cells (text or { text, cls, title }).
 function table(headers, rows) {
@@ -128,7 +130,7 @@ const kickOffText = according => (according ? `kick-off according to ${according
 export function showWholeSignBoard(page, { game, utc, according, lat, lon, back, sripati, straightOn = false, swap }) {
     const names = teamNames(game);
     page.replaceChildren(
-        el('h3', { class: 'fd-title' }, `🔭 Astro — ${names.teamA} v ${names.teamB}`, game.women ? womenBadge() : null, swap),
+        el('h3', { class: 'fd-title' }, '🔭 Astro — ', ...homeFirst(names), game.women ? womenBadge() : null, swap),
         el(
             'p',
             { class: 'fa-muted' },
@@ -194,7 +196,7 @@ export function showSripatiBoard(page, { game, charts, according, back, swap }) 
     const names = teamNames(game);
     const sr = charts.map(c => ({ ...c, ...sripatiTable(c.chart, names) }));
     page.replaceChildren(
-        el('h3', { class: 'fd-title' }, `🔭 Astro — Sripati — ${names.teamA} v ${names.teamB}`, game.women ? womenBadge() : null, swap),
+        el('h3', { class: 'fd-title' }, '🔭 Astro — Sripati — ', ...homeFirst(names), game.women ? womenBadge() : null, swap),
         el(
             'p',
             { class: 'fa-muted' },

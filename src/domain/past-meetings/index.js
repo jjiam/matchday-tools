@@ -3,6 +3,7 @@ export {
     historyChanged,
     keepPageMeetings,
     matchHistory,
+    putHomeFirst,
     savedMeetings,
     onHistoryChange,
     settleWorldfootballDetour,

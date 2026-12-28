@@ -58,7 +58,7 @@ export function openDayNumbers() {
 
     // Past meetings: FBref's, with the older ones from worldfootball.net when included (FBref's table is left alone).
     let history = matchHistory(table);
-    const { teams } = history;
+    const { teams, home } = history;
     const dashboard = createDashboard(history, table);
     const part = id => dashboard.querySelector(id);
     const results = part('#fd-results-area');
@@ -81,7 +81,7 @@ export function openDayNumbers() {
         result = analyze(history.meetings, teams, dd, mode);
         openTeam = null;
         results.classList.add('fd-has-results');
-        results.innerHTML = resultsHTML(result, { input, teams, colors: [theme.teamA, theme.teamB] });
+        results.innerHTML = resultsHTML(result, { input, teams, colors: [theme.teamA, theme.teamB], home });
     }
 
     // Power dates: this month + the day typed, any year. Looked for on every analysis.
@@ -97,7 +97,7 @@ export function openDayNumbers() {
     function toggleTeam(key) {
         openTeam = openTeam === key ? null : key;
         const n = key === 'A' ? 0 : 1;
-        part('#fd-team-details').innerHTML = openTeam ? detailsHTML(key, teams[n], result.records[n], powerDates) : '';
+        part('#fd-team-details').innerHTML = openTeam ? detailsHTML(key, teams[n], result.records[n], { powerDates, home }) : '';
         results.querySelectorAll('.fd-team-card').forEach(c => c.classList.toggle('fd-open', c.getAttribute('data-teamkey') === openTeam));
     }
 

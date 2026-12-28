@@ -177,6 +177,10 @@ about 2 MB from jsDelivr, once per page) and calculates with them: these files a
 ephemeris. If they can't be loaded, the built-in Moshier ephemeris is used. The line under the board title says which one was used.
 Licence: `@swisseph/browser` is AGPL-3.0, and the Swiss Ephemeris is dual-licensed by Astrodienst (AGPL or commercial).
 
+**Home and away.** In every part the script adds to the page, the home team comes first and has a house after its name (⌂; blue where the
+teams have colours). It is the home team of the match the page was opened for, else of the next one; when neither is known, the teams
+stay in the order of FBref's table, without a house. Past matches keep their own home team first. FBref's own parts are left alone.
+
 **Venue Record.** The box right above FBref's match table, there on each of FBref's tabs without a click, tells who won the past
 matches (no box when the teams have never met). It says "venue" and "matches", as FBref does:
 
@@ -384,6 +388,7 @@ test/
                         17 Dec FBref and xGaura pages (every listed game paired)
   xg-requests.test.js   how often xGaura is asked: limits, pauses, when a list is read again
   layout-diff.test.js   what npm run compare says about two measurements
+  home-team.test.js     the home team first and marked, in every part of the head-to-head page
   hidden-names.test.js  hidden team names: codes, no name left to read, the eye, the switch
   form-score.test.js    the Form score: weights, limits, fewer than 5 results
   form.test.js          recent form: links saved from the day's matches, team pages read once and kept, refusals;

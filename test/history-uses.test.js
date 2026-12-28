@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { launch, fbrefContext, open } from './helpers/browser.js';
 
+// Recorded again in 3.21.0: the home team of the next game comes first since then (three pages); the numbers are the same.
 const FILE = new URL('./fixtures/history-uses-2.27.1.json', import.meta.url);
 const WF = 'https://www.worldfootball.net';
 const H2H = '/match-report/co50/netherlands-eerste-divisie/ma12136399/fc-emmen_helmond-sport/head-to-head/';

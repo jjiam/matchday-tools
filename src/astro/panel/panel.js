@@ -14,12 +14,12 @@ import {
     localClock,
 } from '../../infrastructure/dom/index.js';
 import { gamesAround, historyTable, panelSpot } from '../../adapters/fbref/index.js';
-import { kickOffTimes, womenBadge } from '../../shared/index.js';
+import { homeClass, kickOffTimes, womenBadge } from '../../shared/index.js';
 import { injectAstroStyles } from './styles.js';
 import { showWholeSignBoard, showSripatiBoard } from './board.js';
 import { createPlaceForm } from './place-form.js';
 
-const strong = text => el('strong', {}, text);
+const strong = (...content) => el('strong', {}, ...content);
 const yourTime = ms => new Date(ms).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit', timeZoneName: 'short' });
 
 function offsetOf({ utc, localTime }) {
@@ -31,7 +31,7 @@ function offsetOf({ utc, localTime }) {
 
 // What FBref says about the game: [name, value] pairs.
 const aboutGame = game => [
-    ['Game', strong(`${game.home} v ${game.away}`)],
+    ['Game', strong(el('span', { class: homeClass(true) }, game.home), ` v ${game.away}`)],
     ['Competition', [game.comp, game.round !== game.comp && game.round].filter(Boolean).join(' · ') || '—'],
     ['Date', `${longDate(game.date)} (${game.date})`],
     ['Venue', game.venue || '—'],
