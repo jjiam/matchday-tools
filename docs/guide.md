@@ -133,17 +133,19 @@ no kick-off time on FBref; then there is nothing to calculate.
 - **Location**: looked up in this order: your fix → Wikidata (the home team by its FBref squad ID, property P8642, and its grounds; then the venue by name) → the home team's ground under another name → OpenStreetMap (can be switched off in ⚙️). Shown with how sure it is and a map link.
 - **Latitude / Longitude fields**: correct the location; the fix is kept for that venue name. Pasting "53.51, -1.11" or a map link fills both. **Use looked-up** forgets the fix.
 
-**Continue →** opens the board for two charts, **T** (kick-off) and **T60** (kick-off + 60 minutes), using the
-coordinates in the boxes and whole-sign houses. Three boxes, side by side:
+**Continue →** opens the board for three charts, **T** (kick-off), **T60** and **T90** (60 and 90 minutes later), using the
+coordinates in the boxes and whole-sign houses. Three tables, side by side:
 
 1. **Table of Significators — T (Inception)**
 2. **Table of Significators — T60 (Inception + 60 minutes)**
+3. **Table of Significators — T90 (Inception + 90 minutes)**
    Houses 1, 7, 2, 8, 10, 4 (no 5th). Columns: House, Designate (home team = TeamA, away = TeamB, their resources,
    Referee, Pitch), Planets (in that house), Ruler (traditional ruler of the sign on the house, ᴿ retrograde / ˢ stationary,
    and the house it is in, e.g. "Sun, 5th").
-3. **Significator Aspects — Longitudinal (T, T60)**: conjunction, sextile, square, trine, opposition between the
+
+**Significator Aspects** (folded, below the tables): longitudinal conjunction, sextile, square, trine, opposition between the
    traditional planets, orb ≤ 5°, (A) applying / (S) separating. Each aspect goes to the significator that comes first
-   in the Ruler column (or the only one involved); merged across T and T60 by pair, type and (A)/(S); orbs as
+   in the Ruler column (or the only one involved); merged across T, T60 and T90 by pair, type and (A)/(S); orbs as
    degrees.minutes (0.11 = 0°11′); sorted Moon, Sun, Mercury, Venus, Mars, Jupiter, Saturn, then by aspect.
 
 Under each table: the chart's time (UTC) and Ascendant. Only the title sits above each table.
@@ -151,7 +153,7 @@ Under each table: the chart's time (UTC) and Ascendant. Only the title sits abov
 **Positions** (folded) lists each chart's planets and the four angles — ASC, MC, DSC (ASC + 180°), IC (MC + 180°) —
 with their whole-sign house. **← Back** returns to the first page.
 
-**Sripati →** (bottom right of the board) opens the same two charts with **Sripati houses**. The package's cusps are not
+**Sripati →** (bottom right of the board) opens the same three charts with **Sripati houses**. The package's cusps are not
 used; the houses are rebuilt from the Ascendant and MC:
 
 - **Bhava madhya** (house midpoint): house 1 = ASC, 10 = MC, 7 = ASC + 180°, 4 = MC + 180°; houses 11, 12 and 2, 3
@@ -160,9 +162,9 @@ used; the houses are rebuilt from the Ascendant and MC:
   junction) to its virama sandhi (closing junction); a point exactly on the closing junction belongs to the next house.
 - **Strength**: 100% at the midpoint, 0% at the junctions, written "Mars (62%)"; under 5% adds ", sandhi" (at the
   junction, weak).
-- Three boxes as on the whole-sign board: **Sripati Table of Significators — T** and **— T60** (House, Designate,
+- Three tables as on the whole-sign board: **Sripati Table of Significators — T**, **— T60** and **— T90** (House, Designate,
   Planets, Ruler; Ruler = lord of the sign the midpoint falls in, with its Sripati house and strength, e.g.
-  "Sun, 5th (62%)"), and **Significator Aspects — Longitudinal (T, T60)** with the Sripati rulers as significators.
+  "Sun, 5th (62%)"), and **Significator Aspects** (folded) with the Sripati rulers as significators.
 - Under each table: time, Ascendant and MC. **Positions** (folded): all twelve houses with opening junction,
   midpoint and closing junction. **← Back** returns to the whole-sign board.
 

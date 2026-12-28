@@ -1,12 +1,12 @@
-// The Astro boards for T (kick-off) and T60 (kick-off + 60 minutes):
-//   page 2: whole-sign Tables of Significators + Significator Aspects, positions folded below;
-//   page 3: Sripati Tables of Significators + Significator Aspects, positions (house frames) folded below.
+// The Astro boards for T (kick-off), T60 and T90 (60 and 90 minutes later):
+//   page 2: whole-sign Tables of Significators; Significator Aspects and positions folded below;
+//   page 3: Sripati Tables of Significators; Significator Aspects and positions (house frames) folded below.
 import { el, utcClock, utcStamp, button } from '../../infrastructure/dom/index.js';
 import { signOf, houseFromCusps } from '../zodiac.js';
 import { wholeSignChart, SWE_VERSION } from '../ephemeris.js';
 import { significatorTable, mergeAspects, MAX_ORB } from '../significators.js';
 import { sripatiTable, signDegree } from '../sripati.js';
-import { HOUR, homeClass, womenBadge } from '../../shared/index.js';
+import { MINUTE, homeClass, womenBadge } from '../../shared/index.js';
 
 const num = (x, d = 4) => (typeof x === 'number' && Number.isFinite(x) ? x.toFixed(d) : '—');
 const teamNames = game => ({
@@ -39,14 +39,11 @@ function table(headers, rows) {
     );
 }
 
-const box = (title, content, foot, titleTip = '') =>
-    el(
-        'section',
-        { class: 'fa-box' },
-        el('h4', { class: 'fa-box-title', title: titleTip }, title),
-        content,
-        foot ? el('div', { class: 'fa-box-foot' }, foot) : null,
-    );
+const box = (title, content, foot) =>
+    el('section', { class: 'fa-box' }, el('h4', { class: 'fa-box-title' }, title), content, el('div', { class: 'fa-box-foot' }, foot));
+
+// Folded away until its title is clicked.
+const folded = (title, tip, ...content) => el('details', { class: 'fa-details' }, el('summary', { title: tip }, title), ...content);
 
 const rulerCell = r => ({
     text: r.ruler.text,
@@ -62,20 +59,30 @@ const significators = (rows, planets) =>
         rows.map(r => [n(String(r.house)), r.designate, planets(r).join('; ') || '—', rulerCell(r)]),
     );
 
-function aspectsBox(merged) {
+function aspectsPart(charts) {
+    const merged = mergeAspects(charts);
     const content = merged.rows.length
         ? table(
               ['Significator', 'Aspect', ...merged.labels.map(l => `Orb ${l}`)],
               merged.rows.map(r => [r.sig, r.text, ...merged.labels.map(l => n(r.orbs[l] || '—'))]),
           )
         : el('p', { class: 'fa-muted' }, 'No aspects within 5° involving a significator.');
-    return box(
-        `Significator Aspects — Longitudinal (${merged.labels.join(', ')})`,
-        content,
-        null,
-        `Conjunction, sextile, square, trine, opposition · orb ≤ ${MAX_ORB}° · (A) applying, (S) separating`,
-    );
+    const tip = `Longitudinal: conjunction, sextile, square, trine, opposition · orb ≤ ${MAX_ORB}° · (A) applying, (S) separating`;
+    return folded('Significator Aspects', tip, content);
 }
+
+// The charts: the kick-off and later moments.
+const MOMENTS = [
+    { label: 'T', desc: 'Inception', after: 0 },
+    { label: 'T60', desc: 'Inception + 60 minutes', after: 60 * MINUTE },
+    { label: 'T90', desc: 'Inception + 90 minutes', after: 90 * MINUTE },
+];
+// "T = 2026-12-15 19:45 UTC (kick-off) · T60 = 20:45 UTC · T90 = 21:15 UTC"
+const momentsText = (utc, according) => {
+    const [first, ...later] = MOMENTS;
+    const rest = later.map(({ label, after }) => ` · ${label} = ${utcClock(utc + after)}`).join('');
+    return `${first.label} = ${utcStamp(utc)} (${kickOffText(according)})${rest}`;
+};
 
 const actions = (...buttons) => el('div', { class: 'fa-actions' }, ...buttons);
 const backButton = back => button('← Back', back, { class: 'fa-btn' });
@@ -92,10 +99,9 @@ function positionsBox(charts) {
         '—',
         n(String(houseFromCusps(lon, chart.cusps))),
     ];
-    return el(
-        'details',
-        { class: 'fa-details' },
-        el('summary', {}, 'Positions'),
+    return folded(
+        'Positions',
+        '',
         ...charts.map(({ label, chart }) =>
             el(
                 'div',
@@ -134,7 +140,7 @@ export function showWholeSignBoard(page, { game, utc, according, lat, lon, back,
         el(
             'p',
             { class: 'fa-muted' },
-            `T = ${utcStamp(utc)} (${kickOffText(according)}) · T60 = ${utcClock(utc + HOUR)} · ${lat.toFixed(4)}, ${lon.toFixed(4)} · ` +
+            `${momentsText(utc, according)} · ${lat.toFixed(4)}, ${lon.toFixed(4)} · ` +
                 `whole-sign houses · @swisseph/browser ${SWE_VERSION}`,
             el('span', { class: 'fa-eph' }),
         ),
@@ -142,16 +148,12 @@ export function showWholeSignBoard(page, { game, utc, according, lat, lon, back,
         actions(backButton(back)),
     );
     const status = page.querySelector('.fa-status');
-    const times = [
-        ['T', 'Inception', utc],
-        ['T60', 'Inception + 60 minutes', utc + HOUR],
-    ];
-    Promise.all(times.map(([, , t]) => wholeSignChart({ utc: t, lat, lon }))).then(
+    Promise.all(MOMENTS.map(({ after }) => wholeSignChart({ utc: utc + after, lat, lon }))).then(
         results => {
-            const charts = times.map(([label, desc, t], i) => ({
+            const charts = MOMENTS.map(({ label, desc, after }, i) => ({
                 label,
                 desc,
-                utc: t,
+                utc: utc + after,
                 chart: results[i],
                 rows: significatorTable(results[i], names),
             }));
@@ -167,8 +169,8 @@ export function showWholeSignBoard(page, { game, utc, according, lat, lon, back,
                             `${utcClock(c.utc)} · Ascendant ${signOf(c.chart.asc).glyph} ${signOf(c.chart.asc).text}`,
                         ),
                     ),
-                    aspectsBox(mergeAspects(charts)),
                 ),
+                aspectsPart(charts),
                 positionsBox(charts),
             );
             page.querySelector('.fa-actions').replaceWith(
@@ -200,7 +202,7 @@ export function showSripatiBoard(page, { game, charts, according, back, swap }) 
         el(
             'p',
             { class: 'fa-muted' },
-            `T = ${utcStamp(charts[0].utc)} (${kickOffText(according)}) · T60 = ${utcClock(charts[1].utc)} · Sripati houses, rebuilt from the Ascendant and MC · ` +
+            `${momentsText(charts[0].utc, according)} · Sripati houses, rebuilt from the Ascendant and MC · ` +
                 'a planet under 5% strength is at the sandhi (house junction) and gives no effect',
         ),
         el(
@@ -213,12 +215,11 @@ export function showSripatiBoard(page, { game, charts, according, back, swap }) 
                     `${utcClock(c.utc)} · Ascendant ${signDegree(c.chart.asc)} · MC ${signDegree(c.chart.mc)}`,
                 ),
             ),
-            aspectsBox(mergeAspects(sr)),
         ),
-        el(
-            'details',
-            { class: 'fa-details' },
-            el('summary', {}, 'Positions'),
+        aspectsPart(sr),
+        folded(
+            'Positions',
+            '',
             ...sr.map(c =>
                 el(
                     'div',
