@@ -4,7 +4,7 @@
 //   • traditional planets only; traditional rulers
 //   • longitudinal aspects computed from the positions: conjunction, sextile, square, trine,
 //     opposition, orb ≤ 5°, applying (A) / separating (S) from the planets' speeds
-//   • aspects merged across charts (T, T60) by pair + type + (A)/(S); sorted Moon, Sun, Mercury …
+//   • aspects merged across charts (T, T60, T90) by pair + type + (A)/(S); sorted Moon, Sun, Mercury …
 import { ascending } from '../shared/index.js';
 import { norm360 } from './zodiac.js';
 

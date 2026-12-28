@@ -136,7 +136,7 @@ test('Astro tab: one unplayed row today (Emmen, UTC+1); later the other one', as
 
 const SWE = 'https://cdn.jsdelivr.net/npm/@swisseph/browser@1.6.0/dist/';
 
-// The board of Doncaster v Oxford United, opened with Continue →. Boxes: table for T, table for T60, aspects.
+// The board of Doncaster v Oxford United, opened with Continue →. Boxes: a table for T, T60 and T90.
 const board = async () => {
     const at = await doncaster({ [SWE + 'swisseph-browser.js']: 'fake-swisseph-browser.js' });
     await at.page.click('#fd-astro button:text("Continue →")');
@@ -147,13 +147,14 @@ const cellsOf = rows => rows.evaluateAll(r => r.map(x => [...x.cells].map(c => c
 
 test('Continue: what the ephemeris is asked for', async () => {
     const { ctx, page, errors, shown } = await board();
-    // What was sent: T and T60 as UTC dates (the package's dateToJulianDay), the coordinates in the boxes, whole signs.
+    // What was sent: T, T60 and T90 as UTC dates (the package's dateToJulianDay), the coordinates in the boxes, whole signs.
     const swe = await page.evaluate(() => window.__swe);
     assert.equal(swe.wasmPath, SWE + 'swisseph.wasm');
-    assert.deepEqual(swe.jd, ['2026-12-15T19:45:00.000Z', '2026-12-15T20:45:00.000Z']);
+    assert.deepEqual(swe.jd, ['2026-12-15T19:45:00.000Z', '2026-12-15T20:45:00.000Z', '2026-12-15T21:15:00.000Z']);
     assert.deepEqual(
         swe.houses.map(h => h.slice(1)),
         [
+            [53.5096, -1.1139, 'W'],
             [53.5096, -1.1139, 'W'],
             [53.5096, -1.1139, 'W'],
         ],
@@ -167,20 +168,20 @@ test('Continue: what the ephemeris is asked for', async () => {
     await ctx.close();
 });
 
-test('the board: two Tables of Significators (T, T60) and the aspects', async () => {
+test('the board: three Tables of Significators (T, T60, T90); the aspects are folded away above the positions', async () => {
     const { ctx, page, errors } = await board();
     const boxes = page.locator('#fd-astro .fa-board > .fa-box');
     assert.equal(await boxes.count(), 3);
     assert.deepEqual(await boxes.locator('.fa-box-title').allTextContents(), [
         'Table of Significators — T (Inception)',
         'Table of Significators — T60 (Inception + 60 minutes)',
-        'Significator Aspects — Longitudinal (T, T60)',
+        'Table of Significators — T90 (Inception + 90 minutes)',
     ]);
     const table = i => cellsOf(boxes.nth(i).locator('tbody tr'));
     assert.deepEqual(await boxes.nth(0).locator('th').allTextContents(), ['House', 'Designate', 'Planets', 'Ruler']);
-    // Time and Ascendant under each table; no explanation line under the aspects title.
+    // Time and Ascendant under each table.
     assert.match(await boxes.nth(0).locator('.fa-box-foot').textContent(), /^19:45 UTC · Ascendant .+ 25°30′ Leo$/);
-    assert.equal(await boxes.nth(2).locator('.fa-box-sub, .fa-box-foot').count(), 0);
+    assert.match(await boxes.nth(2).locator('.fa-box-foot').textContent(), /^21:15 UTC · Ascendant /);
     assert.deepEqual(await table(0), [
         ['1', 'Doncaster Rovers', '—', 'Sun, 5th'],
         ['7', 'Oxford United', 'Venus', 'Saturn, 9th'],
@@ -190,8 +191,15 @@ test('the board: two Tables of Significators (T, T60) and the aspects', async ()
         ['4', 'Pitch', '—', 'Mars, 3rd'],
     ]);
     assert.equal((await table(1))[0][3], 'Mercury, 4th', 'T60: Ascendant in Virgo');
-    assert.deepEqual(await boxes.nth(2).locator('th').allTextContents(), ['Significator', 'Aspect', 'Orb T', 'Orb T60']);
-    const asp = await table(2);
+
+    const folded = page.locator('#fd-astro .fa-page:not([hidden]) details.fa-details');
+    assert.deepEqual(await folded.locator('summary').allTextContents(), ['Significator Aspects', 'Positions']);
+    const aspects = folded.first();
+    assert.equal(await aspects.locator('table').isVisible(), false, 'folded at first');
+    await aspects.locator('summary').click();
+    assert.equal(await aspects.locator('table').isVisible(), true);
+    assert.deepEqual(await aspects.locator('th').allTextContents(), ['Significator', 'Aspect', 'Orb T', 'Orb T60', 'Orb T90']);
+    const asp = (await cellsOf(aspects.locator('tbody tr'))).map(row => row.slice(0, 4));
     assert.deepEqual(asp.slice(0, 2), [
         ['Mercury', 'Mercury Sextile Mars (A)', '0.01', '—'],
         ['Mercury', 'Mercury Sextile Mars (S)', '—', '0.00'],
@@ -204,12 +212,12 @@ test('the board: two Tables of Significators (T, T60) and the aspects', async ()
 
 test('the board’s positions, folded away: the planets plus ASC, MC, DSC and IC; Back returns', async () => {
     const { ctx, page, errors, shown } = await board();
-    assert.equal(await shown.locator('details.fa-details').getAttribute('open'), null);
-    const points = await page.$$eval('#fd-astro .fa-page:not([hidden]) details.fa-details table', t =>
+    assert.equal(await shown.locator('details.fa-details').last().getAttribute('open'), null);
+    const points = await page.$$eval('#fd-astro .fa-page:not([hidden]) details.fa-details:last-of-type table', t =>
         t.map(x => [...x.querySelectorAll('tbody tr')].map(r => r.cells[0].textContent)),
     );
     assert.deepEqual(points[0], ['Sun', 'Moon', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'ASC', 'MC', 'DSC', 'IC']);
-    const dsc = await page.$eval('#fd-astro .fa-page:not([hidden]) details.fa-details table', t =>
+    const dsc = await page.$eval('#fd-astro .fa-page:not([hidden]) details.fa-details:last-of-type table', t =>
         [...t.querySelectorAll('tbody tr')].slice(7).map(x => [...x.cells].map(c => c.textContent.replace(/\uFE0E/g, ''))),
     );
     const [asc, mc, dscLon, ic] = dsc.map(r => parseFloat(r[1]));
@@ -232,7 +240,7 @@ test('Sripati →: the same charts with houses rebuilt from ASC and MC; Back ret
     assert.deepEqual(await sr.locator('.fa-board > .fa-box .fa-box-title').allTextContents(), [
         'Sripati Table of Significators — T (Inception)',
         'Sripati Table of Significators — T60 (Inception + 60 minutes)',
-        'Significator Aspects — Longitudinal (T, T60)',
+        'Sripati Table of Significators — T90 (Inception + 90 minutes)',
     ]);
     assert.deepEqual(await sr.locator('.fa-board > .fa-box').first().locator('th').allTextContents(), [
         'House',
@@ -247,8 +255,8 @@ test('Sripati →: the same charts with houses rebuilt from ASC and MC; Back ret
     );
     assert.match(srRows[0][3], /^\w+[ᴿˢ]?, \d+(st|nd|rd|th) \(\d+%\)$/);
     // Positions (folded): the twelve house frames; midpoints of houses 1 and 10 are the Ascendant and the MC.
-    assert.equal(await sr.locator('details.fa-details summary').textContent(), 'Positions');
-    const frame = await cellsOf(sr.locator('details.fa-details table').first().locator('tbody tr'));
+    assert.equal(await sr.locator('details.fa-details summary').last().textContent(), 'Positions');
+    const frame = await cellsOf(sr.locator('details.fa-details').last().locator('table').first().locator('tbody tr'));
     assert.equal(frame.length, 12);
     assert.equal(frame[0][2], 'Leo 25°30′', 'midpoint of house 1 = the Ascendant');
     assert.equal(frame[9][2], 'Taurus 20°15′', 'midpoint of house 10 = the MC');
@@ -312,7 +320,7 @@ const chartOf = async page => {
     await page.waitForSelector('#fd-astro .fa-page:not([hidden]) .fa-board');
     const text = await page.locator('#fd-astro .fa-page:not([hidden]) > .fa-muted').innerText();
     await page.click('#fd-astro .fa-page:not([hidden]) button:text("← Back")');
-    return [text, (await page.evaluate(() => window.__swe.jd)).slice(-2)];
+    return [text, (await page.evaluate(() => window.__swe.jd)).slice(-3, -1)];
 };
 const openAstro = async (path, seed) => {
     const routes = { ...ROUTES, [FOREST]: 'matchup-sunderland-forest.html', [SWE + 'swisseph-browser.js']: 'fake-swisseph-browser.js' };
@@ -436,7 +444,7 @@ test('previous game from a board: its chart is drawn in place, on the same kind 
         page.waitForFunction(t => document.querySelector('#fd-astro .fa-page:not([hidden]) .fd-title')?.textContent.includes(t), text);
     await drawn('Astro — Oxford United v Doncaster');
     await page.waitForSelector('#fd-astro .fa-page:not([hidden]) .fa-board');
-    const swe = () => page.evaluate(() => [window.__swe.jd.at(-2), window.__swe.houses.at(-2).slice(1)]);
+    const swe = () => page.evaluate(() => [window.__swe.jd.at(-3), window.__swe.houses.at(-3).slice(1)]);
     assert.deepEqual(await swe(), ['2022-04-30T11:30:00.000Z', [51.7164, -1.208, 'W']]);
 
     await page.click('#fd-astro .fa-page:not([hidden]) button:text("Sripati →")');

@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.22.0 — 2026-12-28
+
+- Astro has a third chart, **T90** (inception + 90 minutes), on the whole-sign and the Sripati board.
+- The **Significator Aspects** are folded away above Positions, with a column for T90.
+
 ## 3.21.1 — 2026-12-28
 
 - A small point from SonarQube Cloud in 3.21.0; nothing you can see.

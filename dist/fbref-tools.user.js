@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         FBref Tools — Daily Watchlist + Day Numbers
 // @namespace    http://tampermonkey.net/
-// @version      3.21.1
+// @version      3.22.0
 // @description  FBref daily pages: match watchlist with odds, xG and power dates. FBref head-to-head pages: Day Numbers (with older meetings from worldfootball.net) and the Astro board.
 // @author       AI Collaborator
 // @homepageURL  https://github.com/jjiam/matchday-tools
@@ -4341,13 +4341,8 @@ ${sourceOf(x)}` };
       )
     );
   }
-  var box = (title, content, foot, titleTip = "") => el(
-    "section",
-    { class: "fa-box" },
-    el("h4", { class: "fa-box-title", title: titleTip }, title),
-    content,
-    foot ? el("div", { class: "fa-box-foot" }, foot) : null
-  );
+  var box = (title, content, foot) => el("section", { class: "fa-box" }, el("h4", { class: "fa-box-title" }, title), content, el("div", { class: "fa-box-foot" }, foot));
+  var folded = (title, tip, ...content) => el("details", { class: "fa-details" }, el("summary", { title: tip }, title), ...content);
   var rulerCell = (r) => ({
     text: r.ruler.text,
     cls: "fa-nowrap",
@@ -4358,18 +4353,25 @@ ${sourceOf(x)}` };
     ["House", "Designate", "Planets", "Ruler"],
     rows.map((r) => [n(String(r.house)), r.designate, planets(r).join("; ") || "—", rulerCell(r)])
   );
-  function aspectsBox(merged2) {
+  function aspectsPart(charts) {
+    const merged2 = mergeAspects(charts);
     const content = merged2.rows.length ? table(
       ["Significator", "Aspect", ...merged2.labels.map((l) => `Orb ${l}`)],
       merged2.rows.map((r) => [r.sig, r.text, ...merged2.labels.map((l) => n(r.orbs[l] || "—"))])
     ) : el("p", { class: "fa-muted" }, "No aspects within 5° involving a significator.");
-    return box(
-      `Significator Aspects — Longitudinal (${merged2.labels.join(", ")})`,
-      content,
-      null,
-      `Conjunction, sextile, square, trine, opposition · orb ≤ ${MAX_ORB}° · (A) applying, (S) separating`
-    );
+    const tip = `Longitudinal: conjunction, sextile, square, trine, opposition · orb ≤ ${MAX_ORB}° · (A) applying, (S) separating`;
+    return folded("Significator Aspects", tip, content);
   }
+  var MOMENTS = [
+    { label: "T", desc: "Inception", after: 0 },
+    { label: "T60", desc: "Inception + 60 minutes", after: 60 * MINUTE },
+    { label: "T90", desc: "Inception + 90 minutes", after: 90 * MINUTE }
+  ];
+  var momentsText = (utc, according) => {
+    const [first, ...later] = MOMENTS;
+    const rest = later.map(({ label, after }) => ` · ${label} = ${utcClock(utc + after)}`).join("");
+    return `${first.label} = ${utcStamp(utc)} (${kickOffText(according)})${rest}`;
+  };
   var actions = (...buttons) => el("div", { class: "fa-actions" }, ...buttons);
   var backButton = (back) => button("← Back", back, { class: "fa-btn" });
   function positionsBox(charts) {
@@ -4381,10 +4383,9 @@ ${sourceOf(x)}` };
       "—",
       n(String(houseFromCusps(lon, chart.cusps)))
     ];
-    return el(
-      "details",
-      { class: "fa-details" },
-      el("summary", {}, "Positions"),
+    return folded(
+      "Positions",
+      "",
       ...charts.map(
         ({ label, chart }) => el(
           "div",
@@ -4419,23 +4420,19 @@ ${sourceOf(x)}` };
       el(
         "p",
         { class: "fa-muted" },
-        `T = ${utcStamp(utc)} (${kickOffText(according)}) · T60 = ${utcClock(utc + HOUR)} · ${lat.toFixed(4)}, ${lon.toFixed(4)} · whole-sign houses · @swisseph/browser ${SWE_VERSION}`,
+        `${momentsText(utc, according)} · ${lat.toFixed(4)}, ${lon.toFixed(4)} · whole-sign houses · @swisseph/browser ${SWE_VERSION}`,
         el("span", { class: "fa-eph" })
       ),
       el("div", { class: "fa-status" }, "Loading the Swiss Ephemeris…"),
       actions(backButton(back))
     );
     const status = page.querySelector(".fa-status");
-    const times = [
-      ["T", "Inception", utc],
-      ["T60", "Inception + 60 minutes", utc + HOUR]
-    ];
-    Promise.all(times.map(([, , t]) => wholeSignChart({ utc: t, lat, lon }))).then(
+    Promise.all(MOMENTS.map(({ after }) => wholeSignChart({ utc: utc + after, lat, lon }))).then(
       (results) => {
-        const charts = times.map(([label, desc, t], i) => ({
+        const charts = MOMENTS.map(({ label, desc, after }, i) => ({
           label,
           desc,
-          utc: t,
+          utc: utc + after,
           chart: results[i],
           rows: significatorTable(results[i], names)
         }));
@@ -4450,9 +4447,9 @@ ${sourceOf(x)}` };
                 significators(c.rows, (r) => r.planets),
                 `${utcClock(c.utc)} · Ascendant ${signOf(c.chart.asc).glyph} ${signOf(c.chart.asc).text}`
               )
-            ),
-            aspectsBox(mergeAspects(charts))
+            )
           ),
+          aspectsPart(charts),
           positionsBox(charts)
         );
         page.querySelector(".fa-actions").replaceWith(
@@ -4478,7 +4475,7 @@ ${sourceOf(x)}` };
       el(
         "p",
         { class: "fa-muted" },
-        `T = ${utcStamp(charts[0].utc)} (${kickOffText(according)}) · T60 = ${utcClock(charts[1].utc)} · Sripati houses, rebuilt from the Ascendant and MC · a planet under 5% strength is at the sandhi (house junction) and gives no effect`
+        `${momentsText(charts[0].utc, according)} · Sripati houses, rebuilt from the Ascendant and MC · a planet under 5% strength is at the sandhi (house junction) and gives no effect`
       ),
       el(
         "div",
@@ -4489,13 +4486,12 @@ ${sourceOf(x)}` };
             significators(c.rows, (r) => r.planets.map((p) => p.text)),
             `${utcClock(c.utc)} · Ascendant ${signDegree(c.chart.asc)} · MC ${signDegree(c.chart.mc)}`
           )
-        ),
-        aspectsBox(mergeAspects(sr))
+        )
       ),
-      el(
-        "details",
-        { class: "fa-details" },
-        el("summary", {}, "Positions"),
+      aspectsPart(sr),
+      folded(
+        "Positions",
+        "",
         ...sr.map(
           (c) => el(
             "div",
@@ -7568,7 +7564,7 @@ ${worldfootballStyles(D, t, g)}
   }
 
   // src/main.js
-  var VERSION = "3.21.1";
+  var VERSION = "3.22.0";
   var WORLDFOOTBALL_PAGES = { test: (p) => WORLDFOOTBALL_DAY_PAGES.test(p) || WORLDFOOTBALL_H2H_PAGES.test(p) };
   var MODULES = [
     { name: "Daily Match Watchlist", host: "fbref.com", pages: DAILY_PAGES, run: () => runDaily({ version: VERSION }) },
