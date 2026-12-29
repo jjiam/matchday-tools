@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         FBref Tools — Daily Watchlist + Day Numbers
 // @namespace    http://tampermonkey.net/
-// @version      3.22.1
+// @version      3.23.0
 // @description  FBref daily pages: match watchlist with odds, xG and power dates. FBref head-to-head pages: Day Numbers (with older meetings from worldfootball.net) and the Astro board.
 // @author       AI Collaborator
 // @homepageURL  https://github.com/jjiam/matchday-tools
@@ -1121,10 +1121,10 @@
     };
   };
   function readHistory(table2) {
-    const matches2 = playedRows(table2).map(matchOfRow);
-    const teams = [...new Set(matches2.flatMap((m) => [m.home, m.away]))];
+    const matches3 = playedRows(table2).map(matchOfRow);
+    const teams = [...new Set(matches3.flatMap((m) => [m.home, m.away]))];
     const t = teams.length ? teams : namesWithoutMeetings(table2);
-    return { matches: matches2, teams: [t[0] || "Home Team", t[1] || "Away Team"] };
+    return { matches: matches3, teams: [t[0] || "Home Team", t[1] || "Away Team"] };
   }
   function groundOn(table2, date) {
     for (const row4 of table2.querySelectorAll("tbody tr")) {
@@ -3100,7 +3100,7 @@
         )
       );
     }
-    function matches2(list2, today) {
+    function matches3(list2, today) {
       if (!list2.length) return el("div", { class: "fd-empty" }, "No matches saved.", el("br"), "Click the ☆ on any row to add one.");
       const picked = selectedOdds();
       const hiding = isHiding();
@@ -3120,7 +3120,7 @@
     }
     function render(list2 = loadWatchlist()) {
       const today = todayISO();
-      const content = view === "settings" ? [settings3()] : [strip(), matches2(list2, today)].flat();
+      const content = view === "settings" ? [settings3()] : [strip(), matches3(list2, today)].flat();
       redraw(panel, view, header(list2, today), el("div", { class: "fd-panel-body" }, content));
     }
     return {
@@ -3851,7 +3851,7 @@ ${sourceOf(x)}` };
       ev
     );
   }
-  function card(box2, match, x, star) {
+  function card(box2, match, x, { star, below }) {
     const { game: g, p } = x;
     const d = xgDiff(x);
     const fav = p.length === 3 ? p.indexOf(Math.max(...p)) : -1;
@@ -3881,10 +3881,11 @@ ${sourceOf(x)}` };
         d ? ` · advantage ${d > 0 ? match.home : match.away}` : " · level",
         g.note ? ` · ${g.note}` : ""
       ),
-      el("div", { class: "fd-xg-foot" }, el("a", { href: XG_ORIGIN + g.path, target: "_blank", rel: "noopener" }, "Open on xGaura ↗"))
+      el("div", { class: "fd-xg-foot" }, el("a", { href: XG_ORIGIN + g.path, target: "_blank", rel: "noopener" }, "Open on xGaura ↗")),
+      below || ""
     );
   }
-  async function showXgCard(wrap, match, star = null) {
+  async function showXgCard(wrap, match, more = { star: null, below: null }) {
     if (xgSettings().show === "off") return;
     const box2 = el("div", { id: "fd-xg" });
     wrap.append(box2);
@@ -3892,8 +3893,9 @@ ${sourceOf(x)}` };
       if (remote) refreshOdds(match);
     });
     const note = (text3) => box2.replaceChildren(
-      top(match ? ["xG ", el("span", { class: homeClass(true) }, match.home), ` vs ${match.away}`] : "xG (xGaura)", match, star),
-      el("p", { class: "fd-xg-note" }, text3)
+      top(match ? ["xG ", el("span", { class: homeClass(true) }, match.home), ` vs ${match.away}`] : "xG (xGaura)", match, more.star),
+      el("p", { class: "fd-xg-note" }, text3),
+      more.below || ""
     );
     if (!match) {
       note("No upcoming game found for this pair. Open the page from the day’s matches to see xGaura’s numbers.");
@@ -3907,7 +3909,7 @@ ${sourceOf(x)}` };
       let shown3 = "";
       const show = (games2) => {
         const x = xgFor(info, date, games2);
-        if (x && JSON.stringify(x) !== shown3) card(box2, match, x, star);
+        if (x && JSON.stringify(x) !== shown3) card(box2, match, x, more);
         if (x) shown3 = JSON.stringify(x);
         return x;
       };
@@ -5268,12 +5270,12 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
     return digits.split("").reduce((a, b) => a + Number.parseInt(b, 10), 0);
   }
   function daysWithRoot(targetRoot) {
-    const matches2 = [];
+    const matches3 = [];
     for (let i = 1; i <= 31; i++) {
       const raw = digitSum(String(i));
-      if (reduceToRoot(raw) === targetRoot) matches2.push(i);
+      if (reduceToRoot(raw) === targetRoot) matches3.push(i);
     }
-    return matches2;
+    return matches3;
   }
   var powerLabel = (monthIndex, dd) => `${String(monthIndex + 1).padStart(2, "0")}-${String(dd).padStart(2, "0")}`;
 
@@ -5399,8 +5401,8 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
   // src/domain/past-meetings/fbref-meetings.js
   var keptFbref = (pairKey2) => read("fbrefMeetings")[pairKey2] || null;
   var allKeptFbref = () => read("fbrefMeetings");
-  function keepFbref(pairKey2, { teams, matches: matches2 }) {
-    const kept = matches2.map(({ dateStr, home, away, score }) => ({ dateStr, home, away, score }));
+  function keepFbref(pairKey2, { teams, matches: matches3 }) {
+    const kept = matches3.map(({ dateStr, home, away, score }) => ({ dateStr, home, away, score }));
     write("fbrefMeetings", { ...read("fbrefMeetings"), [pairKey2]: { at: Date.now(), teams, matches: kept } });
   }
   async function readFbref(pairKey2, path, teams) {
@@ -5569,8 +5571,8 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
   var tables = /* @__PURE__ */ new WeakMap();
   function fbrefPart(table2) {
     if (!tables.has(table2)) {
-      const { matches: matches2, teams } = readHistory(table2);
-      tables.set(table2, { teams, home: null, fbref: matches2.map(meeting).filter(Boolean) });
+      const { matches: matches3, teams } = readHistory(table2);
+      tables.set(table2, { teams, home: null, fbref: matches3.map(meeting).filter(Boolean) });
     }
     return tables.get(table2);
   }
@@ -5732,14 +5734,14 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
     });
     if ((!teams[0] || !teams[1]) && rows.length) teams = rows[0]._names;
     const ids = new Set(teams.filter(Boolean).map((x) => x.id));
-    const matches2 = rows.filter((m2) => ids.has(m2.home) && ids.has(m2.away)).map(({ _names, ...m2 }) => m2);
-    matches2.sort((x, y) => x.date < y.date ? 1 : x.date > y.date ? -1 : 0);
+    const matches3 = rows.filter((m2) => ids.has(m2.home) && ids.has(m2.away)).map(({ _names, ...m2 }) => m2);
+    matches3.sort((x, y) => x.date < y.date ? 1 : x.date > y.date ? -1 : 0);
     const m = path.match(/\/ma(\d+)\//);
     return {
       matchId: board ? board.getAttribute("data-match_id") : m ? m[1] : null,
       utc: board ? Date.parse(board.getAttribute("data-datetime") || "") || null : null,
       teams: teams.every(Boolean) ? teams : null,
-      matches: matches2,
+      matches: matches3,
       url: path
     };
   }
@@ -6088,6 +6090,46 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
         ${D} .fd-review-line:last-child { margin: 10px 0 0; }
         ${D} .fd-review-pairs { font-weight: bold; }
         ${D} .fd-review .fd-btn { font-size: 13px; padding: 6px 14px; }`;
+
+  // src/domain/day-numbers/match-day.js
+  var MATCH_DAY_CSS = `
+#fd-day{display:grid;grid-template-columns:repeat(2,max-content);gap:5px 18px;margin-top:8px;padding-top:8px;border-top:1px solid ${COLOR.rowLine};font-size:13px}
+#fd-day .fd-day-exact{grid-column:1/3}
+#fd-day small{font-size:12px;font-weight:normal;color:${COLOR.quiet}}
+#fd-day .fd-day-holder{font-weight:bold;color:${COLOR.power}}
+`;
+  var matches = (count2) => `${count2} ${count2 === 1 ? "match" : "matches"}`;
+  var lineOf = (m) => `${m.dateStr}  ${m.home} ${m.score} ${m.away}`;
+  function draw(part, table2, date) {
+    const { teams, home, meetings: meetings2, saved, include } = matchHistory(table2);
+    const day2 = Number(date.slice(8));
+    const past = meetings2.filter((m) => m.dateStr !== date);
+    const onDay2 = exactNumbers(past, day2).sort((a, b) => b.time - a.time);
+    const holder = powerNumber(past, day2, teams);
+    const source = include && saved && saved.ok ? "" : " · FBref only";
+    const record = holder && `${holder.wins.length}W${holder.draws.length ? ` ${holder.draws.length}D` : ""}`;
+    part.replaceChildren(
+      el(
+        "span",
+        { class: "fd-day-exact", title: onDay2.map(lineOf).join("\n") },
+        el("b", {}, `Exact no. ${day2}`),
+        el("small", {}, ` (${matches(onDay2.length)}${source})`)
+      ),
+      el("span", {}, el("b", {}, `Power no. ${day2}`)),
+      holder ? el(
+        "span",
+        { title: "Has won on this day of the month, and never lost to the other" },
+        el("span", { class: `fd-day-holder ${homeClass(holder.team === home)}` }, holder.team),
+        el("small", {}, ` ${record}`)
+      ) : el("span", { title: `Neither team has won without a loss on day ${day2}` }, "–")
+    );
+  }
+  function matchDayPart(table2, date) {
+    const part = el("div", { id: "fd-day" });
+    draw(part, table2, date);
+    onHistoryChange(() => draw(part, table2, date));
+    return part;
+  }
 
   // src/domain/day-numbers/texts.js
   var ERRORS = {
@@ -7056,7 +7098,7 @@ ${worldfootballStyles(D, t, g)}
   function showSummary({ box: box2, table: table2 }) {
     addStyles("fd-h2h-css", AVERAGE_CSS + SCOREBOX_CSS);
     let shown3 = null;
-    const draw = () => {
+    const draw2 = () => {
       try {
         const history2 = matchHistory(table2);
         const older = olderTotals(history2);
@@ -7069,15 +7111,15 @@ ${worldfootballStyles(D, t, g)}
         console.warn("[FBref Tools] Head-to-head average:", err);
       }
     };
-    draw();
-    onHistoryChange(draw);
+    draw2();
+    onHistoryChange(draw2);
   }
 
   // src/domain/venue-record/draw.js
   var WEIGHTED_HINT = "Experimental: the same matches in percent, newer ones counting more (weights as in the Form score)";
-  var matches = (count2) => `${count2} ${count2 === 1 ? "match" : "matches"}`;
+  var matches2 = (count2) => `${count2} ${count2 === 1 ? "match" : "matches"}`;
   var lastText = (count2) => count2 === 1 ? "last match" : `last ${count2} matches`;
-  var sameText = (count2) => count2 ? matches(count2) : "no matches at this venue";
+  var sameText = (count2) => count2 ? matches2(count2) : "no matches at this venue";
   var CLASSES = ["fd-team-a", "fd-team-b", "fd-drawn"];
   var three = (texts, first = "") => texts.map((s, i) => `<strong class="${CLASSES[i]} ${i ? "" : first}">${s}</strong>`).join("");
   function row2(name, which, { wins, draws, weighted }) {
@@ -7099,9 +7141,9 @@ ${worldfootballStyles(D, t, g)}
                 <span></span>${three(names, house)}${three(names, `fd-vr-right ${house}`)}
                 ${same ? row2("Same venue", sameText(same.count), same) : ""}
                 ${row2("All venues", lastText(all.count), all)}
-                ${selected ? row2("Selected venue", matches(selected.count), selected) : ""}
+                ${selected ? row2("Selected venue", matches2(selected.count), selected) : ""}
             </div>
-            ${missing ? `<div class="fd-vr-note fd-muted">Not counted: ${matches(missing)} hosted by ${esc(host)}, for which FBref gives no venue.</div>` : ""}`;
+            ${missing ? `<div class="fd-vr-note fd-muted">Not counted: ${matches2(missing)} hosted by ${esc(host)}, for which FBref gives no venue.</div>` : ""}`;
   }
 
   // src/domain/venue-record/record.js
@@ -7185,12 +7227,12 @@ ${worldfootballStyles(D, t, g)}
       host: ground && ground.host
     };
     const numbers = el("div", { class: "fd-vr-paper" });
-    function draw() {
+    function draw2() {
       const picked = (selectedMatches(table2) || []).map(meeting).filter(Boolean);
       numbers.innerHTML = recordHTML({ ...known2, selected: picked.length ? recordOf(picked, teams) : null }, teams, home);
     }
-    draw();
-    onSelection(table2, draw);
+    draw2();
+    onSelection(table2, draw2);
     const venue = ground && el("span", { class: "fd-muted" }, ` · ${ground.venue}`);
     const title = el("div", { class: "fd-vr-title", title: HINT }, "Venue Record", venue);
     const box2 = el("div", { id: "fd-venue-record", class: ON_TABLE }, title, numbers);
@@ -7361,7 +7403,7 @@ ${worldfootballStyles(D, t, g)}
     const links = linksOfPage();
     const game = gameOfPage(links, table2);
     if (game) putHomeFirst(table2, game);
-    addStyles("fd-form-css", FRAME_CSS + HOME_TEAM_CSS + FORM_CSS + STAR_CSS + XG_CARD_CSS);
+    addStyles("fd-form-css", FRAME_CSS + HOME_TEAM_CSS + MATCH_DAY_CSS + FORM_CSS + STAR_CSS + XG_CARD_CSS);
     const fixtures = fixturesLink(game);
     const form = formPart(links, fixtures);
     const box2 = el("div", { id: "fd-h2h-boxes" }, form);
@@ -7378,8 +7420,10 @@ ${worldfootballStyles(D, t, g)}
     } catch (err) {
       console.error("[FBref Tools] Venue Record failed:", err);
     }
-    showXgCard(box2, game, matchupStar(game, table2)).catch((err) => console.warn("[FBref Tools] xGaura card:", err));
+    const day2 = game && game.date ? matchDayPart(table2, game.date) : null;
+    showXgCard(box2, game, { star: matchupStar(game, table2), below: day2 }).catch((err) => console.warn("[FBref Tools] xGaura card:", err));
     showSummary({ box: form, table: table2 });
+    if (day2 && !day2.isConnected) form.append(day2);
   }
 
   // src/pages/matchup.js
@@ -7571,7 +7615,7 @@ ${worldfootballStyles(D, t, g)}
   }
 
   // src/main.js
-  var VERSION = "3.22.1";
+  var VERSION = "3.23.0";
   var WORLDFOOTBALL_PAGES = { test: (p) => WORLDFOOTBALL_DAY_PAGES.test(p) || WORLDFOOTBALL_H2H_PAGES.test(p) };
   var MODULES = [
     { name: "Daily Match Watchlist", host: "fbref.com", pages: DAILY_PAGES, run: () => runDaily({ version: VERSION }) },

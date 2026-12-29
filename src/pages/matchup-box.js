@@ -1,5 +1,5 @@
 // The box above the history table on head-to-head pages. This file makes the frame, works out which game the page is about,
-// and puts the parts in: recent form, xGaura's card and the head-to-head average; and the Venue Record box below it. What a part shows is its own business.
+// and puts the parts in: recent form, xGaura's card the head-to-head average and the match's day number; and the Venue Record box below it. What a part shows is its own business.
 import { COLOR, LIGHT_PAPER, addStyles, el, localDate, readTheme, todayISO } from '../infrastructure/dom/index.js';
 import { FBREF, blockOf, dayPath, fullNameOfPath, historyTable, isWomenMatchup, nextGame, readUpcoming } from '../adapters/fbref/index.js';
 import { askMatchesPageToShow, isViewer } from '../match-browser/index.js';
@@ -7,6 +7,7 @@ import { FORM_CSS, FORM_GAMES, formPart, linksOfPage } from '../domain/form/inde
 import { XG_CARD_CSS, showXgCard } from '../domain/xg/index.js';
 import { showSummary } from '../domain/meetings-summary/index.js';
 import { STAR_CSS } from '../domain/watchlist/index.js';
+import { MATCH_DAY_CSS, matchDayPart } from '../domain/day-numbers/index.js';
 import { keepPageMeetings, putHomeFirst } from '../domain/past-meetings/index.js';
 import { showVenueRecord } from '../domain/venue-record/index.js';
 import { HOME_TEAM_CSS } from '../shared/index.js';
@@ -89,7 +90,7 @@ export function showMatchupBox() {
     const game = gameOfPage(links, table);
     if (game) putHomeFirst(table, game);
 
-    addStyles('fd-form-css', FRAME_CSS + HOME_TEAM_CSS + FORM_CSS + STAR_CSS + XG_CARD_CSS);
+    addStyles('fd-form-css', FRAME_CSS + HOME_TEAM_CSS + MATCH_DAY_CSS + FORM_CSS + STAR_CSS + XG_CARD_CSS);
     const fixtures = fixturesLink(game);
     const form = formPart(links, fixtures);
     const box = el('div', { id: 'fd-h2h-boxes' }, form);
@@ -107,6 +108,8 @@ export function showMatchupBox() {
     } catch (err) {
         console.error('[FBref Tools] Venue Record failed:', err);
     }
-    showXgCard(box, game, matchupStar(game, table)).catch(err => console.warn('[FBref Tools] xGaura card:', err));
+    const day = game && game.date ? matchDayPart(table, game.date) : null;
+    showXgCard(box, game, { star: matchupStar(game, table), below: day }).catch(err => console.warn('[FBref Tools] xGaura card:', err));
     showSummary({ box: form, table });
+    if (day && !day.isConnected) form.append(day); // ⚙️ xG is off: under the average
 }

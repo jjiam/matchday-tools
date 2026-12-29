@@ -179,6 +179,10 @@ about 2 MB from jsDelivr, once per page) and calculates with them: these files a
 ephemeris. If they can't be loaded, the built-in Moshier ephemeris is used. The line under the board title says which one was used.
 Licence: `@swisseph/browser` is AGPL-3.0, and the Swiss Ephemeris is dual-licensed by Astrodienst (AGPL or commercial).
 
+**Exact no. and Power no.**, under the xG card (under the average when ⚙️ xG is Off), are about the match's own day: how many past
+meetings were on that day of the month (hovering lists them), and the team that has won then and never lost, with its wins and draws. They
+are what *Analyze Exact Date* shows for that day. *FBref only* = worldfootball's meetings haven't been read, or aren't included.
+
 **Home and away.** In every part the script adds to the page, the home team comes first and has a house after its name (⌂; blue where the
 teams have colours). It is the home team of the match the page was opened for, else of the next one; when neither is known, the teams
 stay in the order of FBref's table, without a house. Past matches keep their own home team first. FBref's own parts are left alone.
@@ -322,6 +326,7 @@ src/
     day-numbers/          past meetings by day of the month ("DD"): exact, family and power dates
       analysis.js           the three functions; team records; verdict
       numbers.js            digit sums
+      match-day.js          exact and power number of the match's own day, in the box on head-to-head pages
       power-store.js        saved power dates (⚡)
       texts.js, draw.js     what the panel says; its markup
       panel.js, styles.js   the panel: clicks, and what is saved
@@ -400,6 +405,7 @@ test/
   venue-record.test.js  Venue Record: counts, weights, venues, the box above the table, its width and place on each tab
   day-ahead.test.js     which of FBref's columns are shown, today and on past days
   daily-history.test.js the warm-up and the History column, with stand-ins for the tabs
+  match-day.test.js     the match's day number under the xG card, against Analyze Exact Date
   day-numbers.test.js   match history as data; exact, family and power dates, verdict
   history-uses.test.js  Day Numbers panel, averages and scorebox against a record of 2.27.1: every day, six pages
   odds-requests.test.js every request to both providers, and what is saved, as 2.29.0 did

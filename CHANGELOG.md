@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.23.0 — 2026-12-29
+
+- Head-to-head pages show the **exact number** and the **power number** of the match's own day without a click, under the xG card: how
+  many past meetings were on that day of the month, and the team that has won then and never lost. Same meetings as Analyze; "FBref only"
+  when worldfootball's haven't been read.
+- Tests: 396 → 398.
+
 ## 3.22.1 — 2026-12-29
 
 - Venue Record counted too few matches at the same venue when FBref writes its name in several ways: "St Mary's Stadium" and "St. Mary's
