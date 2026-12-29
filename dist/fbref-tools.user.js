@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         FBref Tools — Daily Watchlist + Day Numbers
 // @namespace    http://tampermonkey.net/
-// @version      3.22.0
+// @version      3.23.1
 // @description  FBref daily pages: match watchlist with odds, xG and power dates. FBref head-to-head pages: Day Numbers (with older meetings from worldfootball.net) and the Astro board.
 // @author       AI Collaborator
 // @homepageURL  https://github.com/jjiam/matchday-tools
@@ -90,7 +90,7 @@
     // (until 5 days after the match)
     selectedOdds: forDays(entries(text), (_, id) => endOfDay(id)),
     // "<team id>/<team id>": head-to-head pages with a power date (5 days)
-    powerDates: forDays(entries(shape({ powerDate: text, count: number, savedAt: number })), (found) => found.savedAt),
+    powerDates: forDays(entries(shape({ powerDate: text, count: number, savedAt: number })), (found2) => found2.savedAt),
     oddsSettings: settings({
       enabled: [true, flag],
       autoFetch: [false, flag],
@@ -286,7 +286,7 @@
     }
     return node;
   }
-  var button = (label, click, props = {}) => el("button", { type: "button", ...props, on: { click } }, label);
+  var button = (label2, click, props = {}) => el("button", { type: "button", ...props, on: { click } }, label2);
   var esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   var clean = (s) => (s || "").replace(/\s+/g, " ").trim();
   var cellText = (cell) => cell ? clean(cell.textContent) : "";
@@ -1014,9 +1014,9 @@
       return cell;
     });
   }
-  function asHeading(cell, { label, tip }) {
+  function asHeading(cell, { label: label2, tip }) {
     cell.setAttribute("scope", "col");
-    cell.setAttribute("data-label", label);
+    cell.setAttribute("data-label", label2);
     cell.title = tip;
     const keepFromSorting = (e) => {
       e.stopPropagation();
@@ -1510,7 +1510,7 @@
     }
     const channel = typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel(CHANNEL);
     const send = (message) => channel && channel.postMessage({ from: "opener", ...message });
-    let count2 = 0;
+    let count3 = 0;
     const waiting = /* @__PURE__ */ new Map();
     const heard = {
       pong: (m) => change(answered(now, m, Date.now())),
@@ -1552,7 +1552,7 @@
       setTimeout(() => change(notify(now, "")), NOTICE);
     }
     function sendLink(url) {
-      const n2 = ++count2;
+      const n2 = ++count3;
       const noAnswer = () => {
         waiting.delete(n2);
         now = gone(now);
@@ -1565,7 +1565,7 @@
     }
     let beat = 0;
     function ping() {
-      send({ type: "ping", n: ++count2 });
+      send({ type: "ping", n: ++count3 });
       change(forgetStale(now, Date.now()));
     }
     function startBeat() {
@@ -1586,10 +1586,10 @@
     function turn(on) {
       matchBrowser.setOn(on);
       if (on) {
-        const found = isPresent(now, Date.now());
+        const found2 = isPresent(now, Date.now());
         now = turnOn(now);
         makeRoom();
-        if (!found) openTab2();
+        if (!found2) openTab2();
         startBeat();
         change(now);
       } else {
@@ -1754,15 +1754,15 @@
     let observer = null;
     function texts() {
       const walker = document.createTreeWalker(document.body, window.NodeFilter.SHOW_TEXT);
-      const found = [];
+      const found2 = [];
       while (walker.nextNode()) {
         const node = (
           /** @type {Text} */
           walker.currentNode
         );
-        if (node.data.trim() && !node.parentElement.closest(LEAVE)) found.push(node);
+        if (node.data.trim() && !node.parentElement.closest(LEAVE)) found2.push(node);
       }
-      return found;
+      return found2;
     }
     function coverText(node) {
       const around = node.parentElement;
@@ -1931,7 +1931,7 @@
     if (!known2.size) return (text3) => text3;
     const any = [...known2.keys()].sort((a, b) => b.length - a.length).map(escaped).join("|");
     const words2 = new RegExp(`(?<![\\p{L}\\p{N}])(?:${any})(?![\\p{L}\\p{N}])`, "gu");
-    return (text3) => text3.replace(words2, (found) => known2.get(found));
+    return (text3) => text3.replace(words2, (found2) => known2.get(found2));
   }
 
   // src/domain/odds/odds-leagues.js
@@ -2196,13 +2196,13 @@
     const hit = find(thatDay);
     return hit && !find(thatDay.filter((c) => c !== hit.candidate)) ? hit : null;
   }
-  var shown = (found) => found && oddsOf(found.ev, found.swapped, found.leagueKey, found.at);
+  var shown = (found2) => found2 && oddsOf(found2.ev, found2.swapped, found2.leagueKey, found2.at);
   var matchFixture = (date, leagueKey, game) => shown(onDay(date, leagueKey, game));
   var findKept = (game) => shown(anywhere(game));
   function keptKickOff(game) {
-    const found = anywhere(game);
-    const utc = found && Date.parse(found.ev.start);
-    return utc ? { utc, at: found.at } : null;
+    const found2 = anywhere(game);
+    const utc = found2 && Date.parse(found2.ev.start);
+    return utc ? { utc, at: found2.at } : null;
   }
 
   // src/domain/odds/odds-summary.js
@@ -2494,10 +2494,10 @@
 
   // src/domain/odds/selected-odds.js
   var selectedOdds = () => read("selectedOdds");
-  function toggleSelectedOdd(id, label) {
+  function toggleSelectedOdd(id, label2) {
     const p = selectedOdds();
-    if (p[id] === label) delete p[id];
-    else p[id] = label;
+    if (p[id] === label2) delete p[id];
+    else p[id] = label2;
     write("selectedOdds", p);
     return p;
   }
@@ -2570,14 +2570,14 @@
   }
 
   // src/domain/odds/odds-ui/columns.js
-  var COLUMNS = OUTCOMES.map(({ label, tip }, i) => ({ label, tip: tip + (i >= 3 ? " — calculated from the 1X2 prices" : "") }));
+  var COLUMNS = OUTCOMES.map(({ label: label2, tip }, i) => ({ label: label2, tip: tip + (i >= 3 ? " — calculated from the 1X2 prices" : "") }));
   function createOddsColumns({ infoOf: infoOf2, onPick }) {
     function place(row4, heading2) {
-      const onNew = (cell, { label }) => {
+      const onNew = (cell, { label: label2 }) => {
         if (cell.tagName !== "TD") return;
         cell.addEventListener("click", () => {
           const info = infoOf2(row4);
-          if (info && cell.getAttribute("data-v")) onPick(info, label);
+          if (info && cell.getAttribute("data-v")) onPick(info, label2);
         });
       };
       return extraCells(row4, { cls: "fd-odds-col", columns: COLUMNS, heading: heading2, onNew });
@@ -2687,7 +2687,7 @@
   var heading = (text3) => el("h4", {}, text3);
   var hint = (text3) => el("p", { class: "fd-hint fd-intro" }, text3);
   var row = (...content) => el("div", { class: "fd-row" }, ...content);
-  var smallButton = (label, click) => button(label, click, { class: "fd-small-btn" });
+  var smallButton = (label2, click) => button(label2, click, { class: "fd-small-btn" });
   var saveButton = (click) => button("Save", click, { class: "fd-small-btn fd-solid" });
   var checkbox = (checked, onChange2, more = {}) => el("input", { type: "checkbox", checked, ...more, on: { change: (e) => onChange2(e.target.checked) } });
   var keyInput = (value, placeholder) => el("input", {
@@ -2978,7 +2978,7 @@
     }
     return changed ? next : null;
   }
-  var known = (found) => Object.fromEntries(Object.entries(found).filter(([, value]) => value));
+  var known = (found2) => Object.fromEntries(Object.entries(found2).filter(([, value]) => value));
   function sortMatches(list2) {
     const s = (v) => v || "";
     return [...list2].sort(
@@ -3002,8 +3002,8 @@
     });
     return out;
   }
-  function powerMark({ date, count: count2 }) {
-    const title = `Power date ${date}: ${count2} match${count2 === 1 ? "" : "es"} on that day in the head-to-head`;
+  function powerMark({ date, count: count3 }) {
+    const title = `Power date ${date}: ${count3} match${count3 === 1 ? "" : "es"} on that day in the head-to-head`;
     return el("span", { class: "fd-power", title }, "⚡");
   }
   function matchItem(m, { today, picked, hiding, onPick, onRemove, onNames }) {
@@ -3109,7 +3109,7 @@
           today,
           picked: picked[m.id],
           hiding,
-          onPick: (label) => onPick(m.id, label),
+          onPick: (label2) => onPick(m.id, label2),
           onNames: () => {
             toggleNames(m.id);
             onNames();
@@ -3148,11 +3148,11 @@
     return button("", click, { class: "fd-save-btn" });
   }
   function fillStar(star, saved) {
-    const label = saved ? "Remove from watchlist" : "Add to watchlist";
+    const label2 = saved ? "Remove from watchlist" : "Add to watchlist";
     star.classList.toggle("saved", saved);
     star.setAttribute("aria-pressed", String(saved));
-    star.setAttribute("aria-label", label);
-    star.title = label;
+    star.setAttribute("aria-label", label2);
+    star.title = label2;
   }
 
   // src/domain/watchlist/styles.js
@@ -3610,12 +3610,12 @@ It does not look at how strong the opponents were.`;
   function keptXgKickOff(info) {
     const date = info.utc ? xgDateOf(info.utc) : info.date;
     const list2 = keptDay(date);
-    const found = list2 && xgFor(
+    const found2 = list2 && xgFor(
       info,
       date,
       list2.games.map((g) => ({ ...g, day: date }))
     );
-    return found && found.game.t || null;
+    return found2 && found2.game.t || null;
   }
 
   // src/domain/xg/xg-ui/columns.js
@@ -3647,7 +3647,7 @@ ${sourceOf(x)}` };
     let infosAtLoad = [];
     const paired = /* @__PURE__ */ new Map();
     function place(row4, heading2, columns) {
-      const onNew = (cell, { label }) => cell.setAttribute("data-col", label);
+      const onNew = (cell, { label: label2 }) => cell.setAttribute("data-col", label2);
       const cells3 = extraCells(row4, { cls: "fd-xg-col", columns, heading: heading2, onNew });
       row4.append(...cells3);
       return cells3;
@@ -3656,18 +3656,18 @@ ${sourceOf(x)}` };
       if (!paired.has(info.id)) paired.set(info.id, xgFor(info, pageDate, games));
       return paired.get(info.id);
     }
-    function content(label, x, info) {
+    function content(label2, x, info) {
       if (!info) return { v: "", title: "" };
-      const shows = valueOf(label, x, info);
+      const shows = valueOf(label2, x, info);
       return x && isHidden(info.id) ? { ...shows, title: "The team names are hidden (👁 shows them)" } : shows;
     }
-    function valueOf(label, x, info) {
+    function valueOf(label2, x, info) {
       if (!x) {
         const partly = "Not found: part of xGaura’s list could not be read. Reload the page to try again.";
         const none = short ? partly : "Not on xGaura’s list";
         return { v: "", title: more ? "Looking through the rest of xGaura’s list…" : none };
       }
-      return label === "xGdiff" ? diffContent(x, info) : { v: (label === "HxG" ? x.home : x.away).toFixed(2), title: gameTitle(x) };
+      return label2 === "xGdiff" ? diffContent(x, info) : { v: (label2 === "HxG" ? x.home : x.away).toFixed(2), title: gameTitle(x) };
     }
     function fill2(c, { v, title, sign }) {
       c.setAttribute("data-v", v);
@@ -3851,7 +3851,7 @@ ${sourceOf(x)}` };
       ev
     );
   }
-  function card(box2, match, x, star) {
+  function card(box2, match, x, { star, below }) {
     const { game: g, p } = x;
     const d = xgDiff(x);
     const fav = p.length === 3 ? p.indexOf(Math.max(...p)) : -1;
@@ -3881,10 +3881,11 @@ ${sourceOf(x)}` };
         d ? ` · advantage ${d > 0 ? match.home : match.away}` : " · level",
         g.note ? ` · ${g.note}` : ""
       ),
-      el("div", { class: "fd-xg-foot" }, el("a", { href: XG_ORIGIN + g.path, target: "_blank", rel: "noopener" }, "Open on xGaura ↗"))
+      el("div", { class: "fd-xg-foot" }, el("a", { href: XG_ORIGIN + g.path, target: "_blank", rel: "noopener" }, "Open on xGaura ↗")),
+      below || ""
     );
   }
-  async function showXgCard(wrap, match, star = null) {
+  async function showXgCard(wrap, match, more = { star: null, below: null }) {
     if (xgSettings().show === "off") return;
     const box2 = el("div", { id: "fd-xg" });
     wrap.append(box2);
@@ -3892,8 +3893,9 @@ ${sourceOf(x)}` };
       if (remote) refreshOdds(match);
     });
     const note = (text3) => box2.replaceChildren(
-      top(match ? ["xG ", el("span", { class: homeClass(true) }, match.home), ` vs ${match.away}`] : "xG (xGaura)", match, star),
-      el("p", { class: "fd-xg-note" }, text3)
+      top(match ? ["xG ", el("span", { class: homeClass(true) }, match.home), ` vs ${match.away}`] : "xG (xGaura)", match, more.star),
+      el("p", { class: "fd-xg-note" }, text3),
+      more.below || ""
     );
     if (!match) {
       note("No upcoming game found for this pair. Open the page from the day’s matches to see xGaura’s numbers.");
@@ -3907,7 +3909,7 @@ ${sourceOf(x)}` };
       let shown3 = "";
       const show = (games2) => {
         const x = xgFor(info, date, games2);
-        if (x && JSON.stringify(x) !== shown3) card(box2, match, x, star);
+        if (x && JSON.stringify(x) !== shown3) card(box2, match, x, more);
         if (x) shown3 = JSON.stringify(x);
         return x;
       };
@@ -3950,7 +3952,7 @@ ${sourceOf(x)}` };
               }
             }
           },
-          CHOICES.map(([v, label]) => el("option", { value: v, selected: v === cur }, label))
+          CHOICES.map(([v, label2]) => el("option", { value: v, selected: v === cur }, label2))
         )
       ),
       el("p", { class: "fd-hint" }, "xGdiff = HxG − AxG: positive = home team better, negative = away team better.")
@@ -4211,14 +4213,14 @@ ${sourceOf(x)}` };
   }
   function mergeAspects(charts) {
     const table2 = [];
-    for (const { label, chart, rows } of charts) {
+    for (const { label: label2, chart, rows } of charts) {
       for (const x of significatorAspects(chart, rows)) {
         let row4 = table2.find((r) => r.key === x.key);
         if (!row4) {
           row4 = { key: x.key, sig: x.sig, text: x.text, orbs: {} };
           table2.push(row4);
         }
-        row4.orbs[label] = formatOrb(x.orb);
+        row4.orbs[label2] = formatOrb(x.orb);
       }
     }
     table2.sort((p, q) => SIG_SORT.indexOf(p.sig) - SIG_SORT.indexOf(q.sig) || ascending(p.text, q.text));
@@ -4369,7 +4371,7 @@ ${sourceOf(x)}` };
   ];
   var momentsText = (utc, according) => {
     const [first, ...later] = MOMENTS;
-    const rest = later.map(({ label, after }) => ` · ${label} = ${utcClock(utc + after)}`).join("");
+    const rest = later.map(({ label: label2, after }) => ` · ${label2} = ${utcClock(utc + after)}`).join("");
     return `${first.label} = ${utcStamp(utc)} (${kickOffText(according)})${rest}`;
   };
   var actions = (...buttons) => el("div", { class: "fa-actions" }, ...buttons);
@@ -4387,10 +4389,10 @@ ${sourceOf(x)}` };
       "Positions",
       "",
       ...charts.map(
-        ({ label, chart }) => el(
+        ({ label: label2, chart }) => el(
           "div",
           {},
-          el("div", { class: "fa-box-sub" }, `${label}: Julian day ${num2(chart.jd, 6)}`),
+          el("div", { class: "fa-box-sub" }, `${label2}: Julian day ${num2(chart.jd, 6)}`),
           table(
             ["Point", "Longitude", "Sign", "Latitude", "Speed (°/day)", "House"],
             [
@@ -4429,8 +4431,8 @@ ${sourceOf(x)}` };
     const status = page.querySelector(".fa-status");
     Promise.all(MOMENTS.map(({ after }) => wholeSignChart({ utc: utc + after, lat, lon }))).then(
       (results) => {
-        const charts = MOMENTS.map(({ label, desc, after }, i) => ({
-          label,
+        const charts = MOMENTS.map(({ label: label2, desc, after }, i) => ({
+          label: label2,
           desc,
           utc: utc + after,
           chart: results[i],
@@ -4562,11 +4564,11 @@ ${sourceOf(x)}` };
       if (!g || !pt) continue;
       const key = `${qid(g)}|${day(v(r, "start"))}|${day(v(r, "end"))}`;
       const names = (v(r, "names") || "").split("|").filter(Boolean);
-      const label = v(r, "groundLabel") || names[0] || qid(g);
+      const label2 = v(r, "groundLabel") || names[0] || qid(g);
       grounds.set(key, {
         qid: qid(g),
-        label,
-        names: [.../* @__PURE__ */ new Set([label, ...names])],
+        label: label2,
+        names: [.../* @__PURE__ */ new Set([label2, ...names])],
         ...pt,
         start: day(v(r, "start")),
         end: day(v(r, "end"))
@@ -4604,8 +4606,8 @@ ${sourceOf(x)}` };
       const aliases = Object.values(en.aliases || {}).flat().map((a) => a.value);
       const desc = Object.values(en.descriptions || {}).map((d) => d.value).join(" ");
       if (!types.some((t) => VENUE_TYPES.has(t)) && !VENUE_WORDS.test(desc)) continue;
-      const label = en.labels && en.labels.en && en.labels.en.value || labels[0] || id;
-      out.push({ qid: id, label, names: [.../* @__PURE__ */ new Set([label, ...labels, ...aliases])], lat: c.value.latitude, lon: c.value.longitude });
+      const label2 = en.labels && en.labels.en && en.labels.en.value || labels[0] || id;
+      out.push({ qid: id, label: label2, names: [.../* @__PURE__ */ new Set([label2, ...labels, ...aliases])], lat: c.value.latitude, lon: c.value.longitude });
     }
     return out;
   }
@@ -4625,9 +4627,9 @@ ${sourceOf(x)}` };
     Object.keys(cache).filter((k) => k.startsWith(vkey(venue) + "|")).forEach((k) => delete cache[k]);
     write("venues", cache);
   }
-  function keep(item, key, found) {
+  function keep(item, key, found2) {
     const all = read(item);
-    all[key] = { ...found, at: Date.now() };
+    all[key] = { ...found2, at: Date.now() };
     write(item, all);
   }
   var keptTeam2 = (squadId) => read("venueTeams")[squadId];
@@ -4722,14 +4724,14 @@ ${sourceOf(x)}` };
     const [best] = places.map((p) => ({ p, s: bestName(p.names, venue) })).sort((a, b) => b.s - a.s);
     return best && best.s >= NAME_OK ? best.p : null;
   }
-  var sure = ({ lat, lon, label, qid: qid2 }, of = "") => ({
+  var sure = ({ lat, lon, label: label2, qid: qid2 }, of = "") => ({
     level: "high",
     lat,
     lon,
-    label,
+    label: label2,
     qid: qid2,
     source: "wikidata",
-    note: `Wikidata: ${label}${of}`
+    note: `Wikidata: ${label2}${of}`
   });
   async function onOpenStreetMap(venue) {
     const [p] = await searchPlace(venue);
@@ -4756,8 +4758,8 @@ ${sourceOf(x)}` };
     const team = await tryTo("Wikidata team", () => teamFor(homeSquad));
     const home = team && named(team.grounds, venue);
     if (home) return sure(home, `, home ground of ${team.name}`);
-    const found = await tryTo("Wikidata search", async () => named(await searchVenue(venue), venue));
-    if (found) return sure(found);
+    const found2 = await tryTo("Wikidata search", async () => named(await searchVenue(venue), venue));
+    if (found2) return sure(found2);
     const ground = groundAnswer(team, venue, date);
     if (ground) return ground;
     const osm = geoSettings().osm && await tryTo("OpenStreetMap", () => onOpenStreetMap(venue));
@@ -4782,7 +4784,7 @@ ${sourceOf(x)}` };
   }
   function createPlaceForm(game, onContinue) {
     const venue = game.venue || `${game.home} home`;
-    const found = el("dd", { class: "fa-place" }, "Looking up…");
+    const found2 = el("dd", { class: "fa-place" }, "Looking up…");
     const lat = el("input", { type: "text", inputMode: "decimal", placeholder: "e.g. 53.5096", "aria-label": "Latitude" });
     const lon = el("input", { type: "text", inputMode: "decimal", placeholder: "e.g. -1.1139", "aria-label": "Longitude" });
     const message = el("span", { class: "fa-msg" });
@@ -4804,10 +4806,10 @@ ${sourceOf(x)}` };
     }
     function show(place) {
       if (place.lat !== void 0) fill2(place);
-      found.replaceChildren(...placeParts(place));
+      found2.replaceChildren(...placeParts(place));
     }
     function lookUp2() {
-      found.textContent = "Looking up…";
+      found2.textContent = "Looking up…";
       return resolvePlace({ venue, homeSquad: game.homeSquad, date: game.date }).then(
         show,
         (err) => show({ level: "none", note: `Look-up failed: ${err.message}` })
@@ -4843,7 +4845,7 @@ ${sourceOf(x)}` };
       ),
       message
     );
-    return { found, fields, coordinates, say, lookUp: lookUp2 };
+    return { found: found2, fields, coordinates, say, lookUp: lookUp2 };
   }
 
   // src/astro/panel/panel.js
@@ -5038,12 +5040,12 @@ ${sourceOf(x)}` };
     if (backup.schema > SCHEMA) throw new Error("This backup is from a newer version. Update the script first.");
     if (backup.schema !== SCHEMA) throw new Error("This backup was made before version 3.0.0 and can no longer be restored.");
     const items = Object.fromEntries(itemsIn(backup.data));
-    const count2 = (name) => Object.keys(items[name] || {}).length;
+    const count3 = (name) => Object.keys(items[name] || {}).length;
     return {
-      matches: count2("watchlist"),
-      selectedOdds: count2("selectedOdds"),
-      powerDates: count2("powerDates"),
-      leagues: count2("keptOdds"),
+      matches: count3("watchlist"),
+      selectedOdds: count3("selectedOdds"),
+      powerDates: count3("powerDates"),
+      leagues: count3("keptOdds"),
       hasKeys: !!items.oddsSettings && !!(items.oddsSettings.apiKey || items.oddsSettings.oddspapiKey),
       exportedAt: typeof backup.exportedAt === "string" ? backup.exportedAt : ""
     };
@@ -5319,13 +5321,13 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
     return { kind: "mixed", rate: null };
   }
   function analyze(meetings2, teams, dd, mode) {
-    const found = mode === "exact" ? exactNumbers(meetings2, dd) : familyNumbers(meetings2, dd);
-    const records = teams.map((t) => teamRecord(found, t));
-    return { mode, day: dayNumber(dd), meetings: [...found].sort((a, b) => a.time - b.time), records, verdict: verdict(records[0]) };
+    const found2 = mode === "exact" ? exactNumbers(meetings2, dd) : familyNumbers(meetings2, dd);
+    const records = teams.map((t) => teamRecord(found2, t));
+    return { mode, day: dayNumber(dd), meetings: [...found2].sort((a, b) => a.time - b.time), records, verdict: verdict(records[0]) };
   }
   function powerOf(matchDate, dates) {
-    const label = matchDate.slice(5);
-    return { label, dates: dates.filter((d) => d.slice(5) === label && d !== matchDate).sort((a, b) => a.localeCompare(b)) };
+    const label2 = matchDate.slice(5);
+    return { label: label2, dates: dates.filter((d) => d.slice(5) === label2 && d !== matchDate).sort((a, b) => a.localeCompare(b)) };
   }
   function powerNumber(meetings2, dd, teams) {
     const onDay2 = exactNumbers(meetings2, dd);
@@ -5343,17 +5345,17 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
     return m ? [+m[1], +m[2]] : null;
   }
   function compare(fb, wf, names) {
-    let found = 0, disagree = 0;
+    let found2 = 0, disagree = 0;
     for (const f of fb) {
       const s = parseScore(f.score);
       const w = wf.matches.find(
         (m) => near(m.date, f.dateStr) && (names[m.home] === f.home && names[m.away] === f.away || names[m.home] === f.away && names[m.away] === f.home)
       );
       if (!w) continue;
-      if (s && names[w.home] === f.home && w.hg === s[0] && w.ag === s[1]) found++;
+      if (s && names[w.home] === f.home && w.hg === s[0] && w.ag === s[1]) found2++;
       else disagree++;
     }
-    return { names, found, disagree };
+    return { names, found: found2, disagree };
   }
   var olderMeetings = (fb, wf, names) => wf.matches.filter((m) => !fb.some((f) => near(f.dateStr, m.date))).map((m) => ({
     dateStr: m.date,
@@ -5904,7 +5906,7 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
   function worldfootballReview({ pairKey: pairKey2, saved }, onDecide) {
     const { list: list2, merge, key } = saved;
     const [x, y] = list2.teams;
-    const nameOf = { [x.id]: x.name, [y.id]: y.name };
+    const nameOf2 = { [x.id]: x.name, [y.id]: y.name };
     let names = merge.names;
     const n2 = list2.matches.length;
     const done = () => {
@@ -5932,7 +5934,7 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
     };
     const rows = [...list2.matches].sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0).flatMap((m) => [
       el("div", { class: "fd-date" }, m.date),
-      el("div", { class: "fd-teams" }, `${nameOf[m.home]} vs ${nameOf[m.away]}`),
+      el("div", { class: "fd-teams" }, `${nameOf2[m.home]} vs ${nameOf2[m.away]}`),
       el("div", { class: "fd-score" }, `${m.hg}–${m.ag}`),
       el("div", { class: "fd-venue", title: m.comp || "" }, m.comp || "—")
     ]);
@@ -5974,7 +5976,7 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
 
   // src/domain/past-meetings/worldfootball-ui/line.js
   var RETURN_HASH = "#fbref-tools-dd";
-  function detourLink(label, href, detour, title) {
+  function detourLink(label2, href, detour, title) {
     return el(
       "a",
       {
@@ -5982,7 +5984,7 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
         title,
         on: { click: () => saveWorldfootballDetour({ ...detour, fbrefUrl: location.pathname + location.search + RETURN_HASH }) }
       },
-      label
+      label2
     );
   }
   var detourOf = (pairKey2, next) => ({
@@ -6089,6 +6091,61 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
         ${D} .fd-review-pairs { font-weight: bold; }
         ${D} .fd-review .fd-btn { font-size: 13px; padding: 6px 14px; }`;
 
+  // src/domain/day-numbers/match-day.js
+  var MATCH_DAY_CSS = `
+#fd-day{display:grid;grid-template-columns:repeat(2,max-content);gap:5px 18px;margin-top:8px;padding-top:8px;border-top:1px solid ${COLOR.rowLine};font-size:13px}
+#fd-day small{font-size:12px;font-weight:normal;color:${COLOR.quiet}}
+#fd-day p{grid-column:1/3;margin:0;color:${COLOR.quiet}}
+#fd-day .fd-day-holder{font-weight:bold;color:${COLOR.power}}
+`;
+  var count = (list2) => ` (${list2.length} ${list2.length === 1 ? "match" : "matches"})`;
+  var lineOf = (m) => `${m.dateStr}  ${m.home} ${m.score} ${m.away}`;
+  var label = (name, list2, title) => el("span", { title }, el("b", {}, name), el("small", {}, list2.length ? count(list2) : ""));
+  function holderPart(holder, home) {
+    if (!holder) return el("span", { title: "Neither team has won without a loss on this day of the month" }, "–");
+    const record = `${holder.wins.length}W${holder.draws.length ? ` ${holder.draws.length}D` : ""}`;
+    return el(
+      "span",
+      { title: "Holds the power number: has won on this day of the month, and never lost to the other" },
+      el("span", { class: `fd-day-holder ${homeClass(holder.team === home)}` }, holder.team),
+      el("small", {}, ` ${record}`)
+    );
+  }
+  function notRead(date) {
+    const link = el("a", { href: FBREF + dayPath(date) }, "matches page");
+    return el("p", {}, "Power date and power no. not read yet: click ⚡ Power dates on the day’s ", link, ".");
+  }
+  function found({ meetings: meetings2, teams }, home, date) {
+    const day2 = Number(date.slice(8));
+    const past = meetings2.filter((m) => m.dateStr !== date).sort((a, b) => b.time - a.time);
+    const onDay2 = exactNumbers(past, day2);
+    const power = powerOf(
+      date,
+      past.map((m) => m.dateStr)
+    );
+    const onDate = past.filter((m) => power.dates.includes(m.dateStr));
+    return [
+      label(`Exact no. ${day2}`, onDay2, onDay2.map(lineOf).join("\n")),
+      holderPart(powerNumber(past, day2, teams), home),
+      label(`Power date ${power.label}`, onDate, onDate.map(lineOf).join("\n")),
+      el("span", {}, onDate.length ? "" : "–")
+    ];
+  }
+  function partsOf(table2, date) {
+    const history2 = savedMeetings()(keyFromHref(location.pathname));
+    if (!history2) return [notRead(date)];
+    if (!history2.ok)
+      return [el("p", {}, "Power date and power no.: worldfootball’s list doesn’t match FBref’s meetings. Click Analyze to decide.")];
+    return found(history2, matchHistory(table2).home, date);
+  }
+  function matchDayPart(table2, date) {
+    const part = el("div", { id: "fd-day" });
+    const draw = () => part.replaceChildren(...partsOf(table2, date));
+    draw();
+    onHistoryChange(draw);
+    return part;
+  }
+
   // src/domain/day-numbers/texts.js
   var ERRORS = {
     "not a number": "⚠️ Please enter a day number (1–31).",
@@ -6116,10 +6173,10 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
       mixed: `${team} has mixed results ${when}.`
     }[verdict2.kind];
   }
-  function powerText({ label, hits }, dd) {
-    if (!hits.length) return `No matches on ${label} (current month + DD ${dd})`;
+  function powerText({ label: label2, hits }, dd) {
+    if (!hits.length) return `No matches on ${label2} (current month + DD ${dd})`;
     const games = hits.map((m) => `${m.dateStr}  ${m.home} ${m.score} ${m.away}`).join("\n");
-    return `Power date ${label}:
+    return `Power date ${label2}:
 ${games}
 Saved: matching watchlist entries get ⚡.`;
   }
@@ -6156,7 +6213,7 @@ Saved: matching watchlist entries get ⚡.`;
     `;
   }
   var errorHTML = (error) => `<span class="fd-error">${errorText(error)}</span>`;
-  var powerHTML = ({ label, hits }) => `Power dates found <strong>${hits.length}</strong> <span class="fd-muted">(${label})</span>.`;
+  var powerHTML = ({ label: label2, hits }) => `Power dates found <strong>${hits.length}</strong> <span class="fd-muted">(${label2})</span>.`;
   function modeHTML({ mode, day: day2 }) {
     return mode === "exact" ? `→ exact day <strong>${day2.dd}</strong> <span class="fd-muted fd-tiny">(Only DD: ${day2.dd})</span>` : `→ ${sumText(day2)} → Checking records where reduced DD sum = <strong>${day2.root}</strong> <span class="fd-muted fd-tiny">(Matches DD: ${day2.family.join(", ")})</span>`;
   }
@@ -6248,7 +6305,7 @@ Saved: matching watchlist entries get ⚡.`;
   // src/domain/day-numbers/power-store.js
   var Power = {
     get: (key) => key && read("powerDates")[key] || null,
-    set: (key, found) => write("powerDates", { ...read("powerDates"), [key]: found })
+    set: (key, found2) => write("powerDates", { ...read("powerDates"), [key]: found2 })
   };
 
   // src/domain/day-numbers/styles.js
@@ -6372,10 +6429,10 @@ ${worldfootballStyles(D, t, g)}
       cell.appendChild(badge);
     }
   }
-  function savePower(pairKey2, { label, record }) {
+  function savePower(pairKey2, { label: label2, record }) {
     if (!pairKey2 || !record) return;
     try {
-      Power.set(pairKey2, { url: location.pathname, powerDate: label, ...record, savedAt: Date.now() });
+      Power.set(pairKey2, { url: location.pathname, powerDate: label2, ...record, savedAt: Date.now() });
     } catch (err) {
       console.error("[FBref Tools] Could not save power date:", err);
     }
@@ -6607,7 +6664,7 @@ ${worldfootballStyles(D, t, g)}
       saveWorldfootballDetour({ ...job, fbrefUrl: job.path + RETURN_HASH, wfMatchId });
       openTab(url, { front: true });
     }
-    function found(info, { ok, meetings: meetings2 }) {
+    function found2(info, { ok, meetings: meetings2 }) {
       if (!ok) {
         const open = () => openTab(FBREF + pathOf(info) + RETURN_HASH, { front: true });
         const title = "worldfootball’s list doesn’t match FBref’s meetings. Click to decide on the match’s head-to-head page.";
@@ -6630,7 +6687,7 @@ ${worldfootballStyles(D, t, g)}
       const now = reading.stateOf(info.id);
       if (now === "waiting") return { v: "waiting", look: now, title: "After the matches before it" };
       if (now === "reading") return { v: "⏳", look: now, title: "Reading worldfootball, in a background tab, and FBref…" };
-      if (history2) return found(info, history2);
+      if (history2) return found2(info, history2);
       const read2 = () => reading.read([jobOf(info)]);
       if (now) return { v: "⚠", look: "wrong", title: WRONG[now], click: AGAIN.includes(now) ? read2 : () => openByHand(info) };
       const title = "Read all past meetings, from worldfootball in a background tab and from FBref";
@@ -6686,11 +6743,11 @@ ${worldfootballStyles(D, t, g)}
     return history2 && history2.ok ? history2.meetings.map((m) => m.dateStr) : [];
   }
   function powerFor(info) {
-    const found = Power.get(info.h2hKey);
-    const { label, dates } = powerOf(info.record.date, datesOf(info.h2hKey));
-    if (dates.length && !(found && found.powerDate === label && found.count >= dates.length))
-      return { date: label, count: dates.length, url: matchupPath(info.record.url, info.h2hKey) };
-    return found && { date: found.powerDate, count: found.count, url: found.url };
+    const found2 = Power.get(info.h2hKey);
+    const { label: label2, dates } = powerOf(info.record.date, datesOf(info.h2hKey));
+    if (dates.length && !(found2 && found2.powerDate === label2 && found2.count >= dates.length))
+      return { date: label2, count: dates.length, url: matchupPath(info.record.url, info.h2hKey) };
+    return found2 && { date: found2.powerDate, count: found2.count, url: found2.url };
   }
   var look = (info) => ({ power: powerFor(info), odds: oddsForInfo(info) });
 
@@ -6710,7 +6767,7 @@ ${worldfootballStyles(D, t, g)}
     captureFormLinks({ idOf: (tr) => (infoOf2(tr) || {}).id || null });
     const matchBrowser2 = isViewer() ? null : createMatchBrowser();
     const buying = createOddsBuying({ pageDate, onBusy: showBuying, onChange: applyOdds });
-    const oddsColumns = createOddsColumns({ infoOf: infoOf2, onPick: (info, label) => pick(info.id, label) });
+    const oddsColumns = createOddsColumns({ infoOf: infoOf2, onPick: (info, label2) => pick(info.id, label2) });
     const xgColumns = createXgColumns({ infoOf: infoOf2, pageDate });
     const hiddenRows = createHiddenRows({ infoOf: infoOf2, onToggle: showNames });
     const history2 = createHistory({ infoOf: infoOf2, pageDate, onRead: () => updateSaved(stars.infos()) });
@@ -6781,8 +6838,8 @@ ${worldfootballStyles(D, t, g)}
       save(list2);
       if (added) buying.offerToEnable(info).catch((err) => console.warn(`${LOG2} Enable a league:`, err));
     }
-    function pick(id, label) {
-      toggleSelectedOdd(id, label);
+    function pick(id, label2) {
+      toggleSelectedOdd(id, label2);
       showColumns();
       panel.renderIfOpen();
     }
@@ -6985,19 +7042,19 @@ ${worldfootballStyles(D, t, g)}
   }
   var meetings = (n2) => `${n2} meeting${n2 === 1 ? "" : "s"}`;
   var LABEL = { w: ["win", "wins"], d: ["draw", "draws"], l: ["loss", "losses"], goals: ["goal", "goals"] };
-  var count = (n2, kind) => `${n2} ${LABEL[kind][n2 === 1 ? 0 : 1]}`;
+  var count2 = (n2, kind) => `${n2} ${LABEL[kind][n2 === 1 ? 0 : 1]}`;
   var figure = (text3, title) => el("span", { class: "fd-sb-new", title }, text3);
   function besideCounts(counts, extra, added) {
     for (const { line: line2, kind, n: fbref } of counts) {
       const n2 = fbref + extra[kind];
       line2.classList.add("fd-sb-line");
-      line2.append(figure(count(n2, kind), `FBref: ${fbref} · with ${added} older meetings from worldfootball: ${n2}`));
+      line2.append(figure(count2(n2, kind), `FBref: ${fbref} · with ${added} older meetings from worldfootball: ${n2}`));
     }
   }
   function besideNothing(box2, extra, added) {
     const title = `From ${meetings(added)} on worldfootball; FBref has none`;
     for (const kind of ["w", "d", "l", "goals"])
-      box2.append(el("div", { class: "fd-sb-line fd-sb-own" }, " ", figure(count(extra[kind], kind), title)));
+      box2.append(el("div", { class: "fd-sb-line fd-sb-own" }, " ", figure(count2(extra[kind], kind), title)));
   }
   function renderScoreboxSide(totals) {
     document.querySelectorAll(".fd-sb-new, .fd-sb-own, .fd-sb-note").forEach((n2) => n2.remove());
@@ -7075,9 +7132,9 @@ ${worldfootballStyles(D, t, g)}
 
   // src/domain/venue-record/draw.js
   var WEIGHTED_HINT = "Experimental: the same matches in percent, newer ones counting more (weights as in the Form score)";
-  var matches = (count2) => `${count2} ${count2 === 1 ? "match" : "matches"}`;
-  var lastText = (count2) => count2 === 1 ? "last match" : `last ${count2} matches`;
-  var sameText = (count2) => count2 ? matches(count2) : "no matches at this venue";
+  var matches = (count3) => `${count3} ${count3 === 1 ? "match" : "matches"}`;
+  var lastText = (count3) => count3 === 1 ? "last match" : `last ${count3} matches`;
+  var sameText = (count3) => count3 ? matches(count3) : "no matches at this venue";
   var CLASSES = ["fd-team-a", "fd-team-b", "fd-drawn"];
   var three = (texts, first = "") => texts.map((s, i) => `<strong class="${CLASSES[i]} ${i ? "" : first}">${s}</strong>`).join("");
   function row2(name, which, { wins, draws, weighted }) {
@@ -7105,8 +7162,15 @@ ${worldfootballStyles(D, t, g)}
   }
 
   // src/domain/venue-record/record.js
-  var plain = (venue) => venue.trim().toLowerCase();
-  var atVenue = (meetings2, venue) => meetings2.filter((m) => m.venue && plain(m.venue) === plain(venue));
+  var wordsOf = (venue) => venue.normalize("NFD").replace(/[\u0300-\u036f.'’`]/g, "").toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  var SPARE = new Set("the of de do da del stadium stadion stadio stade estadio estadi".split(" "));
+  var nameOf = (venue) => wordsOf(venue).join(" ");
+  var coreOf = (venue) => wordsOf(venue).filter((word) => !SPARE.has(word)).join(" ");
+  function atVenue(meetings2, venue, host) {
+    const [name, core] = [nameOf(venue), coreOf(venue)];
+    const isThere = (m) => nameOf(m.venue) === name || m.home === host && core !== "" && coreOf(m.venue) === core;
+    return meetings2.filter((m) => m.venue && isThere(m));
+  }
   var withoutVenue = (meetings2, host) => meetings2.filter((m) => m.home === host && !m.venue);
   var LAST = 5;
   var lastMeetings = (meetings2) => [...meetings2].sort((a, b) => b.time - a.time).slice(0, LAST);
@@ -7172,7 +7236,7 @@ ${worldfootballStyles(D, t, g)}
     injectStyles2(readTheme(table2));
     const ground = date ? groundOn(table2, date) : null;
     const known2 = {
-      same: ground && recordOf(atVenue(fbref, ground.venue), teams),
+      same: ground && recordOf(atVenue(fbref, ground.venue, ground.host), teams),
       all: recordOf(lastMeetings(fbref), teams),
       missing: ground ? withoutVenue(fbref, ground.host).length : 0,
       host: ground && ground.host
@@ -7354,7 +7418,7 @@ ${worldfootballStyles(D, t, g)}
     const links = linksOfPage();
     const game = gameOfPage(links, table2);
     if (game) putHomeFirst(table2, game);
-    addStyles("fd-form-css", FRAME_CSS + HOME_TEAM_CSS + FORM_CSS + STAR_CSS + XG_CARD_CSS);
+    addStyles("fd-form-css", FRAME_CSS + HOME_TEAM_CSS + MATCH_DAY_CSS + FORM_CSS + STAR_CSS + XG_CARD_CSS);
     const fixtures = fixturesLink(game);
     const form = formPart(links, fixtures);
     const box2 = el("div", { id: "fd-h2h-boxes" }, form);
@@ -7371,8 +7435,10 @@ ${worldfootballStyles(D, t, g)}
     } catch (err) {
       console.error("[FBref Tools] Venue Record failed:", err);
     }
-    showXgCard(box2, game, matchupStar(game, table2)).catch((err) => console.warn("[FBref Tools] xGaura card:", err));
+    const day2 = game && game.date ? matchDayPart(table2, game.date) : null;
+    showXgCard(box2, game, { star: matchupStar(game, table2), below: day2 }).catch((err) => console.warn("[FBref Tools] xGaura card:", err));
     showSummary({ box: form, table: table2 });
+    if (day2 && !day2.isConnected) form.append(day2);
   }
 
   // src/pages/matchup.js
@@ -7564,7 +7630,7 @@ ${worldfootballStyles(D, t, g)}
   }
 
   // src/main.js
-  var VERSION = "3.22.0";
+  var VERSION = "3.23.1";
   var WORLDFOOTBALL_PAGES = { test: (p) => WORLDFOOTBALL_DAY_PAGES.test(p) || WORLDFOOTBALL_H2H_PAGES.test(p) };
   var MODULES = [
     { name: "Daily Match Watchlist", host: "fbref.com", pages: DAILY_PAGES, run: () => runDaily({ version: VERSION }) },

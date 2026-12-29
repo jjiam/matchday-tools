@@ -159,7 +159,7 @@ function pickPart(pk) {
     );
 }
 
-function card(box, match, x, star) {
+function card(box, match, x, { star, below }) {
     const { game: g, p } = x;
     const d = xgDiff(x);
     const fav = p.length === 3 ? p.indexOf(Math.max(...p)) : -1;
@@ -190,12 +190,13 @@ function card(box, match, x, star) {
             g.note ? ` · ${g.note}` : '',
         ),
         el('div', { class: 'fd-xg-foot' }, el('a', { href: XG_ORIGIN + g.path, target: '_blank', rel: 'noopener' }, 'Open on xGaura ↗')),
+        below || '',
     );
 }
 
 // match: { utc, home, away, homeNames, awayNames } — the game this head-to-head page is about.
-// star: the ☆ of this game, or null.
-export async function showXgCard(wrap, match, star = null) {
+// more: { star: the ☆ of this game, or null; below: what stands under the card, or null }.
+export async function showXgCard(wrap, match, more = { star: null, below: null }) {
     if (xgSettings().show === 'off') return;
     const box = el('div', { id: 'fd-xg' });
     wrap.append(box);
@@ -205,8 +206,9 @@ export async function showXgCard(wrap, match, star = null) {
     });
     const note = text =>
         box.replaceChildren(
-            top(match ? ['xG ', el('span', { class: homeClass(true) }, match.home), ` vs ${match.away}`] : 'xG (xGaura)', match, star),
+            top(match ? ['xG ', el('span', { class: homeClass(true) }, match.home), ` vs ${match.away}`] : 'xG (xGaura)', match, more.star),
             el('p', { class: 'fd-xg-note' }, text),
+            more.below || '',
         );
     if (!match) {
         note('No upcoming game found for this pair. Open the page from the day’s matches to see xGaura’s numbers.');
@@ -222,7 +224,7 @@ export async function showXgCard(wrap, match, star = null) {
         let shown = '';
         const show = games => {
             const x = xgFor(info, date, games);
-            if (x && JSON.stringify(x) !== shown) card(box, match, x, star);
+            if (x && JSON.stringify(x) !== shown) card(box, match, x, more);
             if (x) shown = JSON.stringify(x);
             return x;
         };

@@ -179,6 +179,11 @@ about 2 MB from jsDelivr, once per page) and calculates with them: these files a
 ephemeris. If they can't be loaded, the built-in Moshier ephemeris is used. The line under the board title says which one was used.
 Licence: `@swisseph/browser` is AGPL-3.0, and the Swiss Ephemeris is dual-licensed by Astrodienst (AGPL or commercial).
 
+**Exact no. and Power date**, under the xG card (under the average when ⚙️ xG is Off), are the values of the day's matches page for this
+match (*History* and *Power no.* there), from the meetings read there. *Exact no. 29 (1 match) Tottenham 1W*: one past meeting on the
+29th of any month, and Tottenham holds the power number; – = nobody does. *Power date 12-29 (2 matches)*: two past meetings on 29
+December. Hovering lists the meetings. Not read yet: a line says so, with a link to the matches page.
+
 **Home and away.** In every part the script adds to the page, the home team comes first and has a house after its name (⌂; blue where the
 teams have colours). It is the home team of the match the page was opened for, else of the next one; when neither is known, the teams
 stay in the order of FBref's table, without a house. Past matches keep their own home team first. FBref's own parts are left alone.
@@ -187,7 +192,8 @@ stay in the order of FBref's table, without a house. Past matches keep their own
 matches (no box when the teams have never met). It says "venue" and "matches", as FBref does:
 
 - **Same venue:** all matches at the ground where this match is played (named beside the title): the match the page was opened for,
-  else the next one. The venue is compared by FBref's name for it, so a renamed ground is another one: see *Selected venue*. Without a venue for the
+  else the next one. The venue is compared by FBref's names for it: dots, accents, capitals, and at the home team's
+  ground words like "the" and "stadium" make no difference. A ground that got another name is another one: see *Selected venue*. Without a venue for the
   match this row is left out.
 - **All venues:** the last 5 matches, wherever they were played; fewer when there aren't as many.
 - **Selected venue:** for a ground that had another name. Click its rows in FBref's table, then FBref's own button **Show Only
@@ -321,6 +327,7 @@ src/
     day-numbers/          past meetings by day of the month ("DD"): exact, family and power dates
       analysis.js           the three functions; team records; verdict
       numbers.js            digit sums
+      match-day.js          exact number, power number and power date of the match, in the box on head-to-head pages
       power-store.js        saved power dates (⚡)
       texts.js, draw.js     what the panel says; its markup
       panel.js, styles.js   the panel: clicks, and what is saved
@@ -399,6 +406,7 @@ test/
   venue-record.test.js  Venue Record: counts, weights, venues, the box above the table, its width and place on each tab
   day-ahead.test.js     which of FBref's columns are shown, today and on past days
   daily-history.test.js the warm-up and the History column, with stand-ins for the tabs
+  match-day.test.js     the match's day under the xG card: not read yet, then the values
   day-numbers.test.js   match history as data; exact, family and power dates, verdict
   history-uses.test.js  Day Numbers panel, averages and scorebox against a record of 2.27.1: every day, six pages
   odds-requests.test.js every request to both providers, and what is saved, as 2.29.0 did

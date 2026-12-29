@@ -1,5 +1,24 @@
 # Changelog
 
+## 3.23.1 — 2026-12-29
+
+- Head-to-head pages show the values of the day's matches page under the xG card: the **exact number** with its number of matches and the
+  team that holds the power number ("Tottenham 1W"), and the **power date** with its number of matches. A match that hasn't been read
+  there says so, with a link. In 3.23.0 the team stood on the wrong line, and the numbers could differ from the matches page.
+
+## 3.23.0 — 2026-12-29
+
+- Head-to-head pages show the **exact number** and the **power number** of the match's own day without a click, under the xG card: how
+  many past meetings were on that day of the month, and the team that has won then and never lost. Same meetings as Analyze; "FBref only"
+  when worldfootball's haven't been read.
+- Tests: 396 → 398.
+
+## 3.22.1 — 2026-12-29
+
+- Venue Record counted too few matches at the same venue when FBref writes its name in several ways: "St Mary's Stadium" and "St. Mary's
+  Stadium", "The City Ground" and "City Ground", "Estádio do Dragão" and "Dragão". They are one ground now.
+- Tests: 395 → 396.
+
 ## 3.22.0 — 2026-12-28
 
 - Astro has a third chart, **T90** (inception + 90 minutes), on the whole-sign and the Sripati board.
