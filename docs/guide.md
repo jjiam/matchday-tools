@@ -187,7 +187,8 @@ stay in the order of FBref's table, without a house. Past matches keep their own
 matches (no box when the teams have never met). It says "venue" and "matches", as FBref does:
 
 - **Same venue:** all matches at the ground where this match is played (named beside the title): the match the page was opened for,
-  else the next one. The venue is compared by FBref's name for it, so a renamed ground is another one: see *Selected venue*. Without a venue for the
+  else the next one. The venue is compared by FBref's names for it: dots, accents, capitals, and at the home team's
+  ground words like "the" and "stadium" make no difference. A ground that got another name is another one: see *Selected venue*. Without a venue for the
   match this row is left out.
 - **All venues:** the last 5 matches, wherever they were played; fewer when there aren't as many.
 - **Selected venue:** for a ground that had another name. Click its rows in FBref's table, then FBref's own button **Show Only

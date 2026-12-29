@@ -70,9 +70,35 @@ test('Venue Record, same venue: every meeting there, by FBref’s name for it; t
         at('2020-01-01', 'A', 'B', 'New Park'),
         at('2021-01-01', 'B', 'A', ''),
     ];
-    assert.deepEqual(dates(atVenue(all, ' new park')), ['2020-01-01']);
-    assert.deepEqual(dates(atVenue(all, 'Elsewhere')), []);
+    assert.deepEqual(dates(atVenue(all, ' new park', 'A')), ['2020-01-01']);
+    assert.deepEqual(dates(atVenue(all, 'Elsewhere', 'A')), []);
     assert.deepEqual(dates(withoutVenue(all, 'A')), ['1990-01-01']);
+});
+
+test('Venue Record, same venue: one ground written in several ways is one ground; two grounds stay two', () => {
+    const at = (venue, home = 'A') => meeting({ dateStr: '2020-01-01', home, away: home === 'A' ? 'B' : 'A', score: '1–0', venue });
+    const same = (venue, other, home) => atVenue([at(other, home)], venue, 'A').length === 1;
+    for (const [one, other] of [
+        ['St Mary’s Stadium', "St. Mary's Stadium"],
+        ['The City Ground', 'City Ground'],
+        ['Estádio do Dragão', 'Dragão'],
+        ['Estádio do Dragão', 'Estadio Do Dragao'],
+        ['Stade Pierre-Mauroy', 'Stade Pierre Mauroy'],
+        ['Hillsborough', 'Hillsborough Stadium'],
+    ]) {
+        assert.ok(same(one, other), `${one} = ${other}`);
+        assert.ok(same(other, one), `${other} = ${one}`);
+    }
+    for (const [one, other] of [
+        ['Highbury Stadium', 'Emirates Stadium'],
+        ['Estadio San Mamés', 'San Mamés Barria'],
+        ['Stadium', 'The Stadium'],
+        ['Allianz Arena', 'Allianz Stadium'],
+    ])
+        assert.ok(!same(one, other), `${one} ≠ ${other}`);
+    // At the other team's home only the same name counts, however it is spelled.
+    assert.ok(!same('Olympic Stadium', 'Olympic', 'B'));
+    assert.ok(same('St Mary’s Stadium', "St. Mary's Stadium", 'B'));
 });
 
 const HEAD = (a, b) => `COUNT 🧪 WEIGHTED ${a} ${b} Draw ${a} ${b} Draw`;

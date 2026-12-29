@@ -1,10 +1,31 @@
 // Venue Record: who won the meetings of two teams at the venue of their match, and the last ones at all venues, as counts and
 // weighted. Pure: meetings in, numbers out.
 
-const plain = venue => venue.trim().toLowerCase();
+// FBref writes one ground in several ways: "St Mary's Stadium" and "St. Mary's Stadium", "The City Ground" and "City Ground",
+// "Estádio do Dragão" and "Dragão".
+// The words of a name, without accents, dots, apostrophes and capitals.
+const wordsOf = venue =>
+    venue
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f.'’`]/g, '')
+        .toLowerCase()
+        .split(/[^\p{L}\p{N}]+/u)
+        .filter(Boolean);
+// Words that are often left out.
+const SPARE = new Set('the of de do da del stadium stadion stadio stade estadio estadi'.split(' '));
+const nameOf = venue => wordsOf(venue).join(' ');
+const coreOf = venue =>
+    wordsOf(venue)
+        .filter(word => !SPARE.has(word))
+        .join(' ');
 
-// The meetings at a venue, by the name FBref gives it: a ground that was renamed is another one.
-export const atVenue = (meetings, venue) => meetings.filter(m => m.venue && plain(m.venue) === plain(venue));
+// The meetings at a venue, by FBref's names for it. host: the home team there. Without the spare words only its own matches count:
+// Bayern's Allianz Arena and Juventus' Allianz Stadium are two grounds. A ground that got another name is another one.
+export function atVenue(meetings, venue, host) {
+    const [name, core] = [nameOf(venue), coreOf(venue)];
+    const isThere = m => nameOf(m.venue) === name || (m.home === host && core !== '' && coreOf(m.venue) === core);
+    return meetings.filter(m => m.venue && isThere(m));
+}
 
 // The meetings a team hosted, for which FBref gives no venue.
 export const withoutVenue = (meetings, host) => meetings.filter(m => m.home === host && !m.venue);

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         FBref Tools — Daily Watchlist + Day Numbers
 // @namespace    http://tampermonkey.net/
-// @version      3.22.0
+// @version      3.22.1
 // @description  FBref daily pages: match watchlist with odds, xG and power dates. FBref head-to-head pages: Day Numbers (with older meetings from worldfootball.net) and the Astro board.
 // @author       AI Collaborator
 // @homepageURL  https://github.com/jjiam/matchday-tools
@@ -5904,7 +5904,7 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
   function worldfootballReview({ pairKey: pairKey2, saved }, onDecide) {
     const { list: list2, merge, key } = saved;
     const [x, y] = list2.teams;
-    const nameOf = { [x.id]: x.name, [y.id]: y.name };
+    const nameOf2 = { [x.id]: x.name, [y.id]: y.name };
     let names = merge.names;
     const n2 = list2.matches.length;
     const done = () => {
@@ -5932,7 +5932,7 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
     };
     const rows = [...list2.matches].sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0).flatMap((m) => [
       el("div", { class: "fd-date" }, m.date),
-      el("div", { class: "fd-teams" }, `${nameOf[m.home]} vs ${nameOf[m.away]}`),
+      el("div", { class: "fd-teams" }, `${nameOf2[m.home]} vs ${nameOf2[m.away]}`),
       el("div", { class: "fd-score" }, `${m.hg}–${m.ag}`),
       el("div", { class: "fd-venue", title: m.comp || "" }, m.comp || "—")
     ]);
@@ -7105,8 +7105,15 @@ ${worldfootballStyles(D, t, g)}
   }
 
   // src/domain/venue-record/record.js
-  var plain = (venue) => venue.trim().toLowerCase();
-  var atVenue = (meetings2, venue) => meetings2.filter((m) => m.venue && plain(m.venue) === plain(venue));
+  var wordsOf = (venue) => venue.normalize("NFD").replace(/[\u0300-\u036f.'’`]/g, "").toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  var SPARE = new Set("the of de do da del stadium stadion stadio stade estadio estadi".split(" "));
+  var nameOf = (venue) => wordsOf(venue).join(" ");
+  var coreOf = (venue) => wordsOf(venue).filter((word) => !SPARE.has(word)).join(" ");
+  function atVenue(meetings2, venue, host) {
+    const [name, core] = [nameOf(venue), coreOf(venue)];
+    const isThere = (m) => nameOf(m.venue) === name || m.home === host && core !== "" && coreOf(m.venue) === core;
+    return meetings2.filter((m) => m.venue && isThere(m));
+  }
   var withoutVenue = (meetings2, host) => meetings2.filter((m) => m.home === host && !m.venue);
   var LAST = 5;
   var lastMeetings = (meetings2) => [...meetings2].sort((a, b) => b.time - a.time).slice(0, LAST);
@@ -7172,7 +7179,7 @@ ${worldfootballStyles(D, t, g)}
     injectStyles2(readTheme(table2));
     const ground = date ? groundOn(table2, date) : null;
     const known2 = {
-      same: ground && recordOf(atVenue(fbref, ground.venue), teams),
+      same: ground && recordOf(atVenue(fbref, ground.venue, ground.host), teams),
       all: recordOf(lastMeetings(fbref), teams),
       missing: ground ? withoutVenue(fbref, ground.host).length : 0,
       host: ground && ground.host
@@ -7564,7 +7571,7 @@ ${worldfootballStyles(D, t, g)}
   }
 
   // src/main.js
-  var VERSION = "3.22.0";
+  var VERSION = "3.22.1";
   var WORLDFOOTBALL_PAGES = { test: (p) => WORLDFOOTBALL_DAY_PAGES.test(p) || WORLDFOOTBALL_H2H_PAGES.test(p) };
   var MODULES = [
     { name: "Daily Match Watchlist", host: "fbref.com", pages: DAILY_PAGES, run: () => runDaily({ version: VERSION }) },

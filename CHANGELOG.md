@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.22.1 — 2026-12-29
+
+- Venue Record counted too few matches at the same venue when FBref writes its name in several ways: "St Mary's Stadium" and "St. Mary's
+  Stadium", "The City Ground" and "City Ground", "Estádio do Dragão" and "Dragão". They are one ground now.
+- Tests: 395 → 396.
+
 ## 3.22.0 — 2026-12-28
 
 - Astro has a third chart, **T90** (inception + 90 minutes), on the whole-sign and the Sripati board.

@@ -31,7 +31,7 @@ export function showVenueRecord(table, date) {
 
     const ground = date ? groundOn(table, date) : null; // { host, venue }
     const known = {
-        same: ground && recordOf(atVenue(fbref, ground.venue), teams),
+        same: ground && recordOf(atVenue(fbref, ground.venue, ground.host), teams),
         all: recordOf(lastMeetings(fbref), teams),
         missing: ground ? withoutVenue(fbref, ground.host).length : 0,
         host: ground && ground.host,
