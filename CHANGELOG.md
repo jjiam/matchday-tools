@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.24.0 — 2026-12-29
+
+- Astro marks a whole-sign chart that is the same as a Sripati chart, on both boards, and says which: **WS(T) = SP(T)**, **WS(T) =
+  SP(T60)** and so on. The same = the same planets, and the same ruler in the same house, in all six houses; strengths don't count.
+- A small point from SonarQube Cloud in 3.23.1.
+- Tests: 398 → 401.
+
 ## 3.23.1 — 2026-12-29
 
 - Head-to-head pages show the values of the day's matches page under the xG card: the **exact number** with its number of matches and the

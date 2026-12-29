@@ -43,6 +43,7 @@ export function injectAstroStyles(t) {
         ${A} .fa-board { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; margin: 6px 0 12px; align-items: start; }
         ${A} .fa-box { min-width: 0; overflow-x: auto; }
         ${A} .fa-box-title { margin: 0 0 2px; padding: 0; font-size: 13px; font-weight: bold; color: ${g.title}; border: 0; background: none; }
+        ${A} .fa-same { display: inline-block; margin-left: 8px; padding: 0 8px; border-radius: 9px; font-size: 11px; line-height: 17px; white-space: nowrap; cursor: help; ${button.solid} }
         ${A} .fa-box-sub { font-size: 11px; color: ${t.muted}; margin: 0 0 8px; }
         ${A} .fa-box-title { margin-bottom: 6px; }
         ${A} .fa-box-foot { font-size: 11px; color: ${t.muted}; margin: 6px 0 0; }

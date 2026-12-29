@@ -498,3 +498,26 @@ test('next and previous go by date: yesterday’s game without a score is the pr
     const off = html => html.replace(/(2026-12-15<\/a>[^]*?data-stat="notes"[^>]*>)/, '$1Match Postponed');
     assert.deepEqual(await on('2026-12-16', off), ['next 2027-04-13', 'previous 2022-04-30']);
 });
+
+test('charts that are the same in whole sign and Sripati are marked on both boards, as the tables show', async () => {
+    const { ctx, page, errors, shown } = await board();
+    // What the tables say, without the strengths; and the marks at their titles.
+    const read = () =>
+        shown.locator('.fa-board > .fa-box').evaluateAll(boxes =>
+            boxes.map(box => ({
+                rows: [...box.querySelectorAll('tbody tr')]
+                    .map(row => [...row.cells].map(cell => cell.textContent.replace(/ \(\d+%(, sandhi)?\)/g, '')).join('|'))
+                    .join(),
+                marks: [...box.querySelectorAll('.fa-same')].map(mark => mark.textContent),
+            })),
+        );
+    const ws = await read();
+    await page.click('#fd-astro button:text("Sripati →")');
+    const sp = await read();
+    const labels = ['T', 'T60', 'T90'];
+    const pairs = ws.flatMap((a, i) => sp.flatMap((b, k) => (a.rows === b.rows ? [`WS(${labels[i]}) = SP(${labels[k]})`] : [])));
+    assert.deepEqual(ws.flatMap(chart => chart.marks).sort(), [...pairs].sort());
+    assert.deepEqual(sp.flatMap(chart => chart.marks).sort(), [...pairs].sort());
+    assert.deepEqual(errors, []);
+    await ctx.close();
+});
