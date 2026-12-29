@@ -1,5 +1,6 @@
 // The box above the history table on head-to-head pages. This file makes the frame, works out which game the page is about,
-// and puts the parts in: recent form, xGaura's card the head-to-head average and the match's day number; and the Venue Record box below it. What a part shows is its own business.
+// and puts the parts in: recent form, xGaura's card,
+// the head-to-head average and the match's day numbers; and the Venue Record box below it. What a part shows is its own business.
 import { COLOR, LIGHT_PAPER, addStyles, el, localDate, readTheme, todayISO } from '../infrastructure/dom/index.js';
 import { FBREF, blockOf, dayPath, fullNameOfPath, historyTable, isWomenMatchup, nextGame, readUpcoming } from '../adapters/fbref/index.js';
 import { askMatchesPageToShow, isViewer } from '../match-browser/index.js';

@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.23.1 — 2026-12-29
+
+- Head-to-head pages show the values of the day's matches page under the xG card: the **exact number** with its number of matches and the
+  team that holds the power number ("Tottenham 1W"), and the **power date** with its number of matches. A match that hasn't been read
+  there says so, with a link. In 3.23.0 the team stood on the wrong line, and the numbers could differ from the matches page.
+
 ## 3.23.0 — 2026-12-29
 
 - Head-to-head pages show the **exact number** and the **power number** of the match's own day without a click, under the xG card: how

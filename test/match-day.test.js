@@ -1,4 +1,4 @@
-// The match's own day number on head-to-head pages, under the xG card: exact number and power number.
+// The match's own day number on head-to-head pages, under the xG card: exact number, power number and power date.
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { launch, fbrefContext, open, settled, gmSet } from './helpers/browser.js';
@@ -35,17 +35,18 @@ const analysed = async (page, day) => {
     );
 };
 
-test('exact and power number of the match’s day, as Analyze Exact Date shows them; both sites when both are read', async () => {
+const NOT_READ = 'Power date and power no. not read yet: click ⚡ Power dates on the day’s matches page.';
+
+test('the match’s day: a message until its meetings are read; then the values of the day’s matches page', async () => {
     const team = (id, name) => ({ id, name, path: `/en/squads/${id}/${name.replace(' ', '-')}-Stats` });
-    let holders = 0;
-    for (const [day, both] of [
-        [3, false],
-        [3, true],
-        [12, true],
-        [20, true],
+    // Counted by hand in both saved pages: the meetings on the day of the month, and those of them in the match's month.
+    for (const [date, onDay, onDate] of [
+        ['2027-02-13', 4, 2],
+        ['2027-01-03', 2, 0],
+        ['2027-01-14', 1, 0],
+        ['2027-01-20', 0, 0],
     ]) {
-        // Opened for a match on that day of January.
-        const date = `2027-01-${String(day).padStart(2, '0')}`;
+        const day = Number(date.slice(8));
         const links = {
             home: team('01888db1', 'Emmen'),
             away: team('9eb5fbc7', 'Helmond Sport'),
@@ -54,33 +55,37 @@ test('exact and power number of the match’s day, as Analyze Exact Date shows t
         };
         const prepare = p => gmSet(p, 'fbt_teamLinks', { '01888db1/9eb5fbc7': { ...links, at: Date.parse('2026-12-14T08:00:00Z') } });
         const ctx = await fbrefContext(browser, ROUTES, { now: '2026-12-14T09:00:00' });
-        if (both) await (await open(ctx, WF + H2H)).page.close();
+        await (await open(ctx, WF + H2H)).page.close();
         const { page, errors } = await open(ctx, 'https://fbref.com' + EMMEN, { before: prepare });
         await settled(page, 500);
-        const text = await words(page);
+        assert.equal(await words(page), NOT_READ);
+        assert.equal(await page.locator('#fd-day a').getAttribute('href'), `https://fbref.com/en/matches/${date}`);
+        assert.equal(await page.locator('#fd-xg > #fd-day:last-child').count(), 1, 'under the xG card');
+
+        // Analyze takes worldfootball's list for this pair, as the reading does; the values follow by themselves.
         const teams = await analysed(page, day);
+        // Violentmonkey tells the page of every saved change; the test browser only notes who listens.
+        await page.evaluate(() => window.__heard.filter(([key]) => key === 'fbt_worldfootballLists').forEach(([key, fn]) => fn(key)));
         const [, won, drawn, lost] = teams[0] || ['', 0, 0, 0]; // no cards without a match
-        const count = won + drawn + lost;
+        assert.equal(won + drawn + lost, onDay);
         const holder = teams.find(([, w, , l]) => w && !l);
         const power = holder ? `${holder[0]} ${holder[1]}W${holder[2] ? ` ${holder[2]}D` : ''}` : '–';
-        if (holder) holders++;
-        const matches = `${count} ${count === 1 ? 'match' : 'matches'}${both ? '' : ' · FBref only'}`;
-        assert.equal(text, `Exact no. ${day} (${matches}) Power no. ${day} ${power}`);
-        assert.equal(await page.locator('#fd-xg > #fd-day:last-child').count(), 1, 'under the xG card');
-        const listed = await page.locator('#fd-day .fd-day-exact').getAttribute('title');
-        assert.equal(listed ? listed.split('\n').length : 0, count, 'hovering lists them');
+        const matches = n => (n ? ` (${n} ${n === 1 ? 'match' : 'matches'})` : '');
+        const wanted = `Exact no. ${day}${matches(onDay)} ${power} Power date ${date.slice(5)}${matches(onDate) || ' –'}`;
+        assert.equal(await words(page), wanted);
+        const listed = await page.locator('#fd-day > span').first().getAttribute('title');
+        assert.equal(listed ? listed.split('\n').length : 0, onDay, 'hovering lists them');
         assert.deepEqual(errors, []);
         await ctx.close();
     }
-    assert.ok(holders > 0);
 });
 
-test('⚙️ xG off: under the average; teams that never met: no match, and nobody holds the number', async () => {
+test('⚙️ xG off: the message is under the average', async () => {
     const ctx = await fbrefContext(browser, ROUTES, { now: '2026-12-17T09:00:00' });
     const off = page => gmSet(page, 'fbt_xgSettings', { show: 'off' });
     const { page, errors } = await open(ctx, 'https://fbref.com' + NEVER_MET, { before: off });
     await settled(page, 400);
-    assert.equal(await words(page), 'Exact no. 17 (0 matches · FBref only) Power no. 17 –');
+    assert.equal(await words(page), NOT_READ);
     assert.equal(await page.locator('#fd-form > .fd-h2h-avg + #fd-day').count(), 1);
     assert.deepEqual(errors, []);
     await ctx.close();
