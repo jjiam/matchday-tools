@@ -101,15 +101,15 @@ test('Venue Record, same venue: one ground written in several ways is one ground
     assert.ok(same('St Mary’s Stadium', "St. Mary's Stadium", 'B'));
 });
 
-const HEAD = (a, b) => `COUNT 🧪 WEIGHTED ${a} ${b} Draw ${a} ${b} Draw`;
+const HEAD = (a, b) => `Count Weighted (experimental) ${a} ${b} Draw ${a} ${b} Draw`;
 const words = async page => (await page.locator('#fd-venue-record').innerText()).replace(/\s+/g, ' ').trim();
 
 test('Venue Record: the venue of the next match, all matches there and the last 5 at all venues', async () => {
     const { ctx, page, errors } = await openPage(TABS);
     // At De Oude Meerdijk: 2 Emmen, 3 Helmond Sport, 3 draws.
     const text = await words(page);
-    assert.ok(text.startsWith('Venue Record · De Oude Meerdijk COUNT'), text);
-    const [, helmondFirst] = text.match(/WEIGHTED (Helmond Sport)?/);
+    assert.ok(text.startsWith('Venue Record · De Oude Meerdijk Count'), text);
+    const [, helmondFirst] = text.match(/Weighted \(experimental\) (Helmond Sport)?/);
     assert.match(text, helmondFirst ? /Same venue \(8 matches\) 3 2 3 / : /Same venue \(8 matches\) 2 3 3 /);
     assert.match(text, /All venues \(last 5 matches\) \d \d \d \d+% \d+% \d+%$/);
     assert.doesNotMatch(text, /Not counted/);
@@ -169,7 +169,7 @@ test('Venue Record: without a venue for the match only the last matches; the row
     await ctx.route('https://fbref.com' + MATCHUP, route => route.fulfill({ contentType: 'text/html', body: html }));
     const { page, errors } = await open(ctx, 'https://fbref.com' + MATCHUP);
     const text = await words(page);
-    assert.ok(text.startsWith('Venue Record COUNT'), text);
+    assert.ok(text.startsWith('Venue Record Count'), text);
     assert.doesNotMatch(text, /Same venue|Not counted/);
     const colours = () => page.$$eval('.fd-vr-row > *', all => [...new Set(all.map(e => getComputedStyle(e).backgroundColor))]);
     assert.deepEqual(await colours(), ['rgba(0, 0, 0, 0)']);

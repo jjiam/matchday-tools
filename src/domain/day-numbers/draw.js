@@ -2,7 +2,7 @@
 // Every name, date and score goes through esc().
 import { esc } from '../../infrastructure/dom/index.js';
 import { homeClass } from '../../shared/index.js';
-import { adviceText, errorText, historyText, recordsText, sourceText, sumText } from './texts.js';
+import { adviceText, count, errorText, historyText, matches, recordsText, sourceText, sumText } from './texts.js';
 
 // The panel before anything is analysed. history: matchHistory().
 export function shellHTML(history) {
@@ -18,7 +18,7 @@ export function shellHTML(history) {
             <strong>Click a team</strong> for its Win / Draw / Loss date details.
         </p>
         <p class="fd-parsed">
-            Parsed <strong id="fd-count">${history.meetings.length} matches</strong><span id="fd-count-src">${sourceText(history)}</span>.
+            Parsed <strong id="fd-count">${matches(history.meetings.length)}</strong><span id="fd-count-src">${sourceText(history)}</span>.
             Comparing <span class="fd-team-a ${house}">${esc(teamA)}</span> vs <span class="fd-team-b">${esc(teamB)}</span>.
             <span id="fd-power" title="Enter a DD and analyze: power date = current month + DD">Power dates found <strong>–</strong>.</span>
         </p>
@@ -51,11 +51,11 @@ function modeHTML({ mode, day }) {
 const teamCard = (key, name, rec, { color, house }) => `
             <div class="fd-team-card" data-teamkey="${key}" style="--team:${color}">
                 <span class="fd-team-name ${house}">${esc(name)}</span>
-                <span class="fd-muted fd-tiny">(${rec.count} matches)</span>
+                <span class="fd-muted fd-tiny">(${matches(rec.count)})</span>
                 <span class="fd-click-hint">click for dates ▾</span><br>
-                <span class="fd-wtext">${rec.wins.length} Wins</span> •
-                <span class="fd-dtext">${rec.draws.length} Draws</span> •
-                <span class="fd-ltext">${rec.losses.length} Losses</span>
+                <span class="fd-wtext">${count(rec.wins.length, 'Win')}</span> •
+                <span class="fd-dtext">${count(rec.draws.length, 'Draw')}</span> •
+                <span class="fd-ltext">${count(rec.losses.length, 'Loss', 'Losses')}</span>
             </div>`;
 
 function historyRow(m) {
@@ -72,7 +72,7 @@ function historyRow(m) {
 
 const historyCard = result => `
             <div class="fd-box">
-                <div class="fd-box-title fd-caps">${historyText(result)}</div>
+                <div class="fd-box-title">${historyText(result)}</div>
                 <div class="fd-hist-scroll">
                     <div class="fd-hist">
                         <div class="fd-hhead">Date</div>
@@ -96,7 +96,7 @@ export function resultsHTML(result, { input, teams, colors, home = null }) {
             <div class="fd-mode">Input <strong>"${esc(input)}"</strong> ${modeHTML(result)}</div>
 
             <div class="fd-inner">
-                <div class="fd-label">${recordsText(result)}${result.meetings.length} total matches</div>
+                <div class="fd-label">${recordsText(result)}${count(result.meetings.length, 'total match', 'total matches')}</div>
                 <div class="fd-cards">
                     ${teamCard('A', teams[0], result.records[0], { color: colors[0], house: homeClass(home === teams[0]) })}
                     ${teamCard('B', teams[1], result.records[1], { color: colors[1], house: '' })}
@@ -112,9 +112,9 @@ export function resultsHTML(result, { input, teams, colors, home = null }) {
 // Beside a power date in a list. The arrow is drawn by its style, so it adds no text.
 const POWER_MARK = '<span class="fd-power-mark" role="img" aria-label="Power date" title="Power date: this month and this day"></span>';
 
-const column = (title, icon, cls, list) => `
+const column = (title, cls, list) => `
             <div class="fd-col fd-col-${cls}">
-                <div class="fd-col-title">${icon} ${title} (${list.length})</div>
+                <div class="fd-col-title">${title} (${list.length})</div>
                 ${
                     list.length
                         ? list
@@ -137,13 +137,13 @@ export function detailsHTML(key, name, rec, { powerDates = [], home = null } = {
     return `
             <div class="fd-box">
                 <div class="fd-box-title">
-                    📋 Date details for <span class="fd-team-${key === 'A' ? 'a' : 'b'} ${homeClass(name === home)}">${esc(name)}</span>
+                    Date details for <span class="fd-team-${key === 'A' ? 'a' : 'b'} ${homeClass(name === home)}">${esc(name)}</span>
                     <span class="fd-tiny">(click team again to collapse)</span>
                 </div>
                 <div class="fd-cols">
-                    ${column('Win', '✅', 'w', marked(rec.wins))}
-                    ${column('Draw', '🤝', 'd', marked(rec.draws))}
-                    ${column('Loss', '❌', 'l', marked(rec.losses))}
+                    ${column('Win', 'w', marked(rec.wins))}
+                    ${column('Draw', 'd', marked(rec.draws))}
+                    ${column('Loss', 'l', marked(rec.losses))}
                 </div>
             </div>`;
 }

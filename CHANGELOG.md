@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.26.1 — 2026-12-30
+
+- Headings in Day Numbers and Venue Record are written like all others: no capitals, no emojis.
+- **Other fixtures** looks like every other link.
+- "1 Win", "1 match" instead of "1 Wins", "1 matches".
+
 ## 3.26.0 — 2026-12-30
 
 One look for things of the same kind, on all pages. Places, order, widths and names stay.

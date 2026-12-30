@@ -49,7 +49,7 @@ ${worldfootballStyles(D, t, g)}
 
         /* Inner box holding the cards, details and history */
         ${D} .fd-inner { background: ${t.bg}; border: 1px solid ${t.border}; border-radius: 4px; padding: 12px; margin-bottom: 10px; }
-        ${D} .fd-label { font-size: 11px; color: ${t.muted}; margin-bottom: 8px; text-transform: uppercase; letter-spacing: .5px; }
+        ${D} .fd-label { font-size: 12px; color: ${t.muted}; margin-bottom: 8px; }
 
         /* Team cards: full width, stacked */
         ${D} .fd-cards { display: grid; gap: 8px; font-size: 13px; }
@@ -66,12 +66,11 @@ ${worldfootballStyles(D, t, g)}
         /* Sub-boxes: date details and history */
         ${D} .fd-box { margin-top: 10px; background: ${t.bg}; border: 1px solid ${t.border}; border-radius: 4px; padding: 12px; }
         ${D} .fd-box-title { font-size: 12px; color: ${t.muted}; margin-bottom: 8px; }
-        ${D} .fd-box-title.fd-caps { font-size: 11px; text-transform: uppercase; letter-spacing: .5px; }
 
         ${D} .fd-cols { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
         ${D} .fd-col { background: ${t.subtle}; border: 1px solid ${t.border}; border-top: 3px solid var(--res);
                        border-radius: 4px; padding: 8px; min-height: 60px; }
-        ${D} .fd-col-title { font-size: 11px; text-transform: uppercase; letter-spacing: .5px; color: var(--res);
+        ${D} .fd-col-title { font-size: 11px; color: var(--res);
                              margin-bottom: 6px; font-weight: bold; }
         ${D} .fd-col-item { font-size: 12px; padding: 4px 0; border-bottom: 1px dashed ${t.border}; }
         ${D} .fd-col-item:last-child { border-bottom: 0; }
@@ -88,7 +87,7 @@ ${worldfootballStyles(D, t, g)}
         ${D} .fd-hist { display: grid; grid-template-columns: 90px minmax(0, max-content) 48px minmax(0, 1fr); column-gap: 14px; align-items: center; }
         ${D} .fd-hist > div { font-size: 12px; padding: 4px 0; border-bottom: 1px solid ${t.border}; }
         ${D} .fd-hist .fd-hhead { position: sticky; top: 0; background: ${t.bg}; z-index: 1; font-size: 11px;
-                                  font-weight: bold; color: ${t.muted}; text-transform: uppercase; }
+                                  font-weight: bold; color: ${t.muted}; }
         ${D} .fd-hist .fd-teams { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         ${D} .fd-hist .fd-score { text-align: right; font-weight: bold; }
         ${D} .fd-hist .fd-date { font-variant-numeric: tabular-nums; }

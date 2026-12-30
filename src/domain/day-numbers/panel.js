@@ -7,7 +7,7 @@ import { womenBadge } from '../../shared/index.js';
 import { digitSum, reduceToRoot } from './numbers.js';
 import { analyze, powerDate, readDay } from './analysis.js';
 import { detailsHTML, errorHTML, powerHTML, resultsHTML, shellHTML } from './draw.js';
-import { badgeText, powerText, sourceText } from './texts.js';
+import { badgeText, matches, powerText, sourceText } from './texts.js';
 import { Power } from './power-store.js';
 import { injectStyles } from './styles.js';
 
@@ -105,7 +105,7 @@ export function openDayNumbers() {
     function reload() {
         history = matchHistory(table);
         historyChanged(); // the scorebox and averages follow
-        part('#fd-count').textContent = `${history.meetings.length} matches`;
+        part('#fd-count').textContent = matches(history.meetings.length);
         part('#fd-count-src').textContent = sourceText(history);
         if (mode !== null) run(mode);
     }

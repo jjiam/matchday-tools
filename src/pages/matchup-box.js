@@ -51,7 +51,7 @@ function gameOfPage(links, table) {
         : null;
 }
 
-// OTHER FIXTURES: the day's matches page for the game's date (FBref's own date for it, as on the page it was opened from).
+// Other fixtures: the day's matches page for the game's date (FBref's own date for it, as on the page it was opened from).
 function fixturesLink(game) {
     const date = (game && game.date) || todayISO();
     const href = FBREF + dayPath(date);

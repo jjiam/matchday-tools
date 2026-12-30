@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         FBref Tools — Daily Watchlist + Day Numbers
 // @namespace    http://tampermonkey.net/
-// @version      3.26.0
+// @version      3.26.1
 // @description  FBref daily pages: match watchlist with odds, xG and power dates. FBref head-to-head pages: Day Numbers (with older meetings from worldfootball.net) and the Astro board.
 // @author       AI Collaborator
 // @homepageURL  https://github.com/jjiam/matchday-tools
@@ -1124,10 +1124,10 @@
     };
   };
   function readHistory(table2) {
-    const matches2 = playedRows(table2).map(matchOfRow);
-    const teams = [...new Set(matches2.flatMap((m) => [m.home, m.away]))];
+    const matches3 = playedRows(table2).map(matchOfRow);
+    const teams = [...new Set(matches3.flatMap((m) => [m.home, m.away]))];
     const t = teams.length ? teams : namesWithoutMeetings(table2);
-    return { matches: matches2, teams: [t[0] || "Home Team", t[1] || "Away Team"] };
+    return { matches: matches3, teams: [t[0] || "Home Team", t[1] || "Away Team"] };
   }
   function groundOn(table2, date) {
     for (const row4 of table2.querySelectorAll("tbody tr")) {
@@ -1513,7 +1513,7 @@
     }
     const channel = typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel(CHANNEL);
     const send = (message) => channel && channel.postMessage({ from: "opener", ...message });
-    let count3 = 0;
+    let count4 = 0;
     const waiting = /* @__PURE__ */ new Map();
     const heard = {
       pong: (m) => change(answered(now, m, Date.now())),
@@ -1521,7 +1521,7 @@
         clearTimeout(waiting.get(n2));
         waiting.delete(n2);
       },
-      // "OTHER FIXTURES" in the second tab: show that day here.
+      // "Other fixtures" in the second tab: show that day here.
       day({ url }) {
         if (!isDayUrl(url)) return;
         send({ type: "dayack" });
@@ -1555,7 +1555,7 @@
       setTimeout(() => change(notify(now, "")), NOTICE);
     }
     function sendLink(url) {
-      const n2 = ++count3;
+      const n2 = ++count4;
       const noAnswer = () => {
         waiting.delete(n2);
         now = gone(now);
@@ -1568,7 +1568,7 @@
     }
     let beat = 0;
     function ping() {
-      send({ type: "ping", n: ++count3 });
+      send({ type: "ping", n: ++count4 });
       change(forgetStale(now, Date.now()));
     }
     function startBeat() {
@@ -3004,8 +3004,8 @@
     });
     return out;
   }
-  function powerMark({ date, count: count3 }) {
-    const title = `Power date ${date}: ${count3} match${count3 === 1 ? "" : "es"} on that day in the head-to-head`;
+  function powerMark({ date, count: count4 }) {
+    const title = `Power date ${date}: ${count4} match${count4 === 1 ? "" : "es"} on that day in the head-to-head`;
     return el("span", { class: "fd-power", title }, "⚡");
   }
   function matchItem(m, { today, picked, hiding, onPick, onRemove, onNames }) {
@@ -3102,7 +3102,7 @@
         )
       );
     }
-    function matches2(list2, today) {
+    function matches3(list2, today) {
       if (!list2.length) return el("div", { class: "fd-empty" }, "No matches saved.", el("br"), "Click the ☆ on any row to add one.");
       const picked = selectedOdds();
       const hiding = isHiding();
@@ -3122,7 +3122,7 @@
     }
     function render(list2 = loadWatchlist()) {
       const today = todayISO();
-      const content = view === "settings" ? [settings3()] : [strip(), matches2(list2, today)].flat();
+      const content = view === "settings" ? [settings3()] : [strip(), matches3(list2, today)].flat();
       redraw(panel, view, header(list2, today), el("div", { class: "fd-panel-body" }, content));
     }
     return {
@@ -3329,8 +3329,8 @@
 #fd-form{flex:1 1 380px;min-width:300px}
 #fd-form .fd-form-h{display:flex;justify-content:space-between;gap:12px;margin-bottom:6px;${titleLook()}}
 #fd-form .fd-form-h small{${NOTE}}
-#fd-form .fd-form-h a.fd-form-fixtures{font:normal 11px/1.6 ui-monospace,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase;color:${COLOR.panelGreen};text-decoration:none}
-#fd-form .fd-form-h a.fd-form-fixtures:hover{color:${COLOR.panelGreen};text-decoration:underline}
+#fd-form .fd-form-h a.fd-form-fixtures{font-size:12px;font-weight:normal;color:${COLOR.panelGreen};text-decoration:underline}
+#fd-form .fd-form-h a.fd-form-fixtures:hover{color:${COLOR.panelGreenHover}}
 #fd-form .fd-form-h .fd-eye{margin:-3px 0 0 auto}
 #fd-form .fd-form-row{display:flex;align-items:center;gap:10px;padding:4px 0;border-top:1px solid ${COLOR.rowLine}}
 #fd-form .fd-form-team{min-width:190px;max-width:260px}
@@ -5062,12 +5062,12 @@ ${sourceOf(x)}` };
     if (backup.schema > SCHEMA) throw new Error("This backup is from a newer version. Update the script first.");
     if (backup.schema !== SCHEMA) throw new Error("This backup was made before version 3.0.0 and can no longer be restored.");
     const items = Object.fromEntries(itemsIn(backup.data));
-    const count3 = (name) => Object.keys(items[name] || {}).length;
+    const count4 = (name) => Object.keys(items[name] || {}).length;
     return {
-      matches: count3("watchlist"),
-      selectedOdds: count3("selectedOdds"),
-      powerDates: count3("powerDates"),
-      leagues: count3("keptOdds"),
+      matches: count4("watchlist"),
+      selectedOdds: count4("selectedOdds"),
+      powerDates: count4("powerDates"),
+      leagues: count4("keptOdds"),
       hasKeys: !!items.oddsSettings && !!(items.oddsSettings.apiKey || items.oddsSettings.oddspapiKey),
       exportedAt: typeof backup.exportedAt === "string" ? backup.exportedAt : ""
     };
@@ -5292,12 +5292,12 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
     return digits.split("").reduce((a, b) => a + Number.parseInt(b, 10), 0);
   }
   function daysWithRoot(targetRoot) {
-    const matches2 = [];
+    const matches3 = [];
     for (let i = 1; i <= 31; i++) {
       const raw = digitSum(String(i));
-      if (reduceToRoot(raw) === targetRoot) matches2.push(i);
+      if (reduceToRoot(raw) === targetRoot) matches3.push(i);
     }
-    return matches2;
+    return matches3;
   }
   var powerLabel = (monthIndex, dd) => `${String(monthIndex + 1).padStart(2, "0")}-${String(dd).padStart(2, "0")}`;
 
@@ -5423,8 +5423,8 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
   // src/domain/past-meetings/fbref-meetings.js
   var keptFbref = (pairKey2) => read("fbrefMeetings")[pairKey2] || null;
   var allKeptFbref = () => read("fbrefMeetings");
-  function keepFbref(pairKey2, { teams, matches: matches2 }) {
-    const kept = matches2.map(({ dateStr, home, away, score }) => ({ dateStr, home, away, score }));
+  function keepFbref(pairKey2, { teams, matches: matches3 }) {
+    const kept = matches3.map(({ dateStr, home, away, score }) => ({ dateStr, home, away, score }));
     write("fbrefMeetings", { ...read("fbrefMeetings"), [pairKey2]: { at: Date.now(), teams, matches: kept } });
   }
   async function readFbref(pairKey2, path, teams) {
@@ -5593,8 +5593,8 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
   var tables = /* @__PURE__ */ new WeakMap();
   function fbrefPart(table2) {
     if (!tables.has(table2)) {
-      const { matches: matches2, teams } = readHistory(table2);
-      tables.set(table2, { teams, home: null, fbref: matches2.map(meeting).filter(Boolean) });
+      const { matches: matches3, teams } = readHistory(table2);
+      tables.set(table2, { teams, home: null, fbref: matches3.map(meeting).filter(Boolean) });
     }
     return tables.get(table2);
   }
@@ -5756,14 +5756,14 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
     });
     if ((!teams[0] || !teams[1]) && rows.length) teams = rows[0]._names;
     const ids = new Set(teams.filter(Boolean).map((x) => x.id));
-    const matches2 = rows.filter((m2) => ids.has(m2.home) && ids.has(m2.away)).map(({ _names, ...m2 }) => m2);
-    matches2.sort((x, y) => x.date < y.date ? 1 : x.date > y.date ? -1 : 0);
+    const matches3 = rows.filter((m2) => ids.has(m2.home) && ids.has(m2.away)).map(({ _names, ...m2 }) => m2);
+    matches3.sort((x, y) => x.date < y.date ? 1 : x.date > y.date ? -1 : 0);
     const m = path.match(/\/ma(\d+)\//);
     return {
       matchId: board ? board.getAttribute("data-match_id") : m ? m[1] : null,
       utc: board ? Date.parse(board.getAttribute("data-datetime") || "") || null : null,
       teams: teams.every(Boolean) ? teams : null,
-      matches: matches2,
+      matches: matches3,
       url: path
     };
   }
@@ -6178,13 +6178,15 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
     const older = meetings2.length - fbref.length;
     return older > 0 ? ` (${fbref.length} FBref + ${older} worldfootball)` : "";
   }
+  var count2 = (n2, one, many = `${one}s`) => `${n2} ${n2 === 1 ? one : many}`;
+  var matches = (n2) => count2(n2, "match", "matches");
   var badgeText = ({ sum, root }) => sum > 9 ? `[DD:${sum}→${root}]` : `[DD:${root}]`;
   function sumText({ dd, sum, root }) {
     const digits = String(dd).split("").join("+");
     return sum > 9 ? `${digits} = ${sum} → ${root}` : `${digits} = ${sum}`;
   }
   var recordsText = ({ mode, day: day2 }) => mode === "exact" ? `Records on exact day ${day2.dd} — ` : `Records with reduced DD sum ${day2.root} — `;
-  var historyText = ({ mode, day: day2 }) => `📜 Chronological Match History (${mode === "exact" ? `exact DD ${day2.dd}` : `reduced DD sum ${day2.root}`})`;
+  var historyText = ({ mode, day: day2 }) => `Chronological match history (${mode === "exact" ? `exact DD ${day2.dd}` : `reduced DD sum ${day2.root}`})`;
   function adviceText({ mode, day: day2, verdict: verdict2 }, team) {
     if (!verdict2) return "";
     const when = mode === "exact" ? `on exact day ${day2.dd}` : "on days with this reduced DD sum";
@@ -6217,7 +6219,7 @@ Saved: matching watchlist entries get ⚡.`;
             <strong>Click a team</strong> for its Win / Draw / Loss date details.
         </p>
         <p class="fd-parsed">
-            Parsed <strong id="fd-count">${history2.meetings.length} matches</strong><span id="fd-count-src">${sourceText(history2)}</span>.
+            Parsed <strong id="fd-count">${matches(history2.meetings.length)}</strong><span id="fd-count-src">${sourceText(history2)}</span>.
             Comparing <span class="fd-team-a ${house}">${esc(teamA)}</span> vs <span class="fd-team-b">${esc(teamB)}</span>.
             <span id="fd-power" title="Enter a DD and analyze: power date = current month + DD">Power dates found <strong>–</strong>.</span>
         </p>
@@ -6242,11 +6244,11 @@ Saved: matching watchlist entries get ⚡.`;
   var teamCard = (key, name, rec, { color, house }) => `
             <div class="fd-team-card" data-teamkey="${key}" style="--team:${color}">
                 <span class="fd-team-name ${house}">${esc(name)}</span>
-                <span class="fd-muted fd-tiny">(${rec.count} matches)</span>
+                <span class="fd-muted fd-tiny">(${matches(rec.count)})</span>
                 <span class="fd-click-hint">click for dates ▾</span><br>
-                <span class="fd-wtext">${rec.wins.length} Wins</span> •
-                <span class="fd-dtext">${rec.draws.length} Draws</span> •
-                <span class="fd-ltext">${rec.losses.length} Losses</span>
+                <span class="fd-wtext">${count2(rec.wins.length, "Win")}</span> •
+                <span class="fd-dtext">${count2(rec.draws.length, "Draw")}</span> •
+                <span class="fd-ltext">${count2(rec.losses.length, "Loss", "Losses")}</span>
             </div>`;
   function historyRow(m) {
     const cls = (team) => m.winner === "Draw" ? "fd-drawn" : m.winner === team ? "fd-won" : "fd-lost";
@@ -6261,7 +6263,7 @@ Saved: matching watchlist entries get ⚡.`;
   }
   var historyCard = (result) => `
             <div class="fd-box">
-                <div class="fd-box-title fd-caps">${historyText(result)}</div>
+                <div class="fd-box-title">${historyText(result)}</div>
                 <div class="fd-hist-scroll">
                     <div class="fd-hist">
                         <div class="fd-hhead">Date</div>
@@ -6283,7 +6285,7 @@ Saved: matching watchlist entries get ⚡.`;
             <div class="fd-mode">Input <strong>"${esc(input)}"</strong> ${modeHTML(result)}</div>
 
             <div class="fd-inner">
-                <div class="fd-label">${recordsText(result)}${result.meetings.length} total matches</div>
+                <div class="fd-label">${recordsText(result)}${count2(result.meetings.length, "total match", "total matches")}</div>
                 <div class="fd-cards">
                     ${teamCard("A", teams[0], result.records[0], { color: colors[0], house: homeClass(home === teams[0]) })}
                     ${teamCard("B", teams[1], result.records[1], { color: colors[1], house: "" })}
@@ -6296,9 +6298,9 @@ Saved: matching watchlist entries get ⚡.`;
         `;
   }
   var POWER_MARK = '<span class="fd-power-mark" role="img" aria-label="Power date" title="Power date: this month and this day"></span>';
-  var column = (title, icon, cls, list2) => `
+  var column = (title, cls, list2) => `
             <div class="fd-col fd-col-${cls}">
-                <div class="fd-col-title">${icon} ${title} (${list2.length})</div>
+                <div class="fd-col-title">${title} (${list2.length})</div>
                 ${list2.length ? list2.map(
     (e) => `
                     <div class="fd-col-item">
@@ -6313,13 +6315,13 @@ Saved: matching watchlist entries get ⚡.`;
     return `
             <div class="fd-box">
                 <div class="fd-box-title">
-                    📋 Date details for <span class="fd-team-${key === "A" ? "a" : "b"} ${homeClass(name === home)}">${esc(name)}</span>
+                    Date details for <span class="fd-team-${key === "A" ? "a" : "b"} ${homeClass(name === home)}">${esc(name)}</span>
                     <span class="fd-tiny">(click team again to collapse)</span>
                 </div>
                 <div class="fd-cols">
-                    ${column("Win", "✅", "w", marked(rec.wins))}
-                    ${column("Draw", "🤝", "d", marked(rec.draws))}
-                    ${column("Loss", "❌", "l", marked(rec.losses))}
+                    ${column("Win", "w", marked(rec.wins))}
+                    ${column("Draw", "d", marked(rec.draws))}
+                    ${column("Loss", "l", marked(rec.losses))}
                 </div>
             </div>`;
   }
@@ -6378,7 +6380,7 @@ ${worldfootballStyles(D, t, g)}
 
         /* Inner box holding the cards, details and history */
         ${D} .fd-inner { background: ${t.bg}; border: 1px solid ${t.border}; border-radius: 4px; padding: 12px; margin-bottom: 10px; }
-        ${D} .fd-label { font-size: 11px; color: ${t.muted}; margin-bottom: 8px; text-transform: uppercase; letter-spacing: .5px; }
+        ${D} .fd-label { font-size: 12px; color: ${t.muted}; margin-bottom: 8px; }
 
         /* Team cards: full width, stacked */
         ${D} .fd-cards { display: grid; gap: 8px; font-size: 13px; }
@@ -6395,12 +6397,11 @@ ${worldfootballStyles(D, t, g)}
         /* Sub-boxes: date details and history */
         ${D} .fd-box { margin-top: 10px; background: ${t.bg}; border: 1px solid ${t.border}; border-radius: 4px; padding: 12px; }
         ${D} .fd-box-title { font-size: 12px; color: ${t.muted}; margin-bottom: 8px; }
-        ${D} .fd-box-title.fd-caps { font-size: 11px; text-transform: uppercase; letter-spacing: .5px; }
 
         ${D} .fd-cols { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
         ${D} .fd-col { background: ${t.subtle}; border: 1px solid ${t.border}; border-top: 3px solid var(--res);
                        border-radius: 4px; padding: 8px; min-height: 60px; }
-        ${D} .fd-col-title { font-size: 11px; text-transform: uppercase; letter-spacing: .5px; color: var(--res);
+        ${D} .fd-col-title { font-size: 11px; color: var(--res);
                              margin-bottom: 6px; font-weight: bold; }
         ${D} .fd-col-item { font-size: 12px; padding: 4px 0; border-bottom: 1px dashed ${t.border}; }
         ${D} .fd-col-item:last-child { border-bottom: 0; }
@@ -6417,7 +6418,7 @@ ${worldfootballStyles(D, t, g)}
         ${D} .fd-hist { display: grid; grid-template-columns: 90px minmax(0, max-content) 48px minmax(0, 1fr); column-gap: 14px; align-items: center; }
         ${D} .fd-hist > div { font-size: 12px; padding: 4px 0; border-bottom: 1px solid ${t.border}; }
         ${D} .fd-hist .fd-hhead { position: sticky; top: 0; background: ${t.bg}; z-index: 1; font-size: 11px;
-                                  font-weight: bold; color: ${t.muted}; text-transform: uppercase; }
+                                  font-weight: bold; color: ${t.muted}; }
         ${D} .fd-hist .fd-teams { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         ${D} .fd-hist .fd-score { text-align: right; font-weight: bold; }
         ${D} .fd-hist .fd-date { font-variant-numeric: tabular-nums; }
@@ -6519,7 +6520,7 @@ ${worldfootballStyles(D, t, g)}
     function reload() {
       history2 = matchHistory(table2);
       historyChanged();
-      part("#fd-count").textContent = `${history2.meetings.length} matches`;
+      part("#fd-count").textContent = matches(history2.meetings.length);
       part("#fd-count-src").textContent = sourceText(history2);
       if (mode !== null) run(mode);
     }
@@ -7062,19 +7063,19 @@ ${worldfootballStyles(D, t, g)}
   }
   var meetings = (n2) => `${n2} meeting${n2 === 1 ? "" : "s"}`;
   var LABEL = { w: ["win", "wins"], d: ["draw", "draws"], l: ["loss", "losses"], goals: ["goal", "goals"] };
-  var count2 = (n2, kind) => `${n2} ${LABEL[kind][n2 === 1 ? 0 : 1]}`;
+  var count3 = (n2, kind) => `${n2} ${LABEL[kind][n2 === 1 ? 0 : 1]}`;
   var figure = (text3, title) => el("span", { class: "fd-sb-new", title }, text3);
   function besideCounts(counts, extra, added) {
     for (const { line: line2, kind, n: fbref } of counts) {
       const n2 = fbref + extra[kind];
       line2.classList.add("fd-sb-line");
-      line2.append(figure(count2(n2, kind), `FBref: ${fbref} · with ${added} older meetings from worldfootball: ${n2}`));
+      line2.append(figure(count3(n2, kind), `FBref: ${fbref} · with ${added} older meetings from worldfootball: ${n2}`));
     }
   }
   function besideNothing(box2, extra, added) {
     const title = `From ${meetings(added)} on worldfootball; FBref has none`;
     for (const kind of ["w", "d", "l", "goals"])
-      box2.append(el("div", { class: "fd-sb-line fd-sb-own" }, " ", figure(count2(extra[kind], kind), title)));
+      box2.append(el("div", { class: "fd-sb-line fd-sb-own" }, " ", figure(count3(extra[kind], kind), title)));
   }
   function renderScoreboxSide(totals) {
     document.querySelectorAll(".fd-sb-new, .fd-sb-own, .fd-sb-note").forEach((n2) => n2.remove());
@@ -7151,10 +7152,10 @@ ${worldfootballStyles(D, t, g)}
   }
 
   // src/domain/venue-record/draw.js
-  var WEIGHTED_HINT = "Experimental: the same matches in percent, newer ones counting more (weights as in the Form score)";
-  var matches = (count3) => `${count3} ${count3 === 1 ? "match" : "matches"}`;
-  var lastText = (count3) => count3 === 1 ? "last match" : `last ${count3} matches`;
-  var sameText = (count3) => count3 ? matches(count3) : "no matches at this venue";
+  var WEIGHTED_HINT = "The same matches in percent, newer ones counting more (weights as in the Form score)";
+  var matches2 = (count4) => `${count4} ${count4 === 1 ? "match" : "matches"}`;
+  var lastText = (count4) => count4 === 1 ? "last match" : `last ${count4} matches`;
+  var sameText = (count4) => count4 ? matches2(count4) : "no matches at this venue";
   var CLASSES = ["fd-team-a", "fd-team-b", "fd-drawn"];
   var three = (texts, first = "") => texts.map((s, i) => `<strong class="${CLASSES[i]} ${i ? "" : first}">${s}</strong>`).join("");
   function row2(name, which, { wins, draws, weighted }) {
@@ -7172,13 +7173,13 @@ ${worldfootballStyles(D, t, g)}
     return `
             <div class="fd-vr">
                 <span></span><span class="fd-vr-head">Count</span>
-                <span class="fd-vr-head fd-vr-right" title="${WEIGHTED_HINT}">🧪 Weighted</span>
+                <span class="fd-vr-head fd-vr-right" title="${WEIGHTED_HINT}">Weighted (experimental)</span>
                 <span></span>${three(names, house)}${three(names, `fd-vr-right ${house}`)}
                 ${same ? row2("Same venue", sameText(same.count), same) : ""}
                 ${row2("All venues", lastText(all.count), all)}
-                ${selected ? row2("Selected venue", matches(selected.count), selected) : ""}
+                ${selected ? row2("Selected venue", matches2(selected.count), selected) : ""}
             </div>
-            ${missing ? `<div class="fd-vr-note fd-muted">Not counted: ${matches(missing)} hosted by ${esc(host)}, for which FBref gives no venue.</div>` : ""}`;
+            ${missing ? `<div class="fd-vr-note fd-muted">Not counted: ${matches2(missing)} hosted by ${esc(host)}, for which FBref gives no venue.</div>` : ""}`;
   }
 
   // src/domain/venue-record/record.js
@@ -7233,7 +7234,7 @@ ${worldfootballStyles(D, t, g)}
         ${BOX} .fd-vr-row > * { border-top: 1px solid ${t.border}; }
         ${BOX} .fd-vr-row > span { padding-left: 6px; text-align: left; }
         ${BOX} .fd-vr-row:hover > * { background: ${t.dark ? HIGHLIGHT.dark : HIGHLIGHT.light}; }
-        ${BOX} .fd-vr-head { grid-column: span 3; color: ${t.muted}; font-size: 11px; text-transform: uppercase; letter-spacing: .5px; }
+        ${BOX} .fd-vr-head { grid-column: span 3; color: ${t.muted}; font-size: 12px; }
         ${BOX} .fd-vr .fd-vr-right { border-left: 1px solid ${t.border}; }`
     );
   }
@@ -7650,7 +7651,7 @@ ${worldfootballStyles(D, t, g)}
   }
 
   // src/main.js
-  var VERSION = "3.26.0";
+  var VERSION = "3.26.1";
   var WORLDFOOTBALL_PAGES = { test: (p) => WORLDFOOTBALL_DAY_PAGES.test(p) || WORLDFOOTBALL_H2H_PAGES.test(p) };
   var MODULES = [
     { name: "Daily Match Watchlist", host: "fbref.com", pages: DAILY_PAGES, run: () => runDaily({ version: VERSION }) },

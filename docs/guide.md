@@ -92,7 +92,7 @@ Only what is shown changes: FBref's cells keep their text, so odds, xG, saved ma
 
 On head-to-head pages everything that tells who plays is hidden: the heading, the browser's tab, FBref's table, tabs and
 crests, the grounds, form (also the opponents of the last results), xG, the average, Day Numbers and Astro. The eye is in the box,
-beside OTHER FIXTURES. A match shown there is shown on the day's matches too, and the other way round.
+beside Other fixtures. A match shown there is shown on the day's matches too, and the other way round.
 
 Still to be seen: the names in an address (of the page, and at the bottom of the browser when you point at a link), for a moment
 while the page loads, and on worldfootball and xGaura, which are other sites.
@@ -105,7 +105,7 @@ The number after them is the **Form score**: the last 5 results as one number, n
 loss 0; weights 0.12, 0.16, 0.20, 0.24, 0.28 from old to new). 0.50 is average; it is green from 0.60, red below 0.40, grey
 between. It describes the results: it doesn't look at the opponents and doesn't predict the next game.
 Its odds are clickable like those on the day's matches page and in the watchlist: one pick per game, shared by all three.
-**OTHER FIXTURES** (top right of the box) opens the day's matches page for the game's date; in the match browser's second tab it
+**Other fixtures** (top right of the box) opens the day's matches page for the game's date; in the match browser's second tab it
 shows that day on the matches page side instead.
 The ☆ beside the odds saves the game in the 📋 watchlist, the same as the ☆ on the day's matches. It is there when the page was opened
 from the day's matches; otherwise the script can't tell under which name the watchlist would have the game.
@@ -203,7 +203,7 @@ matches (no box when the teams have never met). It says "venue" and "matches", a
 - **Selected venue:** for a ground that had another name. Click its rows in FBref's table, then FBref's own button **Show Only
   Selected Rows**: the rows left are counted, whatever their venue. **Show All Rows** takes this row away. It works on the *All
   Matches* tab. (FBref marks picked rows with the class `rowSum` and the table with `isolate`.)
-- **🧪 Weighted** (experimental): the same matches in percent, newer ones counting more. The weights fall evenly from the newest match
+- **Weighted (experimental)**: the same matches in percent, newer ones counting more. The weights fall evenly from the newest match
   to the oldest, which counts 3/7 as much; for 5 matches they are the Form score's (0.28, 0.24, 0.20, 0.16, 0.12). By order, not by
   age. Each percentage is rounded, so three of them can add up to 99 or 101.
 

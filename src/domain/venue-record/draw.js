@@ -2,7 +2,7 @@
 import { esc } from '../../infrastructure/dom/index.js';
 import { homeClass } from '../../shared/index.js';
 
-const WEIGHTED_HINT = 'Experimental: the same matches in percent, newer ones counting more (weights as in the Form score)';
+const WEIGHTED_HINT = 'The same matches in percent, newer ones counting more (weights as in the Form score)';
 const matches = count => `${count} ${count === 1 ? 'match' : 'matches'}`;
 const lastText = count => (count === 1 ? 'last match' : `last ${count} matches`);
 const sameText = count => (count ? matches(count) : 'no matches at this venue');
@@ -30,7 +30,7 @@ export function recordHTML({ same, all, selected, missing, host }, teams, home =
     return `
             <div class="fd-vr">
                 <span></span><span class="fd-vr-head">Count</span>
-                <span class="fd-vr-head fd-vr-right" title="${WEIGHTED_HINT}">🧪 Weighted</span>
+                <span class="fd-vr-head fd-vr-right" title="${WEIGHTED_HINT}">Weighted (experimental)</span>
                 <span></span>${three(names, house)}${three(names, `fd-vr-right ${house}`)}
                 ${same ? row('Same venue', sameText(same.count), same) : ''}
                 ${row('All venues', lastText(all.count), all)}

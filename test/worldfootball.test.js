@@ -393,7 +393,7 @@ test('review: swapping the teams changes whose wins they are', async () => {
     await page.fill('#fd-input', '20');
     await page.click('#fd-analyze-exact-btn');
     const card = page.locator('.fd-team-card', { hasText: te1 });
-    assert.match(await card.textContent(), /1 Wins/);
+    assert.match(await card.textContent(), /1 Win •/);
     await ctx.close();
 });
 

@@ -12,6 +12,10 @@ export function sourceText({ fbref, meetings }) {
     return older > 0 ? ` (${fbref.length} FBref + ${older} worldfootball)` : '';
 }
 
+// "1 match", "2 matches"
+export const count = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+export const matches = n => count(n, 'match', 'matches');
+
 // The badge beside a date: digit sum → fully reduced, or one number when they are the same. The 29th: "[DD:11→2]".
 export const badgeText = ({ sum, root }) => (sum > 9 ? `[DD:${sum}→${root}]` : `[DD:${root}]`);
 
@@ -25,7 +29,7 @@ export const recordsText = ({ mode, day }) =>
     mode === 'exact' ? `Records on exact day ${day.dd} — ` : `Records with reduced DD sum ${day.root} — `;
 
 export const historyText = ({ mode, day }) =>
-    `📜 Chronological Match History (${mode === 'exact' ? `exact DD ${day.dd}` : `reduced DD sum ${day.root}`})`;
+    `Chronological match history (${mode === 'exact' ? `exact DD ${day.dd}` : `reduced DD sum ${day.root}`})`;
 
 // The line at the bottom, about the first team; '' without meetings.
 export function adviceText({ mode, day, verdict }, team) {

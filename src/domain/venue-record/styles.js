@@ -24,7 +24,7 @@ export function injectStyles(t) {
         ${BOX} .fd-vr-row > * { border-top: 1px solid ${t.border}; }
         ${BOX} .fd-vr-row > span { padding-left: 6px; text-align: left; }
         ${BOX} .fd-vr-row:hover > * { background: ${t.dark ? HIGHLIGHT.dark : HIGHLIGHT.light}; }
-        ${BOX} .fd-vr-head { grid-column: span 3; color: ${t.muted}; font-size: 11px; text-transform: uppercase; letter-spacing: .5px; }
+        ${BOX} .fd-vr-head { grid-column: span 3; color: ${t.muted}; font-size: 12px; }
         ${BOX} .fd-vr .fd-vr-right { border-left: 1px solid ${t.border}; }`,
     );
 }
