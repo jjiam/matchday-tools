@@ -51,12 +51,13 @@ checked as on the head-to-head page.
       leagues without a mark or a block (3.16.1). Earlier that day worldfootball had blocked the owner once.
 - [x] 3. (tried by the owner, 27 Dec 2026: agrees with the way by hand) Power dates and the power number of the day on the rows, power dates in the watchlist (3.18.0).
 
-## R43 — Letdown check (low priority)
+## R43 — Letdown check (shelved)
 
 **What for:** a reality check on both teams before a bet, not a prediction. It shows how often a team recently got less than its
 odds promised, and whether that is more or less than usual for this team. Big leagues only.
 
-The owner's word (25 Dec 2026): a big feature with a small return, so it waits.
+The owner's word: a big feature with a small return (25 Dec 2026). Shelved on 30 Dec 2026: it can still be added, but has no timeline.
+It starts when the owner asks for it.
 
 ### The score
 

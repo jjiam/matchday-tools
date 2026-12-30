@@ -65,7 +65,7 @@ export function oddsStrip({ pageDate, status, fetchMissing, refreshAll }) {
             },
         ),
         status.errors.length
-            ? el('div', { class: 'fd-err', title: status.errors.join('\n') }, `⚠️ ${status.errors.length} error(s) — hover for details`)
+            ? el('div', { class: 'fd-err', title: status.errors.join('\n') }, `⚠ ${status.errors.length} error(s) — hover for details`)
             : null,
     );
 }

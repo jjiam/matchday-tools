@@ -10,9 +10,8 @@ export const worldfootballStyles = (D, t, g) => `
         ${D} .fd-link:hover { text-decoration: underline; }
         ${D} .fd-review { flex: 1 1 100%; background: ${t.bg}; color: ${t.text}; border: 1px solid ${t.border}; border-left: 5px solid ${t.loss};
                           border-radius: 4px; padding: 10px 12px; }
-        ${D} .fd-review > .fd-warn { font-weight: bold; }
         ${D} .fd-review-why { color: ${t.muted}; margin: 2px 0 8px; }
         ${D} .fd-review-line { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; margin: 8px 0; }
         ${D} .fd-review-line:last-child { margin: 10px 0 0; }
         ${D} .fd-review-pairs { font-weight: bold; }
-        ${D} .fd-review .fd-btn { font-size: 13px; padding: 6px 14px; }`;
+        ${D} .fd-review .fd-btn { padding: 6px 14px; }`;

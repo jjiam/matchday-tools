@@ -1,15 +1,15 @@
 // Styles of the odds: columns in FBref's tables, boxes in the watchlist, the line above it, the leagues in ⚙️, the buttons
 // on FBref's competition headings, and the "Enable <league>?" question.
-import { COLOR, FONT } from '../../../infrastructure/dom/index.js';
+import { COLOR, FONT, buttonLook } from '../../../infrastructure/dom/index.js';
 
 export const ODDS_CSS = `
     /* Odds in watchlist entries: one compact row of small bordered boxes */
     .fd-odds-grid { display: flex; flex-wrap: nowrap; gap: 3px; margin-top: 5px; cursor: help; }
     .fd-pill { flex: 1 1 0; min-width: 0; display: flex; justify-content: center; align-items: baseline; gap: 3px;
         padding: 1px 2px; border: 1px solid ${COLOR.greenLine}; border-radius: 2px; background: ${COLOR.greenTint};
-        font-size: 10px; line-height: 1.35; font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .fd-pill-k { color: ${COLOR.quiet}; font-size: 9px; }
-    .fd-pill-v { color: ${COLOR.green}; font-weight: bold; }
+        font-size: 11px; line-height: 1.35; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .fd-pill-k { color: ${COLOR.quiet}; font-size: 11px; }
+    .fd-pill-v { color: ${COLOR.panelGreen}; font-weight: bold; }
     .fd-pill.fd-pill-dc { background: #fff; }
     .fd-pill.fd-pickable { cursor: pointer; }
     .fd-pill.fd-pickable:hover { border-color: ${COLOR.panelGreen}; }
@@ -34,12 +34,11 @@ export const ODDS_CSS = `
     .fd-odds-strip .fd-strip-text { flex: 1 1 100%; cursor: default; }
     .fd-league-list { border: 1px solid ${COLOR.rowLine}; border-radius: 4px; max-height: 230px; overflow-y: auto; padding: 4px 8px; }
     .fd-league-list .fd-games { margin-left: auto; color: ${COLOR.panelGreen}; font-weight: bold; font-size: 11px; white-space: nowrap; }
-    .fd-league-list .fd-provider { margin-left: 6px; padding: 0 5px; border-radius: 3px; background: #e3ecf7; color: #1f4a7a; font-size: 10px; font-weight: bold; }
-    .fd-league-list .fd-exception { margin-left: 6px; padding: 0 5px; border-radius: 3px; background: #fde2e2; color: #8a1c1c; font-size: 10px; font-weight: bold; }
+    .fd-league-list .fd-provider { margin-left: 6px; padding: 0 5px; border-radius: 3px; background: #e3ecf7; color: #1f4a7a; font-size: 11px; font-weight: bold; }
+    .fd-league-list .fd-exception { margin-left: 6px; padding: 0 5px; border-radius: 3px; background: #fde2e2; color: #8a1c1c; font-size: 11px; font-weight: bold; }
 
     /* Inside FBref's own headings, so !important: its styles must not win. */
-    .fd-league-buy, .fd-league-refresh { margin-left: 8px !important; padding: 0 7px !important; border: 1px solid ${COLOR.buttonLine} !important;
-        border-radius: 4px !important; background: #fff !important; cursor: pointer !important; font: 12px/18px ${FONT} !important;
-        vertical-align: middle !important; color: ${COLOR.text} !important; }
+    .fd-league-buy, .fd-league-refresh { margin-left: 8px !important; padding: 0 7px !important; cursor: pointer !important; font: 13px/18px ${FONT} !important;
+        vertical-align: middle !important; ${buttonLook(undefined, ' !important').soft} }
 
 `;

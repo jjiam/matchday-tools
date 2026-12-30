@@ -9,7 +9,7 @@ export function shellHTML(history) {
     const [teamA, teamB] = history.teams;
     const house = homeClass(history.home === teamA);
     return `
-        <h3 class="fd-title">📅 Day Numbers</h3>
+        <h3 class="fd-title">Day Numbers</h3>
         <p class="fd-help">
             <strong>Analyze Exact Date</strong> = only that exact day (5 → only DD 5).<br>
             <strong>Analyze Date</strong> = all days sharing the fully-reduced digit sum
@@ -89,7 +89,7 @@ export function resultsHTML(result, { input, teams, colors, home = null }) {
     if (!result.meetings.length)
         return `
                 <div class="fd-mode">Input <strong>"${esc(input)}"</strong> ${modeHTML(result)}</div>
-                <div class="fd-error">⚠️ No records found for this selection. Cannot quote a probability.</div>
+                <div class="fd-error">⚠ No records found for this selection. Cannot quote a probability.</div>
             `;
     const advice = adviceText(result, teams[0]);
     return `

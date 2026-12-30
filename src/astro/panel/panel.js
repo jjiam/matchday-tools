@@ -52,7 +52,7 @@ function kickOffWarning(times, fromFbref, onChoose) {
             strong(localClock(time.utc)),
             ` ${time.sources.join(', ')}`,
         );
-    const why = fromFbref ? '⚠️ Kick-off differs (your time).' : '⚠️ FBref has no kick-off time yet (your time).';
+    const why = fromFbref ? '⚠ Kick-off differs (your time).' : '⚠ FBref has no kick-off time yet (your time).';
     return el(
         'div',
         { class: 'fa-kick-off', role: 'radiogroup' },
@@ -98,13 +98,7 @@ function gamePages(game, times, swap) {
     const form = createPlaceForm(game, () => calculate());
 
     first.append(
-        el(
-            'h3',
-            { class: 'fd-title' },
-            `🔭 Astro — ${game.past ? 'previous' : 'next'} game`,
-            game.women ? womenBadge() : null,
-            swapLink(0),
-        ),
+        el('h3', { class: 'fd-title' }, `Astro — ${game.past ? 'previous' : 'next'} game`, game.women ? womenBadge() : null, swapLink(0)),
         el(
             'dl',
             { class: 'fa-grid' },
@@ -131,7 +125,7 @@ export function openAstroPanel(kickOffsOf = fbrefOnly) {
     if (document.getElementById('fd-astro')) return;
     const table = historyTable();
     if (!table) {
-        alert('⚠️ No match history table found on this page.');
+        alert('⚠ No match history table found on this page.');
         return;
     }
     injectAstroStyles(readTheme(table));
@@ -152,5 +146,5 @@ export function openAstroPanel(kickOffsOf = fbrefOnly) {
         void start(page);
     }
     if (next || previous) return open(next || previous);
-    panel.append(close, el('h3', { class: 'fd-title' }, '🔭 Astro'), el('p', { class: 'fa-muted' }, 'No game with a date on this page.'));
+    panel.append(close, el('h3', { class: 'fd-title' }, 'Astro'), el('p', { class: 'fa-muted' }, 'No game with a date on this page.'));
 }

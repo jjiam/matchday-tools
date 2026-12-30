@@ -7,7 +7,7 @@ const LEVEL = { high: 'sure', medium: 'likely', low: 'uncertain', none: 'not fou
 const mapLink = (lat, lon) => `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=16/${lat}/${lon}`;
 
 function placeParts({ lat, lon, level, note }) {
-    if (lat === undefined) return [el('span', { class: 'fa-warn' }, '⚠️ ' + note), ' Enter the coordinates below.'];
+    if (lat === undefined) return [el('span', { class: 'fa-warn' }, '⚠ ' + note), ' Enter the coordinates below.'];
     return [
         el('strong', {}, `${lat.toFixed(4)}, ${lon.toFixed(4)}`),
         ' ',

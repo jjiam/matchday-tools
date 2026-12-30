@@ -40,7 +40,7 @@ export function backupSection({ version, onImported }) {
             location.reload(); // nothing read before may be used, or saved, again
         } catch (err) {
             status.className = 'fd-err';
-            status.textContent = `⚠️ The purge stopped: ${err.message}. Your API keys are kept; try again.`;
+            status.textContent = `⚠ The purge stopped: ${err.message}. Your API keys are kept; try again.`;
         }
     }
 
@@ -66,7 +66,7 @@ export function backupSection({ version, onImported }) {
                     onImported();
                 } catch (err) {
                     status.className = 'fd-err';
-                    status.textContent = `⚠️ ${err instanceof SyntaxError ? 'That file is not valid JSON.' : err.message}`;
+                    status.textContent = `⚠ ${err instanceof SyntaxError ? 'That file is not valid JSON.' : err.message}`;
                 }
             },
         },
