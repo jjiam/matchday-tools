@@ -114,6 +114,12 @@ the model pick with odds and EV, and xGdiff (from the same xGaura list as the xG
 Its top right shows the game's odds (1 · X · 2 · 1X · 12 · X2) as already fetched for the day's matches page; under
 Recent form, **Head-to-head average** gives each team's goals per game over the meetings in FBref's table. When the worldfootball meetings for the pair are saved, a second figure with the older meetings is shown beside FBref's own, in the scorebox and in this block (green bar; the DD panel's *Include older matches* box switches it). When FBref has no meeting of the two teams, FBref's column stays empty and the worldfootball figures keep their place at the side.
 
+**H2H average**, a small box under xGaura's own pick, says **Over 2.5** or **Under 2.5** goals from the past meetings (worldfootball's too when
+they are included). Their average is pulled towards an ordinary match (2.69 goals), as if there were 20 more of those, and turned into a
+chance (Poisson); from 55% it is a pick, else *No clear pick*. Only meetings before the match count. After the match it says *H2H correct ✓*
+or *H2H wrong ×*, by the score on xGaura's list. Hovering shows the numbers. It is a second opinion: on 1,434 past matches the plain average
+was right in 52.6% of its picks, as often as the odds expected.
+
 Open the head-to-head page from the day's matches (the game's **Head-to-Head** link): that saves both teams' FBref
 links, and the head-to-head page reads the two team pages, at least 3 seconds apart. Each team's results are kept
 until it plays again. Pages opened another way show a note instead. If FBref refuses a request, the script waits
@@ -360,7 +366,7 @@ src/
       reading.js            reads the matches one after another: the queue, stopping, what went wrong
       worldfootball-tab.js  opens its pages in a tab, waits for them and closes it: the warm-up, one match
       worldfootball-ui/     the worldfootball line in the Day Numbers panel, review of a list that fails the check
-    meetings-summary/     head-to-head average, and the older meetings beside FBref's scorebox
+    meetings-summary/     head-to-head average, the over/under pick (over-under.js, goals-pick.js), and the older meetings beside FBref's scorebox
   astro/
     ephemeris.js          loads @swisseph/browser from jsDelivr; whole-sign chart for 7 planets
     significators.js      Tables of Significators and Significator Aspects (rulers, aspects, merge, sort)

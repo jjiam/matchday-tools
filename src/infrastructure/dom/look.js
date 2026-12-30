@@ -19,6 +19,7 @@ export const COLOR = {
     // Model figures and the power number; the away side is better
     power: '#6b3fb0',
     awayBetter: '#a8431a',
+    pickTint: '#f6f5fe', // behind a pick
     // Text, and less important text (both readable on white: 16:1 and 6.7:1)
     text: '#222',
     quiet: '#5c5c5c',

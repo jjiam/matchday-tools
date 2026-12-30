@@ -6,7 +6,7 @@ import { FBREF, blockOf, dayPath, fullNameOfPath, historyTable, isWomenMatchup, 
 import { askMatchesPageToShow, isViewer } from '../match-browser/index.js';
 import { FORM_CSS, FORM_GAMES, formPart, linksOfPage } from '../domain/form/index.js';
 import { XG_CARD_CSS, showXgCard } from '../domain/xg/index.js';
-import { showSummary } from '../domain/meetings-summary/index.js';
+import { goalsPick, showSummary } from '../domain/meetings-summary/index.js';
 import { STAR_CSS } from '../domain/watchlist/index.js';
 import { MATCH_DAY_CSS, matchDayPart } from '../domain/day-numbers/index.js';
 import { keepPageMeetings, putHomeFirst } from '../domain/past-meetings/index.js';
@@ -110,7 +110,12 @@ export function showMatchupBox() {
         console.error('[FBref Tools] Venue Record failed:', err);
     }
     const day = game && game.date ? matchDayPart(table, game.date) : null;
-    showXgCard(box, game, { star: matchupStar(game, table), below: day }).catch(err => console.warn('[FBref Tools] xGaura card:', err));
+    const pick = game && game.date ? goalsPick(table, game.date) : null;
+    showXgCard(box, game, { star: matchupStar(game, table), pick, below: day }).catch(err =>
+        console.warn('[FBref Tools] xGaura card:', err),
+    );
     showSummary({ box: form, table });
-    if (day && !day.isConnected) form.append(day); // ⚙️ xG is off: under the average
+    // ⚙️ xG is off: under the average
+    if (pick && !pick.element.isConnected) form.append(pick.element);
+    if (day && !day.isConnected) form.append(day);
 }
