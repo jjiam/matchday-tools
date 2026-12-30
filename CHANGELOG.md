@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.27.0 — 2026-12-30
+
+- Astro: **Aspect graph**, a button on both boards, opens a popup that shows how the planets of T, T60 and T90 are linked and for which team they
+  speak. Helping aspects are green, hard ones red, each on a page of its own; the closer an aspect, the thicker its line. Three planets all
+  linked are marked **△** or **T-square** with the team's name.
+- Tests: 401 → 409.
+
 ## 3.26.1 — 2026-12-30
 
 - Headings in Day Numbers and Venue Record are written like all others: no capitals, no emojis.

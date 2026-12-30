@@ -153,6 +153,18 @@ Under each table: the chart's time (UTC) and Ascendant. Only the title sits abov
 **Positions** (folded) lists each chart's planets and the four angles — ASC, MC, DSC (ASC + 180°), IC (MC + 180°) —
 with their whole-sign house. **← Back** returns to the first page.
 
+**Aspect graph** (beside *← Back*, on both boards) opens a popup with the linked planets of T, T60 and T90, side by side. **Helping** shows
+conjunctions, sextiles and trines in green, **Hard** squares and oppositions in red, orb ≤ 5°.
+
+- *Linked:* an occupant with a ruler, or two rulers, of the houses in the table. Two planets that only stand in them are not.
+- *Columns:* a planet is under the team in whose house it stands (1, 2 home; 7, 8 away), else under the team whose house it rules. *Neutral*: it
+  stands in the 10th or 4th, or rules houses of both teams or of neither.
+- *Lines:* very thick up to 1° from exact, thick up to 2°, thin up to 3°, thin and dashed up to 5°. The orb is on the line; pointing at it says
+  whether the aspect is applying or separating. Under a planet: its houses, and its Sripati strength.
+- **△ Team** (Helping) or **T-square Team** (Hard): three planets all linked with each other, at least two of them under that team.
+- It shows a pattern, not a tip: on 3,348 Premier League and Championship matches (2022–2026) teams with a △ at T didn't win reliably more often
+  than their odds said (35.5% against 32.7%, ±4.3).
+
 **WS(T) = SP(T60)** beside a chart's title: that whole-sign chart is the same as that Sripati chart. Every whole-sign chart is compared
 with every Sripati chart, and the mark is on both boards. The same = the same planets, and the same ruler in the same house, in all six
 houses; Sripati's strengths don't count. A chart can have several marks; no mark = no match.
@@ -352,12 +364,13 @@ src/
   astro/
     ephemeris.js          loads @swisseph/browser from jsDelivr; whole-sign chart for 7 planets
     significators.js      Tables of Significators and Significator Aspects (rulers, aspects, merge, sort)
+    aspect-links.js       the aspect graph: which planets are linked, how strongly, whom they speak for
     same-charts.js        which whole-sign charts are the same as which Sripati charts
     sripati.js            Sripati houses
     zodiac.js             signs, degrees, houses
     geo.js                where a match was played: look-up order
     place-store.js        your fixes and the places found
-    panel/                Astro tab: next game, kick-off, UTC offset; place-form.js: location and its fix; the board;
+    panel/                Astro tab: next game, kick-off, UTC offset; place-form.js: location and its fix; the board; graph.js, graph-layout.js: the aspect graph;
                           Places settings
   match-browser/        ⇆ Match browser: channel name, allowed pages, split check
     session.js            what the matches page knows of the second tab, and what follows from it

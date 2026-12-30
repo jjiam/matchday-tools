@@ -521,3 +521,60 @@ test('charts that are the same in whole sign and Sripati are marked on both boar
     assert.deepEqual(errors, []);
     await ctx.close();
 });
+
+test('Aspect graph: a popup with T, T60 and T90 on both boards; helping and hard on a page each; Escape and ✕ close it', async () => {
+    const { ctx, page, errors, shown } = await board();
+    const popup = page.locator('.fd-popup');
+    const drawn = () =>
+        popup
+            .locator('.fa-graph-chart')
+            .evaluateAll(all => all.map(c => [...c.querySelectorAll('.fa-orb')].map(o => o.textContent[0]).join('')));
+    for (const system of ['Whole sign', 'Sripati']) {
+        if (system === 'Sripati') await page.click('#fd-astro button:text("Sripati →")');
+        await shown.getByRole('button', { name: 'Aspect graph' }).click();
+        assert.match(await popup.locator('h3').innerText(), new RegExp(`^Aspect graph — Doncaster Rovers v Oxford United ?${system}`));
+        assert.deepEqual(await popup.locator('.fa-graph-title').evaluateAll(all => all.map(t => t.firstChild.textContent)), [
+            'T (Inception)',
+            'T60 (Inception + 60 minutes)',
+            'T90 (Inception + 90 minutes)',
+        ]);
+        const helping = await drawn();
+        assert.ok(helping.join('').length > 0);
+        assert.match(helping.join(''), /^[☌⚹△]*$/);
+        assert.match(
+            await popup.locator('.fa-line title').first().textContent(),
+            /^\w+ (Conjunction|Sextile|Trine) \w+, \d°\d\d′, (applying|separating)$/,
+        );
+        await popup.getByRole('button', { name: 'Hard' }).click();
+        assert.match((await drawn()).join(''), /^[□☍]*$/);
+        await popup.getByRole('button', { name: 'Helping' }).click();
+        assert.deepEqual(await drawn(), helping);
+        if (system === 'Sripati') await popup.locator('.fd-popup-close').click();
+        else await page.keyboard.press('Escape');
+        assert.equal(await popup.count(), 0);
+    }
+    assert.deepEqual(errors, []);
+    await ctx.close();
+});
+
+test('Aspect graph with team names hidden: no name in the popup either', async () => {
+    const { ctx, page, errors, shown } = await board();
+    await page.evaluate(() => {
+        window.GM_setValue('fbt_hiddenNames', { on: true, secret: 'test' });
+        window.__heard.filter(([key]) => key === 'fbt_hiddenNames').forEach(([key, fn]) => fn(key, null, null, true));
+    });
+    await shown.getByRole('button', { name: 'Aspect graph' }).click();
+    const names = page.locator('.fa-graph-teams, .fa-graph h3');
+    await page.waitForFunction(() => document.querySelector('.fa-graph-teams [data-fd-shown]'));
+    const seen = await names.evaluateAll(all =>
+        all
+            .flatMap(e => [...e.querySelectorAll('*'), e])
+            .flatMap(e => {
+                const texts = [...e.childNodes].filter(n => n.nodeType === 3).map(n => n.data);
+                return Number.parseFloat(getComputedStyle(e).fontSize) > 0 ? texts : [getComputedStyle(e, '::before').content];
+            }),
+    );
+    assert.doesNotMatch(seen.join(' '), /Doncaster|Oxford/);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+});

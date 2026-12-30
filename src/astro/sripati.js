@@ -78,7 +78,7 @@ export function signDegree(lon) {
 const pct = s => `${Math.round(s * 100)}%`;
 
 // Sripati Table of Significators for a chart ({ asc, mc, planets }).
-// → { frame, rows: [{ house, designate, midpoint, planets: [{ name, text }], ruler: { name, retro, station, house, strength, text } }] }
+// → { frame, rows: [{ house, designate, midpoint, planets: [{ name, strength, text }], ruler: { name, retro, station, house, strength, text } }] }
 export function sripatiTable(chart, { teamA = 'TeamA', teamB = 'TeamB' } = {}) {
     const DESIGNATE = { 1: teamA, 7: teamB, 2: `${teamA} resources`, 8: `${teamB} resources`, 10: 'Referee', 4: 'Pitch' };
     const frame = sripatiFrame(chart.asc, chart.mc);
@@ -100,7 +100,11 @@ export function sripatiTable(chart, { teamA = 'TeamA', teamB = 'TeamB' } = {}) {
             midpoint: signDegree(mid),
             planets: placed
                 .filter(x => x.at.house === house)
-                .map(x => ({ name: x.p.name, text: `${x.p.name} (${pct(x.at.strength)}${x.at.sandhi ? ', sandhi' : ''})` })),
+                .map(x => ({
+                    name: x.p.name,
+                    strength: x.at.strength,
+                    text: `${x.p.name} (${pct(x.at.strength)}${x.at.sandhi ? ', sandhi' : ''})`,
+                })),
             ruler: {
                 name,
                 retro,
