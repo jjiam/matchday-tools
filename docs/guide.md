@@ -81,6 +81,12 @@ Open in Split View). A userscript can't create a split or read Firefox's split-v
 second tab whether it is on screen (both sides of a split are) and removes its message when it is; **Continue without
 split** works too. Ctrl/Shift/Alt/middle clicks and Match Report links behave as usual; while ⇆ is on the tables hide Score, Attendance, Referee, Wk and Round to give the games more room; turning ⇆ off brings them back and asks the second tab to close.
 
+## Font
+
+⚙️ → **Page** → **Font**: *Default* (FBref's own, nothing is changed or loaded), *Inter* or *Droid Sans*. It is for the whole FBref page: the script
+sets it on `html`, `body` and FBref's tables, and everything else inherits it, the script's boxes too. The two fonts come from Google Fonts
+(fonts.googleapis.com); if a blocker stops that, the font is used if it is installed on the computer. A choice works at once, in open tabs too.
+
 ## Hidden team names
 
 ⚙️ → **Hide team names** (off at first) shows a code of four signs in place of each team name, so you can judge a match before you
@@ -522,6 +528,7 @@ the new file).
 | `fbt_teamNames` | team names learned from your picks ("Braga" = "S.C. Braga") | always | yes | `shared/team-names.js` |
 | `fbt_oddsSettings` | odds options, API keys, exceptions | always | yes | `domain/odds/odds-settings.js` |
 | `fbt_xgSettings` | which xG columns are shown (all three, HxG · AxG, xGdiff, or off) | always | yes | `domain/xg/xg-store.js` |
+| `fbt_pageFont` | the font chosen in ⚙️ | always | yes | `pages/page-font.js` |
 | `fbt_hiddenNames` | team names hidden or not, and the secret number behind the codes | always | no | `domain/hidden-names/hidden-names-store.js` |
 | `fbt_revealedNames` | matches whose names you chose to see | 5 days after the match | no | `domain/hidden-names/hidden-names-store.js` |
 | `fbt_worldfootballSettings` | include worldfootball meetings or not | always | yes | `domain/past-meetings/worldfootball-store.js` |

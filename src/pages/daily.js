@@ -17,6 +17,7 @@ import { captureFormLinks } from '../domain/form/index.js';
 import { XG_COLUMNS_CSS, createXgColumns } from '../domain/xg/index.js';
 import { isViewer, createMatchBrowser, MATCH_BROWSER_CSS } from '../match-browser/index.js';
 import { settingsView } from './settings-view.js';
+import { usePageFont } from './page-font.js';
 import { createStars, onLateTables } from './daily-stars.js';
 import { createOddsBuying } from './daily-odds.js';
 import { HISTORY_CSS, createHistory } from './daily-history.js';
@@ -33,6 +34,7 @@ export { DAILY_PAGES };
 export function runDaily({ version }) {
     const pageDate = getPageDate();
     if (!pageDate) return;
+    usePageFont();
     addStyles(
         'fd-daily-css',
         WATCHLIST_CSS + DIALOG_CSS + ODDS_CSS + HISTORY_CSS + AHEAD_CSS + XG_COLUMNS_CSS + HIDDEN_NAMES_CSS + MATCH_BROWSER_CSS,

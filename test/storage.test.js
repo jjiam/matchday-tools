@@ -16,6 +16,7 @@ const SAVED = {
     ...SAME,
     worldfootballDetour: worldfootballTrip, // renamed in 3.3.0
     hiddenNames: { on: true, secret: 'secret' }, // new in 3.6.0
+    pageFont: { font: 'inter' }, // new in 3.29.0
     revealedNames: { '2026-12-26|Premier League|Crystal Palace|Manchester Utd': 1 },
     fbrefMeetings: {
         '01888db1/9eb5fbc7': {
@@ -228,9 +229,10 @@ test('purge: the keys are safe when it stops halfway', () => {
 });
 
 // ── Backup ──
-test('backup: the file is the one version 3.0.0 made', () => {
+test('backup: the file is the one version 3.0.0 made, with the font that came later', () => {
     items(SAVED);
-    assert.deepEqual(JSON.parse(JSON.stringify(exportData('3.0.0'))), { ...BACKUP, exportedAt: new Date(NOW).toISOString() });
+    const data = { ...BACKUP.data, pageFont: SAVED.pageFont };
+    assert.deepEqual(JSON.parse(JSON.stringify(exportData('3.0.0'))), { ...BACKUP, data, exportedAt: new Date(NOW).toISOString() });
 });
 
 test('backup: restored on a new computer, everything in it is back', () => {

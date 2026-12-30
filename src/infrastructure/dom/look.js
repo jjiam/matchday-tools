@@ -88,7 +88,8 @@ export const paperPanel = (id, t) => `
         ${id} .fd-title { margin: 0 0 12px; padding: 0; line-height: 24px; ${titleLook(panelGreens(t.dark))}
                          border: 0; background: none; }`;
 
-export const FONT = 'system-ui,sans-serif';
+// The page's chosen font (pages/page-font.js), else the computer's.
+export const FONT = 'var(--fd-font,system-ui),sans-serif';
 
 // z-index, lowest first
 export const LAYER = {

@@ -7,7 +7,7 @@ export const MATCH_BROWSER_CSS = `
     tr.fd-mb-row td, tr.fd-mb-row th { box-shadow: inset 0 -2px 0 #1565c0; background-color: #e3f0ff !important; }
     /* Room for the split: the columns that matter least while games are opened beside the table. */
     ${SPARE_COLUMNS.map(column => `body.fd-mb-compact table ${column}`).join(', ')} { display: none !important; }
-    #fd-mb { position: fixed; left: 20px; bottom: 20px; z-index: ${LAYER.matchBrowser}; font: 13px sans-serif; color: ${COLOR.panelGreen};
+    #fd-mb { position: fixed; left: 20px; bottom: 20px; z-index: ${LAYER.matchBrowser}; font: 13px var(--fd-font, sans-serif); color: ${COLOR.panelGreen};
         background: #fff; border: 2px solid ${COLOR.panelGreen}; border-radius: 8px; box-shadow: 0 6px 14px rgba(0,0,0,.25);
         max-width: 340px; padding: 10px 12px; }
     #fd-mb .fd-mb-h { font-weight: bold; margin-bottom: 4px; }

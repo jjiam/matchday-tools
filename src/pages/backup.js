@@ -11,6 +11,7 @@ export const BACKED_UP = [
     'oddsSettings',
     'keptOdds',
     'xgSettings',
+    'pageFont',
     'worldfootballSettings',
     'worldfootballLists',
     'teamNames',
