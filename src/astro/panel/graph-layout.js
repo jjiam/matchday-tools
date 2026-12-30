@@ -59,7 +59,8 @@ function trouble(nodes, links) {
     return sum;
 }
 
-const orders = list => (list.length < 2 ? [list] : list.flatMap((first, i) => orders(list.toSpliced(i, 1)).map(rest => [first, ...rest])));
+const orders = list =>
+    list.length < 2 ? [list] : list.flatMap(first => orders(list.filter(other => other !== first)).map(rest => [first, ...rest]));
 // The ways to fill a column: every order, or for a planet alone the middle, the bottom and the top.
 const waysOf = planets =>
     planets.length === 1 ? [0.5, 1, 0].map(alone => ({ planets, alone })) : orders(planets).map(order => ({ planets: order, alone: 0 }));
@@ -92,7 +93,8 @@ export function layout({ planets, links }, height) {
             const box = around(x, y, LABEL);
             return { x, y, box, covered: taken.reduce((sum, other) => sum + overlap(box, other), 0) };
         });
-        const best = places.reduce((a, b) => (b.covered < a.covered ? b : a));
+        const least = Math.min(...places.map(({ covered }) => covered));
+        const best = places.find(({ covered }) => covered === least);
         taken.push(best.box);
         return { link, from, to, label: { x: best.x, y: best.y } };
     });

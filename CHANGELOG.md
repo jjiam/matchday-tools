@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.27.1 — 2026-12-30
+
+- A small point from SonarQube Cloud in 3.27.0; nothing you can see.
+
 ## 3.27.0 — 2026-12-30
 
 - Astro: **Aspect graph**, a button on both boards, opens a popup that shows how the planets of T, T60 and T90 are linked and for which team they

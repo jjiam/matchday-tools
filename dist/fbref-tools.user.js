@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         FBref Tools — Daily Watchlist + Day Numbers
 // @namespace    http://tampermonkey.net/
-// @version      3.27.0
+// @version      3.27.1
 // @description  FBref daily pages: match watchlist with odds, xG and power dates. FBref head-to-head pages: Day Numbers (with older meetings from worldfootball.net) and the Astro board.
 // @author       AI Collaborator
 // @homepageURL  https://github.com/jjiam/matchday-tools
@@ -4450,7 +4450,7 @@ ${sourceOf(x)}` };
     });
     return sum;
   }
-  var orders = (list2) => list2.length < 2 ? [list2] : list2.flatMap((first, i) => orders(list2.toSpliced(i, 1)).map((rest) => [first, ...rest]));
+  var orders = (list2) => list2.length < 2 ? [list2] : list2.flatMap((first) => orders(list2.filter((other) => other !== first)).map((rest) => [first, ...rest]));
   var waysOf = (planets) => planets.length === 1 ? [0.5, 1, 0].map((alone) => ({ planets, alone })) : orders(planets).map((order) => ({ planets: order, alone: 0 }));
   function bestPlaces({ planets, links }, height) {
     const [home, neutral, away] = SIDES.map((side) => waysOf(planets.filter((planet) => planet.side === side)));
@@ -4478,7 +4478,8 @@ ${sourceOf(x)}` };
         const box2 = around(x, y, LABEL);
         return { x, y, box: box2, covered: taken.reduce((sum, other) => sum + overlap(box2, other), 0) };
       });
-      const best = places.reduce((a, b) => b.covered < a.covered ? b : a);
+      const least = Math.min(...places.map(({ covered }) => covered));
+      const best = places.find(({ covered }) => covered === least);
       taken.push(best.box);
       return { link, from, to, label: { x: best.x, y: best.y } };
     });
@@ -7961,7 +7962,7 @@ ${worldfootballStyles(D, t, g)}
   }
 
   // src/main.js
-  var VERSION = "3.27.0";
+  var VERSION = "3.27.1";
   var WORLDFOOTBALL_PAGES = { test: (p) => WORLDFOOTBALL_DAY_PAGES.test(p) || WORLDFOOTBALL_H2H_PAGES.test(p) };
   var MODULES = [
     { name: "Daily Match Watchlist", host: "fbref.com", pages: DAILY_PAGES, run: () => runDaily({ version: VERSION }) },
