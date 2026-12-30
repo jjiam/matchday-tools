@@ -6,9 +6,9 @@ import { homeClass } from '../../shared/index.js';
 export const AVERAGE_CSS = `
 #fd-form .fd-h2h-avg{margin-top:10px}
 #fd-form .fd-h2h-v{min-width:42px;font-variant-numeric:tabular-nums}
-#fd-form .fd-h2h-new{margin-left:auto;padding-left:10px;border-left:3px solid ${COLOR.green};color:${COLOR.green};white-space:nowrap}
+#fd-form .fd-h2h-new{margin-left:auto;padding-left:10px;border-left:3px solid ${COLOR.panelGreen};color:${COLOR.panelGreen};white-space:nowrap}
 #fd-form .fd-h2h-new b{margin-right:6px}
-#fd-form .fd-h2h-h .fd-h2h-newhead{color:${COLOR.green};font-weight:bold}
+#fd-form .fd-h2h-h .fd-h2h-newhead{color:${COLOR.panelGreen};font-weight:bold}
 `;
 
 // → { games, teams: [{ name, goals, avg }] } in the order the teams appear. Meetings without a plain score are left out.

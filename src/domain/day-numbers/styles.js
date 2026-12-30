@@ -1,11 +1,11 @@
-import { addStyles, buttonColours, panelGreens, paperPanel } from '../../infrastructure/dom/index.js';
+import { addStyles, buttonLook, panelGreens, paperPanel } from '../../infrastructure/dom/index.js';
 import { worldfootballStyles } from '../past-meetings/index.js';
 
 // All rules are scoped to the panel (plus the date badge), so nothing else on the page changes.
 export function injectStyles(t) {
     const D = '#fd-dashboard';
     const g = panelGreens(t.dark);
-    const button = buttonColours(g);
+    const button = buttonLook(g);
     addStyles(
         'fd-style',
         `${paperPanel(D, t)}
@@ -19,7 +19,7 @@ export function injectStyles(t) {
         ${D} .fd-parsed { margin: 0 0 14px; font-size: 12px; color: ${t.muted}; }
         ${D} .fd-parsed strong { color: ${t.text}; }
 ${worldfootballStyles(D, t, g)}
-        ${D} .fd-src { display: inline-block; font-size: 10px; font-weight: bold; line-height: 1.4; padding: 0 4px; border-radius: 2px;
+        ${D} .fd-src { display: inline-block; font-size: 11px; font-weight: bold; line-height: 1.4; padding: 0 4px; border-radius: 2px;
                        background: ${g.soft}; color: ${g.softText}; }
         ${D} .fd-team-a { color: ${t.teamA} !important; font-weight: bold; }
         ${D} .fd-team-b { color: ${t.teamB} !important; font-weight: bold; }
@@ -30,8 +30,7 @@ ${worldfootballStyles(D, t, g)}
                          border: 1px solid ${t.border}; border-radius: 4px; background: ${t.bg}; color: ${t.text}; }
         ${D} #fd-input::placeholder { color: ${t.muted}; font-weight: normal; }
         ${D} #fd-input:focus, ${D} button:focus-visible { outline: 2px solid ${t.accent}; outline-offset: 1px; }
-        ${D} .fd-btn { font: inherit; font-size: 14px; font-weight: bold; padding: 10px 18px; border-radius: 4px;
-                       cursor: pointer; border: 1px solid ${g.line}; white-space: nowrap; }
+        ${D} .fd-btn { font: inherit; padding: 10px 18px; cursor: pointer; white-space: nowrap; }
         ${D} .fd-btn:focus-visible { outline-color: ${g.fill}; }
         ${D} .fd-primary { ${button.solid} }
         ${D} .fd-primary:hover { background: ${g.fillHover}; border-color: ${g.fillHover}; }
@@ -44,7 +43,7 @@ ${worldfootballStyles(D, t, g)}
         ${D} #fd-results-area.fd-has-results { border-left-color: ${t.accent}; }
         ${D} .fd-idle { color: ${t.muted}; font-style: italic; }
         ${D} .fd-mode { font-size: 14px; margin-bottom: 10px; }
-        ${D} .fd-error { color: ${t.loss}; font-weight: bold; }
+        ${D} .fd-error { color: ${t.loss}; font-size: 12px; }
         ${D} .fd-muted { color: ${t.muted}; }
         ${D} .fd-tiny { font-size: 11px; }
 
@@ -88,7 +87,7 @@ ${worldfootballStyles(D, t, g)}
         ${D} .fd-hist-scroll { max-height: 260px; overflow-y: auto; }
         ${D} .fd-hist { display: grid; grid-template-columns: 90px minmax(0, max-content) 48px minmax(0, 1fr); column-gap: 14px; align-items: center; }
         ${D} .fd-hist > div { font-size: 12px; padding: 4px 0; border-bottom: 1px solid ${t.border}; }
-        ${D} .fd-hist .fd-hhead { position: sticky; top: 0; background: ${t.bg}; z-index: 1; font-size: 10px;
+        ${D} .fd-hist .fd-hhead { position: sticky; top: 0; background: ${t.bg}; z-index: 1; font-size: 11px;
                                   font-weight: bold; color: ${t.muted}; text-transform: uppercase; }
         ${D} .fd-hist .fd-teams { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         ${D} .fd-hist .fd-score { text-align: right; font-weight: bold; }
@@ -101,7 +100,7 @@ ${worldfootballStyles(D, t, g)}
         /* Advice line */
         ${D} .fd-advice { background: ${t.bg}; padding: 10px; border: 1px solid ${t.border}; border-radius: 4px; font-size: 13px; }
 
-        .fd-badge { display: inline-block; margin-left: 5px; padding: 0 4px; font-size: 10px; font-weight: bold;
+        .fd-badge { display: inline-block; margin-left: 5px; padding: 0 4px; font-size: 11px; font-weight: bold;
                     line-height: 15px; vertical-align: 1px; white-space: nowrap; border-radius: 2px;
                     background: ${t.headBg}; color: ${t.text}; border: 1px solid ${t.border}; }
     `,

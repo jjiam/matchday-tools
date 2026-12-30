@@ -147,7 +147,7 @@ const kickOffText = according => (according ? `kick-off according to ${according
 export function showWholeSignBoard(page, { game, utc, according, lat, lon, back, sripati, straightOn = false, swap }) {
     const names = teamNames(game);
     page.replaceChildren(
-        el('h3', { class: 'fd-title' }, '🔭 Astro — ', ...homeFirst(names), game.women ? womenBadge() : null, swap),
+        el('h3', { class: 'fd-title' }, 'Astro — ', ...homeFirst(names), game.women ? womenBadge() : null, swap),
         el(
             'p',
             { class: 'fa-muted' },
@@ -199,7 +199,7 @@ export function showWholeSignBoard(page, { game, utc, according, lat, lon, back,
         e => {
             status.className = 'fa-status fa-err';
             status.textContent =
-                `⚠️ Couldn't load or run the Swiss Ephemeris: ${e && e.message ? e.message : e}. ` +
+                `⚠ Couldn't load or run the Swiss Ephemeris: ${e && e.message ? e.message : e}. ` +
                 'It is loaded from cdn.jsdelivr.net; the page or a blocker may be stopping it.';
         },
     );
@@ -213,7 +213,7 @@ export function showSripatiBoard(page, { game, charts, according, back, swap }) 
     const same = sameCharts(charts);
     const sr = charts.map(c => ({ ...c, ...c.sripati }));
     page.replaceChildren(
-        el('h3', { class: 'fd-title' }, '🔭 Astro — Sripati — ', ...homeFirst(names), game.women ? womenBadge() : null, swap),
+        el('h3', { class: 'fd-title' }, 'Astro — Sripati — ', ...homeFirst(names), game.women ? womenBadge() : null, swap),
         el(
             'p',
             { class: 'fa-muted' },

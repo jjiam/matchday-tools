@@ -7,8 +7,8 @@ import { readScorebox } from '../../adapters/fbref/index.js';
 
 export const SCOREBOX_CSS = `
 .fd-sb-line{position:relative}
-.fd-sb-new{position:absolute;left:50%;margin-left:64px;white-space:nowrap;text-align:left;font-weight:bold;color:${COLOR.green};border-left:3px solid ${COLOR.green};padding-left:8px}
-.fd-sb-note{font-size:12px;color:${COLOR.green};margin-top:4px}
+.fd-sb-new{position:absolute;left:50%;margin-left:64px;white-space:nowrap;text-align:left;font-weight:bold;color:${COLOR.panelGreen};border-left:3px solid ${COLOR.panelGreen};padding-left:8px}
+.fd-sb-note{font-size:12px;color:${COLOR.panelGreen};margin-top:4px}
 `;
 
 // Which of the two teams a name is: exact, else the most similar.

@@ -18,7 +18,7 @@ export function registerTab(tab) {
 // The floating buttons, one above the other (--nth: 0, 1, …). Links on FBref's page: its styles must not win.
 const FLOAT_CSS = `
     .fd-float-tab { position: fixed !important; right: 30px !important; bottom: calc(100px + 50px * var(--nth)) !important;
-        z-index: ${LAYER.overPage} !important; background: ${COLOR.green} !important; color: #fff !important; padding: 10px 15px !important;
+        z-index: ${LAYER.overPage} !important; background: ${COLOR.panelGreen} !important; color: #fff !important; padding: 10px 15px !important;
         border-radius: 5px !important; font-weight: bold !important; text-decoration: none !important;
         box-shadow: 0 4px 8px rgba(0,0,0,0.3) !important; }
 `;

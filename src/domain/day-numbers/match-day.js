@@ -1,6 +1,6 @@
 // The match's own day in the box on head-to-head pages: its exact number with the team that holds the power number, and its power
 // date. The same values as History and Power no. on the day's matches page, from the meetings that were read there.
-import { COLOR, el } from '../../infrastructure/dom/index.js';
+import { COLOR, NOTE, el } from '../../infrastructure/dom/index.js';
 import { FBREF, dayPath, keyFromHref } from '../../adapters/fbref/index.js';
 import { homeClass } from '../../shared/index.js';
 import { matchHistory, onHistoryChange, savedMeetings } from '../past-meetings/index.js';
@@ -9,7 +9,8 @@ import { exactNumbers, powerNumber, powerOf } from './analysis.js';
 export const MATCH_DAY_CSS = `
 #fd-day{display:grid;grid-template-columns:repeat(2,max-content);gap:5px 18px;margin-top:8px;padding-top:8px;border-top:1px solid ${COLOR.rowLine};font-size:13px}
 #fd-day small{font-size:12px;font-weight:normal;color:${COLOR.quiet}}
-#fd-day p{grid-column:1/3;margin:0;color:${COLOR.quiet}}
+#fd-day p{grid-column:1/3;margin:0;${NOTE}}
+#fd-day a{color:${COLOR.panelGreen}}
 #fd-day .fd-day-holder{font-weight:bold;color:${COLOR.power}}
 `;
 

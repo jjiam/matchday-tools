@@ -5,10 +5,8 @@
 import { grainURL } from './theme.js';
 
 export const COLOR = {
-    // The boxes and buttons on the matches page, and figures added to FBref's own
-    green: '#01371a',
     gold: '#d4af37',
-    // The panels on head-to-head pages, dialogs, what can be clicked, the better side
+    // The script's green: boxes, titles, buttons, links, what can be clicked, the better side
     panelGreen: '#1d6b40',
     panelGreenHover: '#15532f',
     panelGreenSoft: '#e6f2ea',
@@ -18,7 +16,7 @@ export const COLOR = {
     // Won and lost; what went wrong
     win: '#1a7f37',
     red: '#b42318',
-    // xG: the away side is better
+    // Model figures and the power number; the away side is better
     power: '#6b3fb0',
     awayBetter: '#a8431a',
     // Text, and less important text (both readable on white: 16:1 and 6.7:1)
@@ -27,8 +25,6 @@ export const COLOR = {
     // Lines around boxes, and lighter ones between rows
     line: '#ccc',
     rowLine: '#e0e0e0',
-    // Quiet buttons
-    buttonLine: '#9aa',
 };
 
 // The panels drawn on "paper" (DD, Astro): its colour on a light page, and their greens (all text ≥ 4.5:1 contrast).
@@ -40,7 +36,6 @@ const ON_LIGHT = {
     soft: COLOR.panelGreenSoft,
     softHover: '#d3e9da',
     softText: COLOR.panelGreen,
-    line: '#5f9e78',
     warn: '#8a5a00',
 };
 const ON_DARK = {
@@ -50,16 +45,33 @@ const ON_DARK = {
     soft: '#203a2b',
     softHover: '#28503a',
     softText: '#9be0b5',
-    line: '#4f9e70',
     warn: '#f0b35a',
 };
 export const panelGreens = dark => (dark ? ON_DARK : ON_LIGHT);
 
-// The colours of the script's buttons; g: panelGreens(). Size and place belong to the feature.
-export const buttonColours = (g = ON_LIGHT) => ({
-    solid: `background: ${g.fill}; border-color: ${g.fill}; color: #fff;`,
-    soft: `background: ${g.soft}; color: ${g.softText};`,
-});
+// How the script's buttons look: solid for the main action, soft for any other. g: panelGreens(). Height and place belong to the
+// feature. important: inside FBref's own headings, where its styles must not win.
+export function buttonLook(g = ON_LIGHT, important = '') {
+    const look = (background, color) =>
+        [
+            `background: ${background}`,
+            `color: ${color}`,
+            `border: 1px solid ${g.fill}`,
+            'border-radius: 4px',
+            'font-size: 13px',
+            'font-weight: bold',
+        ]
+            .map(rule => `${rule}${important};`)
+            .join(' ');
+    return { solid: look(g.fill, '#fff'), soft: look(g.soft, g.softText) };
+}
+
+// The title of a box; g: panelGreens().
+export const titleLook = (g = ON_LIGHT) => `color: ${g.title}; font-size: 14px; font-weight: bold;`;
+
+// Messages: for your information, or something is wrong (its text begins with ⚠).
+export const NOTE = `color: ${COLOR.quiet}; font-size: 12px; font-weight: normal;`;
+export const WRONG = `color: ${COLOR.red}; font-size: 12px; font-weight: normal;`;
 
 // Paper with fine noise (lighter grain on dark pages). t: readTheme().
 const paperOf = t => `background-color: ${t.dark ? t.subtle : PAPER}; background-image: ${grainURL(t.dark ? 1 : 0, t.dark ? 0.06 : 0.1)};`;
@@ -72,7 +84,7 @@ export const paperPanel = (id, t) => `
                color: ${t.text}; font-family: ${t.font}; font-size: 13px; line-height: 1.5; text-align: left;
                border: 1px solid ${t.border}; border-top: 3px solid ${t.accent}; border-radius: 4px; padding: 16px 18px; margin: 0 0 20px; }
         ${id}, ${id} * { box-sizing: border-box; }
-        ${id} .fd-title { margin: 0 0 12px; padding: 0; font-size: 16px; font-weight: bold; color: ${panelGreens(t.dark).title};
+        ${id} .fd-title { margin: 0 0 12px; padding: 0; line-height: 24px; ${titleLook(panelGreens(t.dark))}
                          border: 0; background: none; }`;
 
 export const FONT = 'system-ui,sans-serif';

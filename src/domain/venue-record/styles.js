@@ -1,4 +1,4 @@
-import { addStyles, paperPanel } from '../../infrastructure/dom/index.js';
+import { addStyles, panelGreens, paperPanel, titleLook } from '../../infrastructure/dom/index.js';
 
 const BOX = '#fd-venue-record';
 // The row under the cursor: FBref's own yellow; a dark shade of it on a dark page, so that the numbers can be read.
@@ -10,7 +10,7 @@ export function injectStyles(t) {
         'fd-venue-record-css',
         `${paperPanel(BOX, t)}
         ${BOX} { margin: 0 0 10px; padding: 10px 12px; line-height: 1.45; }
-        ${BOX} .fd-vr-title { margin: 0 0 6px; font-size: 14px; font-weight: bold; }
+        ${BOX} .fd-vr-title { margin: 0 0 6px; ${titleLook(panelGreens(t.dark))} }
         ${BOX} .fd-vr-title span { font-size: 13px; font-weight: normal; }
         ${BOX} .fd-vr-paper { overflow-x: auto; padding: 10px; background: ${t.bg}; border: 1px solid ${t.border}; border-radius: 4px; }
         ${BOX} .fd-vr-note { margin-top: 6px; font-size: 12px; }

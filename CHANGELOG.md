@@ -1,5 +1,16 @@
 # Changelog
 
+## 3.26.0 — 2026-12-30
+
+One look for things of the same kind, on all pages. Places, order, widths and names stay.
+
+- **Buttons:** the main one solid green, every other one pale green with a green frame; the same corners and text size (a little smaller in
+  the settings).
+- **Messages:** small grey text; something wrong is small red text with ⚠.
+- **Box titles:** green, one size, without an emoji. **Links** in the script's boxes are green; team names stay blue.
+- **Small text** is 11 or 12 pixels, no longer 9 or 10.
+- **Colours:** one green instead of two, one purple for model figures and power numbers instead of three.
+
 ## 3.25.1 — 2026-12-30
 
 - The new look of 3.25.0 (only on `develop`, never released) is taken back, at the owner's wish. Everything looks and works as in 3.24.0.

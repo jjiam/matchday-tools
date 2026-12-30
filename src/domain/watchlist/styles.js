@@ -1,10 +1,10 @@
 // Styles of the ☆ stars and the 📋 panel: the saved matches and, in its other view, the settings.
-import { COLOR, LAYER, buttonColours } from '../../infrastructure/dom/index.js';
+import { COLOR, LAYER, NOTE, WRONG, buttonLook } from '../../infrastructure/dom/index.js';
 
 export const STAR_CSS = `
     .fd-save-btn {
         cursor: pointer; background: transparent; border: none; font-size: 18px;
-        color: ${COLOR.green}; margin-left: 8px; padding: 0 4px; line-height: 1;
+        color: ${COLOR.panelGreen}; margin-left: 8px; padding: 0 4px; line-height: 1;
         transition: transform 0.1s, color 0.2s; vertical-align: middle;
     }
     /* Star drawn with CSS so it adds no text to the cell (keeps FBref's CSV export clean). */
@@ -19,22 +19,22 @@ export const WATCHLIST_CSS = `${STAR_CSS}
 
     #fd-watchlist-trigger {
         position: fixed; bottom: 20px; right: 20px; z-index: ${LAYER.watchlistButton};
-        background: ${COLOR.green}; color: #fff; border: none; border-radius: 50%;
+        background: ${COLOR.panelGreen}; color: #fff; border: none; border-radius: 50%;
         width: 60px; height: 60px; font-size: 24px; cursor: pointer;
         box-shadow: 0 4px 12px rgba(0,0,0,0.3); display: flex;
         align-items: center; justify-content: center;
     }
-    #fd-watchlist-trigger:hover { background: ${COLOR.panelGreen}; }
+    #fd-watchlist-trigger:hover { background: ${COLOR.panelGreenHover}; }
     #fd-watchlist-trigger .fd-badge {
         position: absolute; top: -2px; right: -2px; min-width: 20px; height: 20px;
         padding: 0 5px; box-sizing: border-box; border-radius: 10px;
-        background: ${COLOR.gold}; color: ${COLOR.green}; font: bold 11px/20px sans-serif; text-align: center;
+        background: ${COLOR.gold}; color: ${COLOR.text}; font: bold 11px/20px sans-serif; text-align: center;
     }
     #fd-watchlist-trigger .fd-badge[hidden] { display: none; }
 
     #fd-saved-list-panel {
         position: fixed; bottom: 90px; right: 20px; width: 360px; max-height: 60vh;
-        background: #fff; border: 2px solid ${COLOR.green}; border-radius: 8px;
+        background: #fff; border: 2px solid ${COLOR.panelGreen}; border-radius: 8px;
         box-shadow: 0 8px 16px rgba(0,0,0,0.2); z-index: ${LAYER.watchlist};
         display: none; flex-direction: column; font-family: sans-serif;
         font-size: 13px; overflow: hidden;
@@ -42,7 +42,7 @@ export const WATCHLIST_CSS = `${STAR_CSS}
     #fd-saved-list-panel.open { display: flex; }
 
     .fd-panel-header {
-        background: ${COLOR.green}; color: #fff; padding: 12px 15px; font-weight: bold;
+        background: ${COLOR.panelGreen}; color: #fff; padding: 12px 15px; font-weight: bold;
         display: flex; justify-content: space-between; align-items: center;
     }
     .fd-panel-header button {
@@ -61,7 +61,7 @@ export const WATCHLIST_CSS = `${STAR_CSS}
     a.fd-match-title { text-decoration: none; }
     a.fd-match-title:hover { text-decoration: underline; }
     .fd-match-meta { color: ${COLOR.quiet}; font-size: 11px; margin-top: 2px; }
-    .fd-match-meta a { color: inherit; }
+    .fd-match-meta a { color: ${COLOR.panelGreen}; }
 
     .fd-remove-btn {
         background: #fff; color: ${COLOR.red}; border: 1px solid ${COLOR.red}; border-radius: 4px;
@@ -71,9 +71,8 @@ export const WATCHLIST_CSS = `${STAR_CSS}
 
     .fd-empty { text-align: center; color: ${COLOR.quiet}; padding: 30px 15px; font-style: italic; }
     /* Settings view, and the small buttons */
-    .fd-small-btn { font: inherit; font-size: 11px; font-weight: bold; padding: 0 8px; border-radius: 4px; cursor: pointer;
-        border: 1px solid ${COLOR.panelGreen}; background: #fff; color: ${COLOR.panelGreen}; height: 24px; line-height: 22px; box-sizing: border-box; margin: 0; }
-    .fd-small-btn.fd-solid { ${buttonColours().solid} }
+    .fd-small-btn { font: inherit; padding: 0 8px; cursor: pointer; ${buttonLook().soft} height: 24px; line-height: 22px; box-sizing: border-box; margin: 0; }
+    .fd-small-btn.fd-solid { ${buttonLook().solid} }
     .fd-small-btn:disabled { opacity: .45; cursor: default; }
     .fd-settings { padding: 10px 15px; background: #fff; }
     .fd-settings h4 { margin: 12px 0 6px; font-size: 11px; text-transform: uppercase; letter-spacing: .5px; color: ${COLOR.quiet}; }
@@ -89,7 +88,7 @@ export const WATCHLIST_CSS = `${STAR_CSS}
         font-family: inherit; padding: 0 6px !important; border: 1px solid ${COLOR.line}; border-radius: 4px; background: #fff; color: ${COLOR.text}; }
     #fd-saved-list-panel .fd-settings input[type="password"] { min-width: 0 !important; }
     #fd-saved-list-panel .fd-settings select { width: auto !important; min-width: 0 !important; max-width: 170px !important; padding-right: 2px !important; }
-    #fd-saved-list-panel .fd-small-btn { padding: 0 8px !important; font-size: 11px !important; }
+    #fd-saved-list-panel .fd-small-btn { padding: 0 8px !important; font-size: 12px !important; } /* 13 px would wrap the backup buttons */
     #fd-saved-list-panel input[type="checkbox"] { width: 14px !important; height: 14px !important; min-width: 0 !important;
         min-height: 0 !important; padding: 0 !important; margin: 0 !important; flex: none; }
     .fd-settings .fd-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 3px 0; }
@@ -99,10 +98,10 @@ export const WATCHLIST_CSS = `${STAR_CSS}
     .fd-settings .fd-row.fd-books { margin-top: 8px; }
     .fd-settings .fd-key { flex: 1; }
     .fd-settings .fd-file { display: none; }
-    .fd-settings .fd-hint { color: ${COLOR.quiet}; font-size: 11px; margin: 2px 0 0; }
+    .fd-settings .fd-hint { ${NOTE} margin: 2px 0 0; }
     .fd-settings .fd-hint.fd-intro { margin: 0 0 6px; }
     .fd-settings .fd-row > .fd-hint { margin: 0; }
-    .fd-err { color: ${COLOR.red}; font-size: 11px; cursor: help; }
+    .fd-err { ${WRONG} cursor: help; }
     .fd-settings label.fd-master { font-weight: bold; margin-bottom: 6px; }
-    .fd-settings .fd-ok { color: ${COLOR.panelGreen}; font-size: 11px; margin: 4px 0 0; }
+    .fd-settings .fd-ok { color: ${COLOR.panelGreen}; font-size: 12px; margin: 4px 0 0; }
 `;

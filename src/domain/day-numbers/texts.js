@@ -1,8 +1,8 @@
 // What the Day Numbers panel says about a day number and its analysis: words only, no markup.
 
 const ERRORS = {
-    'not a number': '⚠️ Please enter a day number (1–31).',
-    'out of range': '⚠️ Day must be between 1 and 31.',
+    'not a number': '⚠ Please enter a day number (1–31).',
+    'out of range': '⚠ Day must be between 1 and 31.',
 };
 export const errorText = error => ERRORS[error];
 

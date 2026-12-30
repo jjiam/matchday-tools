@@ -49,7 +49,7 @@ export function openDayNumbers() {
     if (document.getElementById('fd-dashboard')) return;
     const table = historyTable();
     if (!table) {
-        alert('⚠️ No match history table found on this page.');
+        alert('⚠ No match history table found on this page.');
         return;
     }
     const theme = readTheme(table);

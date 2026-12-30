@@ -1,7 +1,7 @@
 // Past meetings, from worldfootball and FBref, for the matches of the day: the warm-up above the leagues, a button on each
 // league's heading, and the History and Power no. cells on each row. Drawing and clicks; the reading itself is
 // domain/past-meetings/reading.js.
-import { COLOR, FONT, MONTHS, ask, button, buttonColours, el, localClock, openTab } from '../infrastructure/dom/index.js';
+import { COLOR, FONT, MONTHS, WRONG as WRONG_LOOK, ask, button, buttonLook, el, localClock, openTab } from '../infrastructure/dom/index.js';
 import { powerNumber, powerOf } from '../domain/day-numbers/index.js';
 import { onChange } from '../infrastructure/storage/index.js';
 import { FBREF, extraCells, firstCompetition, headingOf, matchupPath, pausedUntil, scheduleTables } from '../adapters/fbref/index.js';
@@ -49,13 +49,12 @@ const STOPPED = {
 
 export const HISTORY_CSS = `
     #fd-warm { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 4px 14px; font-size: 13px; color: ${COLOR.quiet}; }
-    #fd-warm button { padding: 5px 11px; border-radius: 4px; font-size: 13px; font-weight: 600; cursor: pointer; ${buttonColours().soft} }
+    #fd-warm button { padding: 5px 11px; cursor: pointer; ${buttonLook().soft} }
     #fd-warm b { color: ${COLOR.panelGreen}; }
-    #fd-warm .fd-warm-wrong { color: ${COLOR.red}; }
+    #fd-warm .fd-warm-wrong { ${WRONG_LOOK} }
     /* Inside FBref's own headings, so !important: its styles must not win. */
-    .fd-league-history { margin-left: 8px !important; padding: 0 7px !important; border: 1px solid ${COLOR.buttonLine} !important;
-        border-radius: 4px !important; background: #fff !important; color: ${COLOR.text} !important; cursor: pointer !important;
-        font: 12px/18px ${FONT} !important; vertical-align: middle !important; }
+    .fd-league-history { margin-left: 8px !important; padding: 0 7px !important; cursor: pointer !important;
+        font: 13px/18px ${FONT} !important; vertical-align: middle !important; ${buttonLook(undefined, ' !important').soft} }
     .fd-league-history:disabled { cursor: default !important; color: ${COLOR.panelGreen} !important; }
     /* Drawn from data attributes, so FBref's own cell text (and its CSV export) is unchanged. */
     th.fd-hist-col, td.fd-hist-col { text-align: center !important; white-space: nowrap; }
@@ -122,7 +121,7 @@ export function createHistory({ infoOf, pageDate, onRead }) {
         const { ready, at, games, problem } = worldfootballState(pageDate);
         const waitsForOwner = reading.isWarming() && problem !== 'blocked';
         if (waitsForOwner) return ['waiting for worldfootball’s page: confirm its browser check, if there is one'];
-        if (problem) return [el('span', { class: 'fd-warm-wrong' }, STOPPED[problem].title)];
+        if (problem) return [el('span', { class: 'fd-warm-wrong' }, `⚠ ${STOPPED[problem].title}`)];
         const list = games ? ` · list of the day saved, ${games} matches` : '';
         if (ready) return [el('b', {}, '✓ ready'), `last answer ${localClock(at)}${list}`];
         return [at ? `last answer ${localClock(at)}${list}` : 'not visited yet'];

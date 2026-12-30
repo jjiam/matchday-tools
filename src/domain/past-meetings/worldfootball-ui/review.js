@@ -54,7 +54,7 @@ export function worldfootballReview({ pairKey, saved }, onDecide) {
     return el(
         'div',
         { class: 'fd-review' },
-        el('div', { class: 'fd-warn' }, "⚠️ The saved worldfootball list doesn't match this page. Is it the right one?"),
+        el('div', { class: 'fd-warn' }, "⚠ The saved worldfootball list doesn't match this page. Is it the right one?"),
         el('div', { class: 'fd-review-why' }, merge.reason),
         el(
             'div',

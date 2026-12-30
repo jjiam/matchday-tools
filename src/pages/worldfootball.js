@@ -1,5 +1,5 @@
 // worldfootball.net pages: save day lists and head-to-head lists for use on FBref.
-import { button, COLOR, LAYER, addStyles, buttonColours, el, addDays, dottedDate, localClock } from '../infrastructure/dom/index.js';
+import { button, COLOR, LAYER, WRONG, addStyles, buttonLook, el, addDays, dottedDate, localClock } from '../infrastructure/dom/index.js';
 import {
     WORLDFOOTBALL_DAY_PAGES,
     WORLDFOOTBALL_H2H_PAGES,
@@ -20,19 +20,19 @@ export { WORLDFOOTBALL_DAY_PAGES, WORLDFOOTBALL_H2H_PAGES };
 
 const LOG = '[FBref Tools · worldfootball]';
 
-const BUTTON = buttonColours();
+const BUTTON = buttonLook();
 const CSS = `
     #fd-wf-bar { position: fixed; left: 16px; bottom: 16px; z-index: ${LAYER.overPage}; max-width: min(560px, calc(100vw - 32px));
         background: #fff; color: ${COLOR.text}; border: 1px solid ${COLOR.greenLine}; border-left: 4px solid ${COLOR.panelGreen}; border-radius: 6px;
         box-shadow: 0 6px 18px rgba(0,0,0,.18); padding: 10px 34px 10px 12px; font: 13px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
     #fd-wf-bar b { color: ${COLOR.panelGreen}; }
     #fd-wf-bar .fd-wf-row { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin-top: 6px; }
-    #fd-wf-bar .fd-wf-btn { display: inline-block; border: 0; font: inherit; cursor: pointer; padding: 4px 10px; border-radius: 4px; font-weight: 600; text-decoration: none;
+    #fd-wf-bar .fd-wf-btn { display: inline-block; font: inherit; cursor: pointer; padding: 3px 9px; text-decoration: none;
         ${BUTTON.solid} }
     #fd-wf-bar .fd-wf-btn:hover { background: ${COLOR.panelGreenHover}; }
     #fd-wf-bar .fd-wf-btn.fd-wf-soft { ${BUTTON.soft} }
     #fd-wf-bar .fd-wf-x { position: absolute; top: 4px; right: 6px; border: 0; background: none; font-size: 16px; cursor: pointer; color: ${COLOR.quiet}; }
-    #fd-wf-bar .fd-wf-warn { color: ${COLOR.red}; }
+    #fd-wf-bar .fd-wf-warn { ${WRONG} }
     #fd-wf-bar .fd-wf-picks { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; max-height: 40vh; overflow-y: auto; }
     #fd-wf-bar .fd-wf-pick { text-align: left; font: inherit; padding: 4px 8px; border: 1px solid ${COLOR.greenLine}; border-radius: 4px;
         background: ${COLOR.greenTint}; color: ${COLOR.text}; cursor: pointer; }
@@ -109,7 +109,7 @@ function askWhichGame(date, games, detour) {
     const picks = candidateGames(detour, games);
     const near = [addDays(detour.date, -1), addDays(detour.date, 1)].filter(d => d !== date);
     bar(
-        el('div', { class: 'fd-wf-warn' }, `Couldn't recognise ${detour.teams.join(' v ')} in the ${dottedDate(date)} list.`),
+        el('div', { class: 'fd-wf-warn' }, `⚠ Couldn't recognise ${detour.teams.join(' v ')} in the ${dottedDate(date)} list.`),
         picks.length ? pickList(picks, detour) : null,
         row(
             near.map(d => el('a', { class: 'fd-wf-btn fd-wf-soft', href: `/matches-today/dn${d}/` }, `Try ${dottedDate(d)}`)),
@@ -158,7 +158,7 @@ function runH2H() {
     if (!h.teams || !h.matches.length) {
         noteVisit({ problem: pageProblem() });
         console.info(`${LOG} No meetings read on this page.`);
-        bar(el('span', { class: 'fd-wf-warn' }, 'FBref Tools: no past meetings found on this page.'));
+        bar(el('span', { class: 'fd-wf-warn' }, '⚠ FBref Tools: no past meetings found on this page.'));
         return;
     }
     const p = currentWorldfootballDetour();
