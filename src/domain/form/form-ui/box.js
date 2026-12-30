@@ -1,6 +1,6 @@
 // "Recent form" on head-to-head pages: each team's last results (all competitions) from its FBref team page, and the Form
 // score. The box around it, with xG and the head-to-head average, is pages/matchup-box.js.
-import { COLOR, el, localDate, titleCss } from '../../../infrastructure/dom/index.js';
+import { COLOR, el, localDate } from '../../../infrastructure/dom/index.js';
 import { homeClass } from '../../../shared/index.js';
 import { FBrefError } from '../../../adapters/fbref/index.js';
 import { FORM_GAMES, formOf } from '../form.js';
@@ -8,24 +8,23 @@ import { formScore, scoreLevel } from '../form-score.js';
 
 export const FORM_CSS = `
 #fd-form{flex:1 1 380px;min-width:300px}
-${titleCss('#fd-form .fd-form-h')}
-#fd-form .fd-form-h{display:flex;align-items:baseline}
-#fd-form .fd-form-h a.fd-form-fixtures{margin-left:8px;font-size:12px;font-weight:normal;color:${COLOR.panelGreen};text-decoration:underline}
-#fd-form .fd-form-h a.fd-form-fixtures:hover{color:${COLOR.panelGreenHover}}
-#fd-form .fd-form-h .fd-eye{align-self:center;margin:-4px 0 -4px 8px}
-#fd-form .fd-form-row{display:flex;align-items:center;gap:8px;padding:4px 0;border-top:1px solid ${COLOR.rowLine}}
+#fd-form .fd-form-h{display:flex;justify-content:space-between;gap:12px;font-weight:bold;margin-bottom:6px}
+#fd-form .fd-form-h a.fd-form-fixtures{font:normal 11px/1.6 ui-monospace,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase;color:${COLOR.quiet};text-decoration:none}
+#fd-form .fd-form-h a.fd-form-fixtures:hover{color:${COLOR.green};text-decoration:underline}
+#fd-form .fd-form-h .fd-eye{margin:-3px 0 0 auto}
+#fd-form .fd-form-row{display:flex;align-items:center;gap:10px;padding:4px 0;border-top:1px solid ${COLOR.rowLine}}
 #fd-form .fd-form-team{min-width:190px;max-width:260px}
 #fd-form .fd-form-team a{font-weight:bold;text-decoration:none}
-#fd-form .fd-form-side{color:${COLOR.quiet};font-size:12px;margin-left:4px}
+#fd-form .fd-form-side{color:${COLOR.quiet};font-size:11px;margin-left:4px}
 #fd-form .fd-form-chips{display:flex;gap:4px}
 #fd-form .fd-form-g{display:flex;flex-direction:column;align-items:center;gap:1px}
-#fd-form .fd-fm{display:inline-block;width:24px;height:24px;line-height:24px;text-align:center;border-radius:4px;color:#fff;font-weight:bold;cursor:default}
+#fd-form .fd-fm{display:inline-block;width:22px;height:22px;line-height:22px;text-align:center;border-radius:4px;color:#fff;font-weight:bold;cursor:default}
 #fd-form .fd-fm-w{background:${COLOR.win}}#fd-form .fd-fm-d{background:#8a8f98}#fd-form .fd-fm-l{background:${COLOR.red}}
-#fd-form .fd-form-v{font-size:12px;color:${COLOR.quiet};line-height:1}
+#fd-form .fd-form-v{font-size:10px;color:${COLOR.quiet};line-height:1}
 #fd-form .fd-form-sum{color:${COLOR.quiet};font-size:12px}
 #fd-form .fd-form-score{font-size:16px;font-weight:bold;color:${COLOR.quiet};cursor:default}
 #fd-form .fd-form-score.fd-good{color:${COLOR.win}}#fd-form .fd-form-score.fd-poor{color:${COLOR.red}}
-#fd-form .fd-form-note{color:${COLOR.quiet};font-size:12px;margin:0}
+#fd-form .fd-form-note{color:${COLOR.quiet};font-size:12px;margin:2px 0}
 #fd-form .fd-form-err{color:${COLOR.red};font-size:12px}
 `;
 
@@ -76,7 +75,7 @@ function fill(row, team, side, result) {
 
 function failed(row, team, side, err) {
     const msg = err instanceof FBrefError ? err.message : 'Could not read the team page.';
-    row.replaceChildren(teamCell(team, side), el('span', { class: 'fd-msg fd-failed' }, msg));
+    row.replaceChildren(teamCell(team, side), el('span', { class: 'fd-form-err' }, msg));
 }
 
 // The "Recent form" part of the box on head-to-head pages, filled in when the team pages have been read.
@@ -85,7 +84,7 @@ export function formPart(links, more) {
     const part = el('div', { id: 'fd-form' }, el('div', { class: 'fd-form-h' }, 'Recent form', more));
     if (!links) {
         const how = 'Open this page from the day’s matches (its Head-to-Head link) to see each team’s recent form.';
-        part.append(el('p', { class: 'fd-msg' }, how));
+        part.append(el('p', { class: 'fd-form-note' }, how));
         return part;
     }
     const sides = [

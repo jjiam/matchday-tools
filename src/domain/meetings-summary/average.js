@@ -4,10 +4,10 @@ import { COLOR, el } from '../../infrastructure/dom/index.js';
 import { homeClass } from '../../shared/index.js';
 
 export const AVERAGE_CSS = `
-#fd-form .fd-h2h-avg{margin-top:12px}
+#fd-form .fd-h2h-avg{margin-top:10px}
 #fd-form .fd-h2h-v{min-width:42px;font-variant-numeric:tabular-nums}
-#fd-form .fd-h2h-new{margin-left:auto;padding-left:8px;border-left:3px solid ${COLOR.green};color:${COLOR.green};white-space:nowrap}
-#fd-form .fd-h2h-new b{margin-right:8px}
+#fd-form .fd-h2h-new{margin-left:auto;padding-left:10px;border-left:3px solid ${COLOR.green};color:${COLOR.green};white-space:nowrap}
+#fd-form .fd-h2h-new b{margin-right:6px}
 #fd-form .fd-h2h-h .fd-h2h-newhead{color:${COLOR.green};font-weight:bold}
 `;
 
@@ -34,7 +34,12 @@ export function averageBlock(meetings, { teams: order, home }, older = null) {
         older ? el('small', { class: 'fd-h2h-newhead' }, `with worldfootball · ${games + older.extra.games} meetings`) : null,
     );
     if (!games && !older)
-        return el('div', { class: 'fd-h2h-avg' }, head, el('p', { class: 'fd-msg' }, 'No past meetings in FBref’s head-to-head table.'));
+        return el(
+            'div',
+            { class: 'fd-h2h-avg' },
+            head,
+            el('p', { class: 'fd-form-note' }, 'No past meetings in FBref’s head-to-head table.'),
+        );
     // No meeting in FBref's table, but some from worldfootball: the teams come from there, FBref's column stays empty.
     const shown = games ? teams : older.extra.teams.map(t => ({ name: t.name, goals: 0, avg: 0 }));
     const place = ({ name }) => (order.includes(name) ? order.indexOf(name) : order.length); // an old name of a team: last

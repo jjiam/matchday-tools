@@ -7,9 +7,9 @@ import { matchHistory, onHistoryChange, savedMeetings } from '../past-meetings/i
 import { exactNumbers, powerNumber, powerOf } from './analysis.js';
 
 export const MATCH_DAY_CSS = `
-#fd-day{display:grid;grid-template-columns:repeat(2,max-content);gap:4px 16px;margin-top:8px;padding-top:8px;border-top:1px solid ${COLOR.rowLine};font-size:13px}
+#fd-day{display:grid;grid-template-columns:repeat(2,max-content);gap:5px 18px;margin-top:8px;padding-top:8px;border-top:1px solid ${COLOR.rowLine};font-size:13px}
 #fd-day small{font-size:12px;font-weight:normal;color:${COLOR.quiet}}
-#fd-day p{grid-column:1/3}
+#fd-day p{grid-column:1/3;margin:0;color:${COLOR.quiet}}
 #fd-day .fd-day-holder{font-weight:bold;color:${COLOR.power}}
 `;
 
@@ -31,7 +31,7 @@ function holderPart(holder, home) {
 
 function notRead(date) {
     const link = el('a', { href: FBREF + dayPath(date) }, 'matches page');
-    return el('p', { class: 'fd-msg' }, 'Power date and power no. not read yet: click ⚡ Power dates on the day’s ', link, '.');
+    return el('p', {}, 'Power date and power no. not read yet: click ⚡ Power dates on the day’s ', link, '.');
 }
 
 function found({ meetings, teams }, home, date) {
@@ -55,13 +55,7 @@ function partsOf(table, date) {
     const history = savedMeetings()(keyFromHref(location.pathname));
     if (!history) return [notRead(date)];
     if (!history.ok)
-        return [
-            el(
-                'p',
-                { class: 'fd-msg fd-warning' },
-                'Power date and power no.: worldfootball’s list doesn’t match FBref’s meetings. Click Analyze to decide.',
-            ),
-        ];
+        return [el('p', {}, 'Power date and power no.: worldfootball’s list doesn’t match FBref’s meetings. Click Analyze to decide.')];
     return found(history, matchHistory(table).home, date);
 }
 

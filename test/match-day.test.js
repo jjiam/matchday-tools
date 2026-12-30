@@ -30,7 +30,7 @@ const analysed = async (page, day) => {
     return page.$$eval('.fd-team-card', cards =>
         cards.map(c => [
             c.querySelector('.fd-team-name').textContent,
-            ...['.fd-wtext', '.fd-dtext', '.fd-ltext'].map(s => Number(c.querySelector(s).textContent)),
+            ...['Wins', 'Draws', 'Losses'].map(k => Number(c.innerText.match(new RegExp(`(\\d+) ${k}`))[1])),
         ]),
     );
 };

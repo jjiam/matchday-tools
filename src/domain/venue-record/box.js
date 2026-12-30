@@ -10,6 +10,18 @@ const HINT =
     'Who won the matches at the venue of this match (all of them), and the last ones at all venues. ' +
     'Selected venue: the rows left by “Show Only Selected Rows”, e.g. when the ground had another name.';
 
+// Never wider than the table it stands on, also when that changes: another tab, only some rows shown.
+function keepWidth(box) {
+    const observer = new ResizeObserver(([{ target }]) => {
+        const { width } = target.getBoundingClientRect();
+        if (width) box.style.maxWidth = `${width}px`;
+    });
+    return table => {
+        observer.disconnect();
+        observer.observe(table);
+    };
+}
+
 // table: the history table with all matches; date: the day of the match this page is about, or null.
 // FBref's meetings only; no box when the teams have none.
 export function showVenueRecord(table, date) {
@@ -25,7 +37,7 @@ export function showVenueRecord(table, date) {
         host: ground && ground.host,
     };
     // Selected venue: the rows picked in the table, while FBref shows only those. For a ground that FBref lists under another name.
-    const numbers = el('div', { class: 'fd-vr-numbers' });
+    const numbers = el('div', { class: 'fd-vr-paper' });
     function draw() {
         const picked = (selectedMatches(table) || []).map(meeting).filter(Boolean);
         numbers.innerHTML = recordHTML({ ...known, selected: picked.length ? recordOf(picked, teams) : null }, teams, home);
@@ -33,9 +45,13 @@ export function showVenueRecord(table, date) {
     draw();
     onSelection(table, draw);
 
-    const venue = ground && el('small', {}, ground.venue);
-    const title = el('div', { class: 'fd-title', title: HINT }, 'Venue Record ', venue);
+    const venue = ground && el('span', { class: 'fd-muted' }, ` · ${ground.venue}`);
+    const title = el('div', { class: 'fd-vr-title', title: HINT }, 'Venue Record', venue);
     const box = el('div', { id: 'fd-venue-record', class: ON_TABLE }, title, numbers);
 
-    onHistoryTab(table, shown => shown.before(box));
+    const follow = keepWidth(box);
+    onHistoryTab(table, shown => {
+        shown.before(box);
+        follow(shown);
+    });
 }

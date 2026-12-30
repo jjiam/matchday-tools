@@ -48,15 +48,15 @@ test('DD: the results show both teams and every meeting; names from other sites 
         met('1990-03-17', evil, '0–0', 'Roma', { source: 'wf', comp: '"Cup"<b>' }),
         met('2020-01-05', 'Roma', '1–0', evil),
     ];
-    const options = { teams, colors: ['#111', '#222'] };
+    const options = { input: '17<b>', teams, colors: ['#111', '#222'] };
     const result = analyze(list, teams, 17, 'exact');
     const html =
         resultsHTML(result, options) + detailsHTML('B', evil, result.records[1]) + shellHTML({ teams, fbref: list, meetings: list });
-    assert.match(html, /Exact no\. 17<\/strong> \(2 matches\)/);
+    assert.match(html, /2 total matches/);
     assert.ok(html.indexOf('1990-03-17') < html.indexOf('2019-12-17'), 'oldest first');
     assert.match(html, /<span class="fd-src">WF<\/span>/, 'an older meeting without a venue is marked');
     assert.doesNotMatch(html, /<img|<b>/);
-    assert.match(resultsHTML(analyze(list, teams, 9, 'exact'), options), /Exact no\. 9: no matches/);
+    assert.match(resultsHTML(analyze(list, teams, 9, 'exact'), options), /No records found/);
 });
 
 test('worldfootball: how the saved list was checked', () => {

@@ -104,14 +104,15 @@ test('kept results are shown without asking FBref again', async () => {
     await ctx.close();
 });
 
-test('Other fixtures links to the day of the game', async () => {
+test('OTHER FIXTURES links to the day of the game', async () => {
     const ctx = await withKeptForm();
     const { page, errors } = await open(ctx, 'https://fbref.com' + MATCHUP);
     const { date } = (await gmGet(page, 'fbt_teamLinks'))['19538871/47c64c55'];
-    // Other fixtures replaces the small "last 5…" line: the day's matches page for the game's date
+    // OTHER FIXTURES replaces the small "last 5…" line: the day's matches page for the game's date
     const fixtures = page.locator('#fd-form .fd-form-h a.fd-form-fixtures');
     assert.equal(await fixtures.textContent(), 'Other fixtures');
-    assert.equal(await fixtures.innerText(), 'Other fixtures');
+    assert.equal(await fixtures.innerText(), 'OTHER FIXTURES');
+    assert.equal(await fixtures.evaluate(a => getComputedStyle(a).textTransform), 'uppercase');
     assert.equal(await fixtures.getAttribute('href'), 'https://fbref.com/en/matches/' + date);
     assert.equal(await page.locator('#fd-form > .fd-form-h small').count(), 0);
     assert.deepEqual(errors, []);
@@ -134,7 +135,7 @@ test('FBref refusing a team page pauses further requests', async () => {
     await ctx.route('**' + PALACE, route => route.fulfill({ status: 429, body: 'Rate limited' }));
     await saveLinksFromDaily(ctx);
     const { page, errors } = await open(ctx, 'https://fbref.com' + MATCHUP);
-    await page.locator('#fd-form .fd-form-row').nth(1).locator('.fd-failed').waitFor({ timeout: 8000 });
+    await page.locator('#fd-form .fd-form-row').nth(1).locator('.fd-form-err').waitFor({ timeout: 8000 });
     assert.match(await rowText(page, 0), /FBref refused the request/);
     assert.match(await rowText(page, 1), /slow down/, 'second team not asked');
     const st = await gmGet(page, 'fbt_fbrefRequests');
@@ -251,19 +252,16 @@ test('the Form score is green for a good run, red for a poor one, grey between, 
     await ctx.close();
 });
 
-test('one card for all boxes of the page: the same width, background, frame and line on top', async () => {
+test('the box has the paper of the Day Numbers panel and its line on top', async () => {
     const ctx = await withKeptForm();
     const { page } = await open(ctx, 'https://fbref.com' + MATCHUP);
     await page.click('#fd-btn');
     const look = id =>
         page.locator(id).evaluate(n => {
-            const { backgroundColor, border, borderTop, borderRadius, padding, width, fontFamily, fontSize } = getComputedStyle(n);
-            return { backgroundColor, border, borderTop, borderRadius, padding, width, fontFamily, fontSize };
+            const { backgroundColor, backgroundImage, borderTop } = getComputedStyle(n);
+            return { backgroundColor, backgroundImage, borderTop };
         });
-    const box = await look('#fd-h2h-boxes');
-    assert.equal(box.width, '1180px');
-    await page.click('#fd-astro-btn');
-    for (const other of ['#fd-dashboard', '#fd-venue-record', '#fd-astro']) assert.deepEqual(await look(other), box, other);
+    assert.deepEqual(await look('#fd-h2h-boxes'), await look('#fd-dashboard'));
     await ctx.close();
 });
 

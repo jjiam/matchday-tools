@@ -36,7 +36,7 @@ function showPlaceholder() {
     document.body.appendChild(box);
 }
 
-// "Other fixtures" on a head-to-head page shown in this tab: the day's matches belong on the other side, so ask the
+// "OTHER FIXTURES" on a head-to-head page shown in this tab: the day's matches belong on the other side, so ask the
 // matches page to go to that day. Resolves false when nobody answers (then the link works as usual).
 export function askMatchesPageToShow(url) {
     return new Promise(resolve => {

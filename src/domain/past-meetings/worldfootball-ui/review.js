@@ -46,9 +46,8 @@ export function worldfootballReview({ pairKey, saved }, onDecide) {
         .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))
         .flatMap(m => [
             el('div', { class: 'fd-date' }, m.date),
-            el('div', { class: 'fd-home' }, nameOf[m.home]),
+            el('div', { class: 'fd-teams' }, `${nameOf[m.home]} vs ${nameOf[m.away]}`),
             el('div', { class: 'fd-score' }, `${m.hg}–${m.ag}`),
-            el('div', { class: 'fd-away' }, nameOf[m.away]),
             el('div', { class: 'fd-venue', title: m.comp || '' }, m.comp || '—'),
         ]);
 
@@ -70,7 +69,7 @@ export function worldfootballReview({ pairKey, saved }, onDecide) {
             el(
                 'div',
                 { class: 'fd-hist' },
-                ...['Date', 'Home', 'Score', 'Away', 'Competition'].map((h, i) =>
+                ...['Date', 'Teams', 'Score', 'Competition'].map((h, i) =>
                     el('div', { class: `fd-hhead${i === 2 ? ' fd-score' : ''}` }, h),
                 ),
                 ...rows,
@@ -83,7 +82,7 @@ export function worldfootballReview({ pairKey, saved }, onDecide) {
                 class: 'fd-btn fd-primary',
                 title: "Merge the list; meetings FBref also has stay as FBref's",
             }),
-            button('Reject', reject, { class: 'fd-btn', title: 'Discard the saved list' }),
+            button('Reject', reject, { class: 'fd-btn fd-secondary', title: 'Discard the saved list' }),
         ),
     );
 }

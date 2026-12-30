@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         FBref Tools — Daily Watchlist + Day Numbers
 // @namespace    http://tampermonkey.net/
-// @version      3.25.0
+// @version      3.25.1
 // @description  FBref daily pages: match watchlist with odds, xG and power dates. FBref head-to-head pages: Day Numbers (with older meetings from worldfootball.net) and the Astro board.
 // @author       AI Collaborator
 // @homepageURL  https://github.com/jjiam/matchday-tools
@@ -272,115 +272,6 @@
   }
   var dottedDate = (iso) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}`;
 
-  // src/infrastructure/dom/look.js
-  var COLOR = {
-    // The boxes and buttons on the matches page, and figures added to FBref's own
-    green: "#01371a",
-    gold: "#d4af37",
-    // The panels on head-to-head pages, dialogs, what can be clicked, the better side
-    panelGreen: "#1d6b40",
-    panelGreenHover: "#15532f",
-    panelGreenSoft: "#e6f2ea",
-    greenLine: "#c9dccf",
-    greenTint: "#f4f8f5",
-    // behind small boxes
-    boxGrey: "#f9f9f9",
-    // behind larger ones
-    // Won and lost; what went wrong
-    win: "#1a7f37",
-    red: "#b42318",
-    // xG: the away side is better
-    power: "#6b3fb0",
-    awayBetter: "#a8431a",
-    // Text, and less important text (both readable on white: 16:1 and 6.7:1)
-    text: "#222",
-    quiet: "#5c5c5c",
-    // Lines around boxes, and lighter ones between rows
-    line: "#ccc",
-    rowLine: "#e0e0e0",
-    // Quiet buttons
-    buttonLine: "#9aa"
-  };
-  var ON_LIGHT = {
-    title: COLOR.panelGreen,
-    fill: COLOR.panelGreen,
-    fillHover: COLOR.panelGreenHover,
-    soft: COLOR.panelGreenSoft,
-    softHover: "#d3e9da",
-    softText: COLOR.panelGreen,
-    line: "#5f9e78",
-    warn: "#8a5a00"
-  };
-  var ON_DARK = {
-    title: "#7ad19b",
-    fill: "#2a7a4b",
-    fillHover: "#33905a",
-    soft: "#203a2b",
-    softHover: "#28503a",
-    softText: "#9be0b5",
-    line: "#4f9e70",
-    warn: "#f0b35a"
-  };
-  var panelGreens = (dark) => dark ? ON_DARK : ON_LIGHT;
-  var buttonColours = (g = ON_LIGHT) => ({
-    solid: `background: ${g.fill}; border-color: ${g.fill}; color: #fff;`,
-    soft: `background: ${g.soft}; color: ${g.softText};`
-  });
-  var FONT = "system-ui,sans-serif";
-  var LAYER = {
-    matchBrowser: 99997,
-    watchlistButton: 99998,
-    watchlist: 99999,
-    overPage: 2147483646,
-    // dialogs, the message on worldfootball.net, the way back to the first tab
-    wholePage: 2147483647
-    // the match browser's empty second tab
-  };
-  function addStyles(id, css) {
-    let style = document.getElementById(id);
-    if (!style) {
-      style = document.createElement("style");
-      style.id = id;
-      document.head.append(style);
-    }
-    if (style.textContent !== css) style.textContent = css;
-  }
-
-  // src/infrastructure/dom/design.js
-  var PLAIN = { dark: false, bg: "#fff", text: COLOR.text, muted: COLOR.quiet, border: COLOR.line, loss: COLOR.red };
-  var cardCss = (id, t = PLAIN) => `
-        ${id}, ${id} * { box-sizing: border-box; }
-        ${id} { width: 1180px; max-width: 100%; margin: 0 0 16px; padding: 12px 16px; border: 1px solid ${t.border};
-               border-top: 3px solid ${t.dark ? panelGreens(true).title : COLOR.green}; border-radius: 4px;
-               background: ${t.bg}; color: ${t.text}; font-size: 13px; line-height: 20px; text-align: left; }
-        ${titleCss(`${id} .fd-title`, t)}
-        ${messageCss(id, t)}`;
-  function titleCss(title, t = PLAIN) {
-    return `${title} { margin: 0 0 8px; padding: 0; border: 0; background: none; font-size: 14px; font-weight: bold; line-height: 20px;
-               color: ${t.dark ? panelGreens(true).title : COLOR.green}; }
-        ${title} small { margin-left: 8px; font-size: 12px; font-weight: normal; color: ${t.muted}; }`;
-  }
-  function buttonCss(id, t = PLAIN) {
-    const g = panelGreens(t.dark);
-    return `${id} .fd-btn { height: 24px; padding: 0 12px; border: 1px solid ${g.fill}; border-radius: 4px; background: none; color: ${g.title};
-                       font: inherit; font-weight: 600; line-height: 20px; white-space: nowrap; cursor: pointer; }
-        ${id} .fd-btn:hover { background: ${g.soft}; }
-        ${id} .fd-btn.fd-primary { ${buttonColours(g).solid} }
-        ${id} .fd-btn.fd-primary:hover { background: ${g.fillHover}; border-color: ${g.fillHover}; }`;
-  }
-  function messageCss(id, t) {
-    return `${id} .fd-msg { margin: 0; padding: 0 0 0 16px; font-size: 12px; font-weight: normal; line-height: 20px; color: ${t.muted}; }
-        ${id} .fd-msg::before { content: 'ⓘ'; display: inline-block; width: 16px; margin-left: -16px; }
-        ${id} .fd-msg.fd-warning::before, ${id} .fd-msg.fd-failed::before { content: '⚠'; }
-        ${id} .fd-msg.fd-warning { color: ${panelGreens(t.dark).warn}; }
-        ${id} .fd-msg.fd-failed { color: ${t.loss}; }`;
-  }
-  function labelCss(label2, t = PLAIN) {
-    const g = panelGreens(t.dark);
-    return `${label2} { display: inline-block; padding: 0 4px; border-radius: 4px; background: ${g.soft}; color: ${g.softText};
-               font-size: 12px; font-weight: 600; line-height: 16px; white-space: nowrap; }`;
-  }
-
   // src/infrastructure/dom/dom.js
   function el(tag, props = {}, ...children) {
     const node = document.createElement(tag);
@@ -399,52 +290,6 @@
   var esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   var clean = (s) => (s || "").replace(/\s+/g, " ").trim();
   var cellText = (cell) => cell ? clean(cell.textContent) : "";
-
-  // src/infrastructure/dom/dialog.js
-  var DIALOG_CSS = `
-    .fd-ask-overlay { position: fixed; inset: 0; z-index: ${LAYER.overPage}; background: rgba(0,0,0,.35); }
-    .fd-ask-overlay .fd-ask { max-width: 380px; margin: 18vh auto 0; padding: 18px 20px; border-radius: 10px;
-        background: #fff; color: ${COLOR.text}; box-shadow: 0 10px 40px rgba(0,0,0,.35); font: 14px/1.45 ${FONT}; }
-    .fd-ask h3 { margin: 0 0 8px; font-size: 16px; }
-    .fd-ask p { margin: 0 0 6px; }
-    .fd-ask p.fd-ask-note { margin: 0 0 14px; color: ${COLOR.quiet}; font-size: 12px; }
-    .fd-ask-buttons { display: flex; gap: 8px; justify-content: flex-end; }
-    .fd-ask .fd-ask-buttons button { padding: 6px 14px; border: 1px solid ${COLOR.buttonLine}; border-radius: 6px;
-        background: #fff; color: ${COLOR.text}; font: bold 13px ${FONT}; cursor: pointer; }
-    .fd-ask .fd-ask-buttons .fd-ask-yes { ${buttonColours().solid} }
-`;
-  function ask({ title, body, yes, no = "Not now" }) {
-    return new Promise((resolve) => {
-      const done = (answer) => {
-        document.removeEventListener("keydown", onKey, true);
-        overlay.remove();
-        resolve(answer);
-      };
-      const onKey = (e) => {
-        if (e.key === "Escape") {
-          e.stopPropagation();
-          done(false);
-        }
-      };
-      const go = button(yes, () => done(true), { class: "fd-ask-yes" });
-      const buttons = el("div", { class: "fd-ask-buttons" }, no ? button(no, () => done(false), { class: "fd-ask-no" }) : null, go);
-      const box2 = el("div", { class: "fd-ask", role: "dialog", "aria-modal": "true" }, el("h3", {}, ...title), ...body, buttons);
-      const overlay = el("div", { class: "fd-ask-overlay", on: { click: (e) => e.target === overlay && done(false) } }, box2);
-      document.addEventListener("keydown", onKey, true);
-      document.body.append(overlay);
-      go.focus();
-    });
-  }
-
-  // src/infrastructure/dom/tabs.js
-  function openTab(url, { front }) {
-    try {
-      return GM_openInTab(url, { active: front, insert: true }) || null;
-    } catch (err) {
-      console.warn("[FBref Tools] Could not open a tab:", err);
-      return null;
-    }
-  }
 
   // src/infrastructure/dom/theme.js
   function parseRGB(c) {
@@ -553,7 +398,7 @@
       teamB: rgb(own.teamB)
     };
   }
-  var PLAIN2 = {
+  var PLAIN = {
     dark: false,
     font: "inherit",
     bg: "#fff",
@@ -578,7 +423,141 @@
     try {
       return themeOf(table2);
     } catch (e) {
-      return PLAIN2;
+      return PLAIN;
+    }
+  }
+  function grainURL(shade, alpha) {
+    const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 ${shade} 0 0 0 0 ${shade} 0 0 0 0 ${shade} 0 0 0 ${alpha} 0'/></filter><rect width='100%' height='100%' filter='url(#n)'/></svg>`;
+    return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+  }
+
+  // src/infrastructure/dom/look.js
+  var COLOR = {
+    // The boxes and buttons on the matches page, and figures added to FBref's own
+    green: "#01371a",
+    gold: "#d4af37",
+    // The panels on head-to-head pages, dialogs, what can be clicked, the better side
+    panelGreen: "#1d6b40",
+    panelGreenHover: "#15532f",
+    panelGreenSoft: "#e6f2ea",
+    greenLine: "#c9dccf",
+    greenTint: "#f4f8f5",
+    // behind small boxes
+    boxGrey: "#f9f9f9",
+    // behind larger ones
+    // Won and lost; what went wrong
+    win: "#1a7f37",
+    red: "#b42318",
+    // xG: the away side is better
+    power: "#6b3fb0",
+    awayBetter: "#a8431a",
+    // Text, and less important text (both readable on white: 16:1 and 6.7:1)
+    text: "#222",
+    quiet: "#5c5c5c",
+    // Lines around boxes, and lighter ones between rows
+    line: "#ccc",
+    rowLine: "#e0e0e0",
+    // Quiet buttons
+    buttonLine: "#9aa"
+  };
+  var PAPER = "#f6f3ec";
+  var ON_LIGHT = {
+    title: COLOR.panelGreen,
+    fill: COLOR.panelGreen,
+    fillHover: COLOR.panelGreenHover,
+    soft: COLOR.panelGreenSoft,
+    softHover: "#d3e9da",
+    softText: COLOR.panelGreen,
+    line: "#5f9e78",
+    warn: "#8a5a00"
+  };
+  var ON_DARK = {
+    title: "#7ad19b",
+    fill: "#2a7a4b",
+    fillHover: "#33905a",
+    soft: "#203a2b",
+    softHover: "#28503a",
+    softText: "#9be0b5",
+    line: "#4f9e70",
+    warn: "#f0b35a"
+  };
+  var panelGreens = (dark) => dark ? ON_DARK : ON_LIGHT;
+  var buttonColours = (g = ON_LIGHT) => ({
+    solid: `background: ${g.fill}; border-color: ${g.fill}; color: #fff;`,
+    soft: `background: ${g.soft}; color: ${g.softText};`
+  });
+  var paperOf = (t) => `background-color: ${t.dark ? t.subtle : PAPER}; background-image: ${grainURL(t.dark ? 1 : 0, t.dark ? 0.06 : 0.1)};`;
+  var LIGHT_PAPER = paperOf({ dark: false });
+  var paperPanel = (id, t) => `
+        ${id} { ${paperOf(t)}
+               color: ${t.text}; font-family: ${t.font}; font-size: 13px; line-height: 1.5; text-align: left;
+               border: 1px solid ${t.border}; border-top: 3px solid ${t.accent}; border-radius: 4px; padding: 16px 18px; margin: 0 0 20px; }
+        ${id}, ${id} * { box-sizing: border-box; }
+        ${id} .fd-title { margin: 0 0 12px; padding: 0; font-size: 16px; font-weight: bold; color: ${panelGreens(t.dark).title};
+                         border: 0; background: none; }`;
+  var FONT = "system-ui,sans-serif";
+  var LAYER = {
+    matchBrowser: 99997,
+    watchlistButton: 99998,
+    watchlist: 99999,
+    overPage: 2147483646,
+    // dialogs, the message on worldfootball.net, the way back to the first tab
+    wholePage: 2147483647
+    // the match browser's empty second tab
+  };
+  function addStyles(id, css) {
+    let style = document.getElementById(id);
+    if (!style) {
+      style = document.createElement("style");
+      style.id = id;
+      document.head.append(style);
+    }
+    if (style.textContent !== css) style.textContent = css;
+  }
+
+  // src/infrastructure/dom/dialog.js
+  var DIALOG_CSS = `
+    .fd-ask-overlay { position: fixed; inset: 0; z-index: ${LAYER.overPage}; background: rgba(0,0,0,.35); }
+    .fd-ask-overlay .fd-ask { max-width: 380px; margin: 18vh auto 0; padding: 18px 20px; border-radius: 10px;
+        background: #fff; color: ${COLOR.text}; box-shadow: 0 10px 40px rgba(0,0,0,.35); font: 14px/1.45 ${FONT}; }
+    .fd-ask h3 { margin: 0 0 8px; font-size: 16px; }
+    .fd-ask p { margin: 0 0 6px; }
+    .fd-ask p.fd-ask-note { margin: 0 0 14px; color: ${COLOR.quiet}; font-size: 12px; }
+    .fd-ask-buttons { display: flex; gap: 8px; justify-content: flex-end; }
+    .fd-ask .fd-ask-buttons button { padding: 6px 14px; border: 1px solid ${COLOR.buttonLine}; border-radius: 6px;
+        background: #fff; color: ${COLOR.text}; font: bold 13px ${FONT}; cursor: pointer; }
+    .fd-ask .fd-ask-buttons .fd-ask-yes { ${buttonColours().solid} }
+`;
+  function ask({ title, body, yes, no = "Not now" }) {
+    return new Promise((resolve) => {
+      const done = (answer) => {
+        document.removeEventListener("keydown", onKey, true);
+        overlay.remove();
+        resolve(answer);
+      };
+      const onKey = (e) => {
+        if (e.key === "Escape") {
+          e.stopPropagation();
+          done(false);
+        }
+      };
+      const go = button(yes, () => done(true), { class: "fd-ask-yes" });
+      const buttons = el("div", { class: "fd-ask-buttons" }, no ? button(no, () => done(false), { class: "fd-ask-no" }) : null, go);
+      const box2 = el("div", { class: "fd-ask", role: "dialog", "aria-modal": "true" }, el("h3", {}, ...title), ...body, buttons);
+      const overlay = el("div", { class: "fd-ask-overlay", on: { click: (e) => e.target === overlay && done(false) } }, box2);
+      document.addEventListener("keydown", onKey, true);
+      document.body.append(overlay);
+      go.focus();
+    });
+  }
+
+  // src/infrastructure/dom/tabs.js
+  function openTab(url, { front }) {
+    try {
+      return GM_openInTab(url, { active: front, insert: true }) || null;
+    } catch (err) {
+      console.warn("[FBref Tools] Could not open a tab:", err);
+      return null;
     }
   }
 
@@ -1539,7 +1518,7 @@
         clearTimeout(waiting.get(n2));
         waiting.delete(n2);
       },
-      // "Other fixtures" in the second tab: show that day here.
+      // "OTHER FIXTURES" in the second tab: show that day here.
       day({ url }) {
         if (!isDayUrl(url)) return;
         send({ type: "dayack" });
@@ -1755,7 +1734,7 @@
     [data-fd-code] { font-size: 0 !important; }
     [data-fd-code] > * { display: none !important; }
     [data-fd-code]::before { content: attr(data-fd-code); ${CODE} color: ${COLOR.text}; }
-    .fd-cover { font-size: 0 !important; line-height: 0 !important; } /* the line height too, or the line gets taller */
+    .fd-cover { font-size: 0 !important; }
     .fd-cover::before { content: attr(data-fd-shown); font-size: var(--fd-size); line-height: var(--fd-line); }
     .fd-hidden-note { font-size: 0 !important; }
     .fd-match-title.fd-code { ${CODE} }
@@ -3347,24 +3326,23 @@
   // src/domain/form/form-ui/box.js
   var FORM_CSS = `
 #fd-form{flex:1 1 380px;min-width:300px}
-${titleCss("#fd-form .fd-form-h")}
-#fd-form .fd-form-h{display:flex;align-items:baseline}
-#fd-form .fd-form-h a.fd-form-fixtures{margin-left:8px;font-size:12px;font-weight:normal;color:${COLOR.panelGreen};text-decoration:underline}
-#fd-form .fd-form-h a.fd-form-fixtures:hover{color:${COLOR.panelGreenHover}}
-#fd-form .fd-form-h .fd-eye{align-self:center;margin:-4px 0 -4px 8px}
-#fd-form .fd-form-row{display:flex;align-items:center;gap:8px;padding:4px 0;border-top:1px solid ${COLOR.rowLine}}
+#fd-form .fd-form-h{display:flex;justify-content:space-between;gap:12px;font-weight:bold;margin-bottom:6px}
+#fd-form .fd-form-h a.fd-form-fixtures{font:normal 11px/1.6 ui-monospace,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase;color:${COLOR.quiet};text-decoration:none}
+#fd-form .fd-form-h a.fd-form-fixtures:hover{color:${COLOR.green};text-decoration:underline}
+#fd-form .fd-form-h .fd-eye{margin:-3px 0 0 auto}
+#fd-form .fd-form-row{display:flex;align-items:center;gap:10px;padding:4px 0;border-top:1px solid ${COLOR.rowLine}}
 #fd-form .fd-form-team{min-width:190px;max-width:260px}
 #fd-form .fd-form-team a{font-weight:bold;text-decoration:none}
-#fd-form .fd-form-side{color:${COLOR.quiet};font-size:12px;margin-left:4px}
+#fd-form .fd-form-side{color:${COLOR.quiet};font-size:11px;margin-left:4px}
 #fd-form .fd-form-chips{display:flex;gap:4px}
 #fd-form .fd-form-g{display:flex;flex-direction:column;align-items:center;gap:1px}
-#fd-form .fd-fm{display:inline-block;width:24px;height:24px;line-height:24px;text-align:center;border-radius:4px;color:#fff;font-weight:bold;cursor:default}
+#fd-form .fd-fm{display:inline-block;width:22px;height:22px;line-height:22px;text-align:center;border-radius:4px;color:#fff;font-weight:bold;cursor:default}
 #fd-form .fd-fm-w{background:${COLOR.win}}#fd-form .fd-fm-d{background:#8a8f98}#fd-form .fd-fm-l{background:${COLOR.red}}
-#fd-form .fd-form-v{font-size:12px;color:${COLOR.quiet};line-height:1}
+#fd-form .fd-form-v{font-size:10px;color:${COLOR.quiet};line-height:1}
 #fd-form .fd-form-sum{color:${COLOR.quiet};font-size:12px}
 #fd-form .fd-form-score{font-size:16px;font-weight:bold;color:${COLOR.quiet};cursor:default}
 #fd-form .fd-form-score.fd-good{color:${COLOR.win}}#fd-form .fd-form-score.fd-poor{color:${COLOR.red}}
-#fd-form .fd-form-note{color:${COLOR.quiet};font-size:12px;margin:0}
+#fd-form .fd-form-note{color:${COLOR.quiet};font-size:12px;margin:2px 0}
 #fd-form .fd-form-err{color:${COLOR.red};font-size:12px}
 `;
   var VENUE = { H: "Home", A: "Away", N: "Neutral" };
@@ -3407,13 +3385,13 @@ It does not look at how strong the opponents were.`;
   }
   function failed(row4, team, side, err) {
     const msg = err instanceof FBrefError ? err.message : "Could not read the team page.";
-    row4.replaceChildren(teamCell(team, side), el("span", { class: "fd-msg fd-failed" }, msg));
+    row4.replaceChildren(teamCell(team, side), el("span", { class: "fd-form-err" }, msg));
   }
   function formPart(links, more) {
     const part = el("div", { id: "fd-form" }, el("div", { class: "fd-form-h" }, "Recent form", more));
     if (!links) {
       const how = "Open this page from the day’s matches (its Head-to-Head link) to see each team’s recent form.";
-      part.append(el("p", { class: "fd-msg" }, how));
+      part.append(el("p", { class: "fd-form-note" }, how));
       return part;
     }
     const sides = [
@@ -3743,20 +3721,19 @@ ${sourceOf(x)}` };
 
   // src/domain/xg/xg-ui/h2h-card.js
   var XG_CARD_CSS = `
-#fd-xg{flex:1 1 360px;min-width:300px;padding:0 0 0 16px;border-left:1px solid ${COLOR.rowLine}}
-#fd-xg .fd-xg-top{display:flex;justify-content:space-between;align-items:flex-start;gap:4px 8px;flex-wrap:wrap;margin-bottom:4px}
-${titleCss("#fd-xg .fd-xg-h")}
-#fd-xg .fd-xg-h{margin:0}
+#fd-xg{flex:1 1 360px;min-width:300px;padding:2px 0 2px 14px;border-left:1px solid ${COLOR.rowLine}}
+#fd-xg .fd-xg-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:4px}
+#fd-xg .fd-xg-h{font-weight:bold}
 /* The star takes no room (its width and the gap are taken back) and stands to the left of the odds: they stay where they are without it. */
-#fd-xg .fd-save-btn{position:relative;left:-32px;align-self:flex-end;width:24px;margin:0 -32px 0 auto;padding:0 0 4px;font-size:24px}
-#fd-xg .fd-xg-odds{display:flex;align-items:flex-end;gap:8px}
+#fd-xg .fd-save-btn{position:relative;left:-34px;align-self:flex-end;box-sizing:border-box;width:30px;margin:0 -40px 0 auto;padding:0 0 3px;font-size:24px}
+#fd-xg .fd-xg-odds{display:flex;align-items:flex-end;gap:6px}
 #fd-xg .fd-xg-odds .fd-xg-c b{background:#fff;border:1px solid ${COLOR.line};min-width:34px}
 #fd-xg .fd-xg-odds .fd-xg-c.fd-pickable b{cursor:pointer}
 #fd-xg .fd-xg-odds .fd-xg-c.fd-pickable b:hover{border-color:${COLOR.panelGreen}}
 #fd-xg .fd-xg-odds .fd-xg-c.fd-picked b{background:${COLOR.panelGreen};border-color:${COLOR.panelGreen};color:#fff;font-weight:bold}
-#fd-xg .fd-xg-odds > small{font-size:12px;color:${COLOR.quiet};padding-bottom:4px}
-#fd-xg .fd-xg-nodds{flex:1 0 100%}
-#fd-xg .fd-xg-lg{color:${COLOR.quiet};font-size:12px;margin-bottom:8px}
+#fd-xg .fd-xg-odds > small{font-size:10px;color:${COLOR.quiet};padding-bottom:5px}
+#fd-xg .fd-xg-nodds{font-size:11px;color:${COLOR.quiet};max-width:220px;text-align:right}
+#fd-xg .fd-xg-lg{color:${COLOR.quiet};font-size:12px;margin-bottom:6px}
 #fd-xg .fd-xg-grid{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 #fd-xg .fd-xg-teams{display:grid;grid-template-columns:auto auto;column-gap:8px;row-gap:2px;font-size:13px}
 #fd-xg .fd-xg-teams .fd-xg-n{font-weight:600}
@@ -3764,16 +3741,17 @@ ${titleCss("#fd-xg .fd-xg-h")}
 #fd-xg .fd-xg-sc{font-weight:bold}
 #fd-xg .fd-xg-cells{display:flex;gap:4px;align-items:flex-end}
 #fd-xg .fd-xg-c{display:flex;flex-direction:column;align-items:center;gap:1px}
-#fd-xg .fd-xg-c small{font-size:12px;color:${COLOR.quiet}}
-#fd-xg .fd-xg-c b{display:inline-block;min-width:30px;padding:4px 2px;text-align:center;border-radius:4px;background:#e6e3fb;color:${COLOR.text};font-variant-numeric:tabular-nums}
+#fd-xg .fd-xg-c small{font-size:10px;color:${COLOR.quiet}}
+#fd-xg .fd-xg-c b{display:inline-block;min-width:30px;padding:4px 2px;text-align:center;border-radius:5px;background:#e6e3fb;color:${COLOR.text};font-variant-numeric:tabular-nums}
 #fd-xg .fd-xg-goals .fd-xg-c b{background:#d6e2ec}
 #fd-xg .fd-xg-c.fd-top b{outline:2px solid #7c6ff7}
 #fd-xg .fd-xg-diff{font-size:12px;color:${COLOR.quiet}}
 #fd-xg .fd-xg-diff b[data-sign="home"]{color:${COLOR.panelGreen}}#fd-xg .fd-xg-diff b[data-sign="away"]{color:${COLOR.awayBetter}}
-#fd-xg .fd-xg-pick{border-left:3px solid #7c6ff7;border-radius:4px;background:#f6f5fe;padding:4px 8px;font-size:12px;line-height:1.35}
-#fd-xg .fd-xg-pick small{display:block;color:${COLOR.quiet};text-transform:uppercase;letter-spacing:.04em;font-size:12px}
+#fd-xg .fd-xg-pick{border-left:3px solid #7c6ff7;border-radius:5px;background:#f6f5fe;padding:4px 8px;font-size:12px;line-height:1.35}
+#fd-xg .fd-xg-pick small{display:block;color:${COLOR.quiet};text-transform:uppercase;letter-spacing:.04em;font-size:10px}
 #fd-xg .fd-xg-pick .fd-ev-up{color:${COLOR.panelGreen}}#fd-xg .fd-xg-pick .fd-ev-dn{color:${COLOR.red}}
-#fd-xg .fd-xg-foot{margin-top:8px;font-size:12px}
+#fd-xg .fd-xg-foot{margin-top:6px;font-size:12px}
+#fd-xg .fd-xg-note{color:${COLOR.quiet};font-size:12px}
 `;
   var pct = (n2) => n2 === null || n2 === void 0 ? "–" : `${n2}`;
   function kickOffPart(match, xgaura) {
@@ -3809,7 +3787,7 @@ ${titleCss("#fd-xg .fd-xg-h")}
     } catch (err) {
       console.warn("[FBref Tools] Kept odds:", err);
     }
-    if (!o) return el("span", { class: "fd-xg-nodds fd-msg" }, "No odds kept for this game: fetch them on the day’s matches page.");
+    if (!o) return el("span", { class: "fd-xg-nodds" }, "No odds kept for this game: fetch them on the day’s matches page.");
     const vals = OUTCOMES.map((c) => {
       const v = c.get(o);
       return v ? v.toFixed(2) : null;
@@ -3916,7 +3894,7 @@ ${titleCss("#fd-xg .fd-xg-h")}
     });
     const note = (text3) => box2.replaceChildren(
       top(match ? ["xG ", el("span", { class: homeClass(true) }, match.home), ` vs ${match.away}`] : "xG (xGaura)", match, more.star),
-      el("p", { class: "fd-xg-note fd-msg" }, text3),
+      el("p", { class: "fd-xg-note" }, text3),
       more.below || ""
     );
     if (!match) {
@@ -4000,7 +3978,7 @@ ${titleCss("#fd-xg .fd-xg-h")}
     const button2 = buttonColours(g);
     addStyles(
       "fa-style",
-      `${cardCss(A, t)}
+      `${paperPanel(A, t)}
         ${A} { position: relative; }
         ${A} .fa-close { position: absolute; top: 8px; right: 10px; border: 0; background: none; color: ${t.muted}; font-size: 15px; cursor: pointer; }
         ${A} .fa-swap { margin-left: 16px; padding: 0; border: 0; background: none; color: ${g.title}; font: inherit; font-size: 14px;
@@ -5980,9 +5958,8 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
     };
     const rows = [...list2.matches].sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0).flatMap((m) => [
       el("div", { class: "fd-date" }, m.date),
-      el("div", { class: "fd-home" }, nameOf3[m.home]),
+      el("div", { class: "fd-teams" }, `${nameOf3[m.home]} vs ${nameOf3[m.away]}`),
       el("div", { class: "fd-score" }, `${m.hg}–${m.ag}`),
-      el("div", { class: "fd-away" }, nameOf3[m.away]),
       el("div", { class: "fd-venue", title: m.comp || "" }, m.comp || "—")
     ]);
     return el(
@@ -6003,7 +5980,7 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
         el(
           "div",
           { class: "fd-hist" },
-          ...["Date", "Home", "Score", "Away", "Competition"].map(
+          ...["Date", "Teams", "Score", "Competition"].map(
             (h, i) => el("div", { class: `fd-hhead${i === 2 ? " fd-score" : ""}` }, h)
           ),
           ...rows
@@ -6016,7 +5993,7 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
           class: "fd-btn fd-primary",
           title: "Merge the list; meetings FBref also has stay as FBref's"
         }),
-        button("Reject", reject, { class: "fd-btn", title: "Discard the saved list" })
+        button("Reject", reject, { class: "fd-btn fd-secondary", title: "Discard the saved list" })
       )
     );
   }
@@ -6123,25 +6100,26 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
   // src/domain/past-meetings/worldfootball-ui/styles.js
   var worldfootballStyles = (D, t, g) => `
         /* Older matches from worldfootball.net */
-        ${D} .fd-wf { margin: 0 0 12px; font-size: 12px; color: ${t.muted}; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; }
-        ${D} .fd-wf a { color: ${g.title}; text-decoration: underline; }
-        ${D} .fd-wf label { display: inline-flex; gap: 4px; align-items: center; cursor: pointer; color: ${t.text}; margin: 0; }
+        ${D} .fd-wf { margin: -8px 0 14px; font-size: 12px; color: ${t.muted}; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; }
+        ${D} .fd-wf a { color: ${g.title}; font-weight: bold; }
+        ${D} .fd-wf label { display: inline-flex; gap: 5px; align-items: center; cursor: pointer; color: ${t.text}; margin: 0; }
         ${D} .fd-wf .fd-warn { color: ${t.loss}; }
         ${D} .fd-link { font: inherit; font-weight: bold; color: ${g.title}; background: none; border: 0; padding: 0; cursor: pointer; }
         ${D} .fd-link:hover { text-decoration: underline; }
-        ${D} .fd-review { flex: 1 1 100%; background: ${t.bg}; color: ${t.text}; border: 1px solid ${t.border}; border-color: ${t.loss};
-                          border-radius: 4px; padding: 8px 12px; }
+        ${D} .fd-review { flex: 1 1 100%; background: ${t.bg}; color: ${t.text}; border: 1px solid ${t.border}; border-left: 5px solid ${t.loss};
+                          border-radius: 4px; padding: 10px 12px; }
         ${D} .fd-review > .fd-warn { font-weight: bold; }
-        ${D} .fd-review-why { color: ${t.muted}; margin: 0 0 8px; }
+        ${D} .fd-review-why { color: ${t.muted}; margin: 2px 0 8px; }
         ${D} .fd-review-line { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; margin: 8px 0; }
-        ${D} .fd-review-line:last-child { margin: 12px 0 0; }
-        ${D} .fd-review-pairs { font-weight: bold; }`;
+        ${D} .fd-review-line:last-child { margin: 10px 0 0; }
+        ${D} .fd-review-pairs { font-weight: bold; }
+        ${D} .fd-review .fd-btn { font-size: 13px; padding: 6px 14px; }`;
 
   // src/domain/day-numbers/match-day.js
   var MATCH_DAY_CSS = `
-#fd-day{display:grid;grid-template-columns:repeat(2,max-content);gap:4px 16px;margin-top:8px;padding-top:8px;border-top:1px solid ${COLOR.rowLine};font-size:13px}
+#fd-day{display:grid;grid-template-columns:repeat(2,max-content);gap:5px 18px;margin-top:8px;padding-top:8px;border-top:1px solid ${COLOR.rowLine};font-size:13px}
 #fd-day small{font-size:12px;font-weight:normal;color:${COLOR.quiet}}
-#fd-day p{grid-column:1/3}
+#fd-day p{grid-column:1/3;margin:0;color:${COLOR.quiet}}
 #fd-day .fd-day-holder{font-weight:bold;color:${COLOR.power}}
 `;
   var count = (list2) => ` (${list2.length} ${list2.length === 1 ? "match" : "matches"})`;
@@ -6159,7 +6137,7 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
   }
   function notRead(date) {
     const link = el("a", { href: FBREF + dayPath(date) }, "matches page");
-    return el("p", { class: "fd-msg" }, "Power date and power no. not read yet: click ⚡ Power dates on the day’s ", link, ".");
+    return el("p", {}, "Power date and power no. not read yet: click ⚡ Power dates on the day’s ", link, ".");
   }
   function found({ meetings: meetings2, teams }, home, date) {
     const day2 = Number(date.slice(8));
@@ -6181,13 +6159,7 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
     const history2 = savedMeetings()(keyFromHref(location.pathname));
     if (!history2) return [notRead(date)];
     if (!history2.ok)
-      return [
-        el(
-          "p",
-          { class: "fd-msg fd-warning" },
-          "Power date and power no.: worldfootball’s list doesn’t match FBref’s meetings. Click Analyze to decide."
-        )
-      ];
+      return [el("p", {}, "Power date and power no.: worldfootball’s list doesn’t match FBref’s meetings. Click Analyze to decide.")];
     return found(history2, matchHistory(table2).home, date);
   }
   function matchDayPart(table2, date) {
@@ -6200,8 +6172,8 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
 
   // src/domain/day-numbers/texts.js
   var ERRORS = {
-    "not a number": "Please enter a day number (1–31).",
-    "out of range": "Day must be between 1 and 31."
+    "not a number": "⚠️ Please enter a day number (1–31).",
+    "out of range": "⚠️ Day must be between 1 and 31."
   };
   var errorText = (error) => ERRORS[error];
   function sourceText({ fbref, meetings: meetings2 }) {
@@ -6213,7 +6185,8 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
     const digits = String(dd).split("").join("+");
     return sum > 9 ? `${digits} = ${sum} → ${root}` : `${digits} = ${sum}`;
   }
-  var recordsText = ({ mode, day: day2 }) => mode === "exact" ? `Exact no. ${day2.dd}` : `Family ${day2.root}`;
+  var recordsText = ({ mode, day: day2 }) => mode === "exact" ? `Records on exact day ${day2.dd} — ` : `Records with reduced DD sum ${day2.root} — `;
+  var historyText = ({ mode, day: day2 }) => `📜 Chronological Match History (${mode === "exact" ? `exact DD ${day2.dd}` : `reduced DD sum ${day2.root}`})`;
   function adviceText({ mode, day: day2, verdict: verdict2 }, team) {
     if (!verdict2) return "";
     const when = mode === "exact" ? `on exact day ${day2.dd}` : "on days with this reduced DD sum";
@@ -6237,88 +6210,97 @@ Saved: matching watchlist entries get ⚡.`;
     const [teamA, teamB] = history2.teams;
     const house = homeClass(history2.home === teamA);
     return `
-        <h3 class="fd-title">Day Numbers</h3>
+        <h3 class="fd-title">📅 Day Numbers</h3>
+        <p class="fd-help">
+            <strong>Analyze Exact Date</strong> = only that exact day (5 → only DD 5).<br>
+            <strong>Analyze Date</strong> = all days sharing the fully-reduced digit sum
+            (5 → 5, 14, 23 | 1 → 1, 10, 19, 28 | 2 → 2, 11, 20, 29).<br>
+            Sums reduce fully: <code>28 → 2+8 = 10 → 1</code>, <code>29 → 2+9 = 11 → 2</code>.<br>
+            <strong>Click a team</strong> for its Win / Draw / Loss date details.
+        </p>
         <p class="fd-parsed">
             Parsed <strong id="fd-count">${history2.meetings.length} matches</strong><span id="fd-count-src">${sourceText(history2)}</span>.
             Comparing <span class="fd-team-a ${house}">${esc(teamA)}</span> vs <span class="fd-team-b">${esc(teamB)}</span>.
-            <span id="fd-power" title="Enter a day and analyze: power date = current month + day">Power dates found <strong>–</strong>.</span>
+            <span id="fd-power" title="Enter a DD and analyze: power date = current month + DD">Power dates found <strong>–</strong>.</span>
         </p>
         <div class="fd-wf" id="fd-wf"></div>
+
         <div class="fd-controls">
-            <label for="fd-input">Day</label>
-            <input type="text" id="fd-input" inputmode="numeric" maxlength="2">
-            <button id="fd-analyze-exact-btn" class="fd-btn fd-primary">Exact day</button>
-            <button id="fd-analyze-btn" class="fd-btn">Day family</button>
-            <details class="fd-help">
-                <summary>What is this?</summary>
-                <p>
-                    <strong>Exact day</strong> = only that day of the month, in any month (5 → only the 5th).<br>
-                    <strong>Day family</strong> = all days with the same fully reduced digit sum
-                    (5 → 5, 14, 23 | 1 → 1, 10, 19, 28 | 2 → 2, 11, 20, 29). 28 → 2+8 = 10 → 1.<br>
-                    <strong>Click a team</strong> for the dates of its wins, draws and losses.
-                </p>
-            </details>
+            <input type="text" id="fd-input" placeholder="DD (e.g. 23)">
+            <button id="fd-analyze-exact-btn" class="fd-btn fd-secondary">Analyze Exact Date</button>
+            <button id="fd-analyze-btn" class="fd-btn fd-primary">Analyze Date</button>
         </div>
-        <div id="fd-results-area"></div>
+
+        <div id="fd-results-area">
+            <span class="fd-idle">Awaiting input…</span>
+        </div>
     `;
   }
-  var errorHTML = (error) => `<p class="fd-error fd-msg fd-failed">${errorText(error)}</p>`;
+  var errorHTML = (error) => `<span class="fd-error">${errorText(error)}</span>`;
   var powerHTML = ({ label: label2, hits }) => `Power dates found <strong>${hits.length}</strong> <span class="fd-muted">(${label2})</span>.`;
-  var modeHTML = ({ mode, day: day2 }) => mode === "exact" ? "" : `<p class="fd-mode fd-muted">${sumText(day2)} · Matches DD: ${day2.family.join(", ")}</p>`;
+  function modeHTML({ mode, day: day2 }) {
+    return mode === "exact" ? `→ exact day <strong>${day2.dd}</strong> <span class="fd-muted fd-tiny">(Only DD: ${day2.dd})</span>` : `→ ${sumText(day2)} → Checking records where reduced DD sum = <strong>${day2.root}</strong> <span class="fd-muted fd-tiny">(Matches DD: ${day2.family.join(", ")})</span>`;
+  }
   var teamCard = (key, name, rec, { color, house }) => `
-                <div class="fd-team-card" data-teamkey="${key}" title="Click for the dates" style="--team:${color}">
-                    <span><span class="fd-team-name ${house}">${esc(name)}</span></span>
-                    <span class="fd-wtext">${rec.wins.length}</span>
-                    <span class="fd-dtext">${rec.draws.length}</span>
-                    <span class="fd-ltext">${rec.losses.length}</span>
-                    <span class="fd-click-hint">dates</span>
-                </div>`;
+            <div class="fd-team-card" data-teamkey="${key}" style="--team:${color}">
+                <span class="fd-team-name ${house}">${esc(name)}</span>
+                <span class="fd-muted fd-tiny">(${rec.count} matches)</span>
+                <span class="fd-click-hint">click for dates ▾</span><br>
+                <span class="fd-wtext">${rec.wins.length} Wins</span> •
+                <span class="fd-dtext">${rec.draws.length} Draws</span> •
+                <span class="fd-ltext">${rec.losses.length} Losses</span>
+            </div>`;
   function historyRow(m) {
-    const cls = (team) => m.winner === team ? "fd-won" : "";
+    const cls = (team) => m.winner === "Draw" ? "fd-drawn" : m.winner === team ? "fd-won" : "fd-lost";
     const fromWf = m.source === "wf";
     const tip = fromWf ? `From worldfootball.net${m.comp ? " · " + m.comp : ""}` : m.venue || "";
     const venue = m.venue ? esc(m.venue) : fromWf ? '<span class="fd-src">WF</span>' : "—";
     return `
                 <div class="fd-date">${esc(m.dateStr)}</div>
-                <div class="fd-home ${cls(m.home)}">${esc(m.home)}</div>
+                <div class="fd-teams"><span class="${cls(m.home)}">${esc(m.home)}</span> <span class="fd-muted">vs</span> <span class="${cls(m.away)}">${esc(m.away)}</span></div>
                 <div class="fd-score">${esc(m.score)}</div>
-                <div class="fd-away ${cls(m.away)}">${esc(m.away)}</div>
                 <div class="fd-venue" title="${esc(tip)}">${venue}</div>`;
   }
-  var historyTable2 = (result) => `
-            <div class="fd-hist-scroll">
-                <div class="fd-hist">
-                    <div class="fd-hhead">Date</div>
-                    <div class="fd-hhead">Home</div>
-                    <div class="fd-hhead fd-score">Score</div>
-                    <div class="fd-hhead">Away</div>
-                    <div class="fd-hhead">Venue</div>
-                    ${result.meetings.map(historyRow).join("")}
+  var historyCard = (result) => `
+            <div class="fd-box">
+                <div class="fd-box-title fd-caps">${historyText(result)}</div>
+                <div class="fd-hist-scroll">
+                    <div class="fd-hist">
+                        <div class="fd-hhead">Date</div>
+                        <div class="fd-hhead">Teams</div>
+                        <div class="fd-hhead fd-score">Score</div>
+                        <div class="fd-hhead">Venue</div>
+                        ${result.meetings.map(historyRow).join("")}
+                    </div>
                 </div>
             </div>`;
-  function resultsHTML(result, { teams, colors, home = null }) {
-    if (!result.meetings.length) return `${modeHTML(result)}<p class="fd-error fd-msg">${recordsText(result)}: no matches.</p>`;
+  function resultsHTML(result, { input, teams, colors, home = null }) {
+    if (!result.meetings.length)
+      return `
+                <div class="fd-mode">Input <strong>"${esc(input)}"</strong> ${modeHTML(result)}</div>
+                <div class="fd-error">⚠️ No records found for this selection. Cannot quote a probability.</div>
+            `;
     const advice = adviceText(result, teams[0]);
-    const count3 = result.meetings.length;
     return `
-            ${modeHTML(result)}
-            <div class="fd-cards">
-                <div class="fd-cards-head">
-                    <span><strong>${recordsText(result)}</strong> (${count3} ${count3 === 1 ? "match" : "matches"})</span>
-                    <span>Won</span><span>Drawn</span><span>Lost</span><span></span>
+            <div class="fd-mode">Input <strong>"${esc(input)}"</strong> ${modeHTML(result)}</div>
+
+            <div class="fd-inner">
+                <div class="fd-label">${recordsText(result)}${result.meetings.length} total matches</div>
+                <div class="fd-cards">
+                    ${teamCard("A", teams[0], result.records[0], { color: colors[0], house: homeClass(home === teams[0]) })}
+                    ${teamCard("B", teams[1], result.records[1], { color: colors[1], house: "" })}
                 </div>
-                ${teamCard("A", teams[0], result.records[0], { color: colors[0], house: homeClass(home === teams[0]) })}
-                ${teamCard("B", teams[1], result.records[1], { color: colors[1], house: "" })}
+                <div id="fd-team-details"></div>
+                ${historyCard(result)}
             </div>
-            ${advice ? `<p class="fd-advice">${esc(advice)}</p>` : ""}
-            <div id="fd-team-details"></div>
-            ${historyTable2(result)}
+
+            ${advice ? `<div class="fd-advice">${esc(advice)}</div>` : ""}
         `;
   }
   var POWER_MARK = '<span class="fd-power-mark" role="img" aria-label="Power date" title="Power date: this month and this day"></span>';
-  var column = (title, cls, list2) => `
+  var column = (title, icon, cls, list2) => `
             <div class="fd-col fd-col-${cls}">
-                <div class="fd-col-title">${title} (${list2.length})</div>
+                <div class="fd-col-title">${icon} ${title} (${list2.length})</div>
                 ${list2.length ? list2.map(
     (e) => `
                     <div class="fd-col-item">
@@ -6326,19 +6308,20 @@ Saved: matching watchlist entries get ⚡.`;
                         <span class="fd-muted">vs ${esc(e.opp)}</span>
                         <span class="fd-col-score">${esc(e.score)}</span>
                     </div>`
-  ).join("") : '<div class="fd-muted">None</div>'}
+  ).join("") : '<div class="fd-muted fd-tiny"><em>None</em></div>'}
             </div>`;
   function detailsHTML(key, name, rec, { powerDates = [], home = null } = {}) {
     const marked = (list2) => list2.map((e) => ({ ...e, power: powerDates.includes(e.date) }));
     return `
             <div class="fd-box">
                 <div class="fd-box-title">
-                    Dates of <span class="fd-team-${key === "A" ? "a" : "b"} ${homeClass(name === home)}">${esc(name)}</span>
+                    📋 Date details for <span class="fd-team-${key === "A" ? "a" : "b"} ${homeClass(name === home)}">${esc(name)}</span>
+                    <span class="fd-tiny">(click team again to collapse)</span>
                 </div>
                 <div class="fd-cols">
-                    ${column("Won", "w", marked(rec.wins))}
-                    ${column("Drawn", "d", marked(rec.draws))}
-                    ${column("Lost", "l", marked(rec.losses))}
+                    ${column("Win", "✅", "w", marked(rec.wins))}
+                    ${column("Draw", "🤝", "d", marked(rec.draws))}
+                    ${column("Loss", "❌", "l", marked(rec.losses))}
                 </div>
             </div>`;
   }
@@ -6353,72 +6336,104 @@ Saved: matching watchlist entries get ⚡.`;
   function injectStyles(t) {
     const D = "#fd-dashboard";
     const g = panelGreens(t.dark);
+    const button2 = buttonColours(g);
     addStyles(
       "fd-style",
-      `${cardCss(D, t)}
-        ${buttonCss(D, t)}
-        ${D} p { margin: 0; }
-        ${D} .fd-muted { color: ${t.muted}; }
-        ${D} .fd-parsed { margin-bottom: 4px; font-size: 12px; color: ${t.muted}; }
-        ${D} .fd-parsed strong { color: ${t.text}; }
-        ${D} .fd-team-a { color: ${t.teamA}; font-weight: bold; }
-        ${D} .fd-team-b { color: ${t.teamB}; font-weight: bold; }
-${worldfootballStyles(D, t, g)}
-        ${labelCss(`${D} .fd-src`, t)}
+      `${paperPanel(D, t)}
+        ${D} { line-height: 1.45; }
 
-        /* The day, and what to do with it */
-        ${D} .fd-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
-        ${D} .fd-controls label { margin: 0; }
-        ${D} #fd-input { width: 48px; height: 24px; padding: 0 8px; font: inherit; font-weight: bold;
-                         border: 1px solid ${t.muted}; border-radius: 4px; background: ${t.bg}; color: ${t.text}; }
-        ${D} #fd-input:focus, ${D} button:focus-visible { outline: 2px solid ${t.accent}; outline-offset: 1px; }
-        ${D} .fd-help { font-size: 12px; color: ${t.muted}; }
-        ${D} .fd-help[open] { flex-basis: 100%; }
-        ${D} .fd-help summary { color: ${g.title}; cursor: pointer; }
+        /* Header + help text */
+        ${D} .fd-title { margin-bottom: 6px; }
+        ${D} .fd-help { margin: 0 0 10px; font-size: 12px; color: ${t.muted}; }
         ${D} .fd-help strong { color: ${t.text}; }
+        ${D} .fd-help code { background: ${t.subtle}; color: ${t.text}; padding: 0 3px; border-radius: 2px; font-size: 12px; }
+        ${D} .fd-parsed { margin: 0 0 14px; font-size: 12px; color: ${t.muted}; }
+        ${D} .fd-parsed strong { color: ${t.text}; }
+${worldfootballStyles(D, t, g)}
+        ${D} .fd-src { display: inline-block; font-size: 10px; font-weight: bold; line-height: 1.4; padding: 0 4px; border-radius: 2px;
+                       background: ${g.soft}; color: ${g.softText}; }
+        ${D} .fd-team-a { color: ${t.teamA} !important; font-weight: bold; }
+        ${D} .fd-team-b { color: ${t.teamB} !important; font-weight: bold; }
 
-        /* Records: a table without a frame, a row for each team */
-        ${D} .fd-cards { display: grid; grid-template-columns: minmax(0, max-content) repeat(4, max-content); }
-        ${D} .fd-cards-head, ${D} .fd-team-card { display: contents; }
-        ${D} .fd-cards-head > span, ${D} .fd-team-card > span { padding: 4px 16px 4px 0; border-bottom: 1px solid ${t.border}; text-align: right; }
-        ${D} .fd-cards-head > :first-child, ${D} .fd-team-card > :first-child { text-align: left; }
-        ${D} .fd-cards-head { font-size: 12px; color: ${t.muted}; }
-        ${D} .fd-team-card { cursor: pointer; }
-        ${D} .fd-team-card:hover > span, ${D} .fd-team-card.fd-open > span { background: ${t.headBg}; }
+        /* Input row: wide box, two buttons on the right */
+        ${D} .fd-controls { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+        ${D} #fd-input { flex: 1; min-width: 120px; font: inherit; font-size: 15px; font-weight: bold; padding: 10px 14px;
+                         border: 1px solid ${t.border}; border-radius: 4px; background: ${t.bg}; color: ${t.text}; }
+        ${D} #fd-input::placeholder { color: ${t.muted}; font-weight: normal; }
+        ${D} #fd-input:focus, ${D} button:focus-visible { outline: 2px solid ${t.accent}; outline-offset: 1px; }
+        ${D} .fd-btn { font: inherit; font-size: 14px; font-weight: bold; padding: 10px 18px; border-radius: 4px;
+                       cursor: pointer; border: 1px solid ${g.line}; white-space: nowrap; }
+        ${D} .fd-btn:focus-visible { outline-color: ${g.fill}; }
+        ${D} .fd-primary { ${button2.solid} }
+        ${D} .fd-primary:hover { background: ${g.fillHover}; border-color: ${g.fillHover}; }
+        ${D} .fd-secondary { ${button2.soft} }
+        ${D} .fd-secondary:hover { background: ${g.softHover}; }
+
+        /* Results box */
+        ${D} #fd-results-area { background: ${t.subtle}; padding: 16px; border-radius: 4px; font-size: 13px;
+                                border: 1px solid ${t.border}; border-left: 5px solid ${t.border}; }
+        ${D} #fd-results-area.fd-has-results { border-left-color: ${t.accent}; }
+        ${D} .fd-idle { color: ${t.muted}; font-style: italic; }
+        ${D} .fd-mode { font-size: 14px; margin-bottom: 10px; }
+        ${D} .fd-error { color: ${t.loss}; font-weight: bold; }
+        ${D} .fd-muted { color: ${t.muted}; }
+        ${D} .fd-tiny { font-size: 11px; }
+
+        /* Inner box holding the cards, details and history */
+        ${D} .fd-inner { background: ${t.bg}; border: 1px solid ${t.border}; border-radius: 4px; padding: 12px; margin-bottom: 10px; }
+        ${D} .fd-label { font-size: 11px; color: ${t.muted}; margin-bottom: 8px; text-transform: uppercase; letter-spacing: .5px; }
+
+        /* Team cards: full width, stacked */
+        ${D} .fd-cards { display: grid; gap: 8px; font-size: 13px; }
+        ${D} .fd-team-card { cursor: pointer; padding: 8px 10px; background: ${t.subtle}; border: 1px solid ${t.border};
+                             border-left: 4px solid var(--team); border-radius: 4px; }
+        ${D} .fd-team-card:hover { border-color: ${t.accent}; border-left-color: var(--team); }
+        ${D} .fd-team-card.fd-open { background: ${t.headBg}; }
         ${D} .fd-team-name { font-weight: bold; color: var(--team); }
-        ${D} .fd-click-hint { font-size: 12px; color: ${g.title}; text-decoration: underline; }
+        ${D} .fd-click-hint { float: right; font-size: 11px; color: ${t.muted}; }
         ${D} .fd-wtext { color: ${t.win}; }
         ${D} .fd-dtext { color: ${t.draw}; }
         ${D} .fd-ltext { color: ${t.loss}; }
-        ${D} .fd-advice { margin-top: 8px; }
 
-        /* The dates of a team */
-        ${D} .fd-box { margin-top: 12px; }
-        ${D} .fd-box-title { font-size: 12px; color: ${t.muted}; }
-        ${D} .fd-cols { display: flex; flex-wrap: wrap; gap: 8px 24px; }
-        ${D} .fd-col { min-width: 160px; }
-        ${D} .fd-col-title { padding: 4px 0; border-bottom: 1px solid ${t.border}; font-size: 12px; font-weight: bold; color: var(--res); }
-        ${D} .fd-col-item { padding: 4px 0; border-bottom: 1px solid ${t.border}; font-size: 12px; }
+        /* Sub-boxes: date details and history */
+        ${D} .fd-box { margin-top: 10px; background: ${t.bg}; border: 1px solid ${t.border}; border-radius: 4px; padding: 12px; }
+        ${D} .fd-box-title { font-size: 12px; color: ${t.muted}; margin-bottom: 8px; }
+        ${D} .fd-box-title.fd-caps { font-size: 11px; text-transform: uppercase; letter-spacing: .5px; }
+
+        ${D} .fd-cols { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+        ${D} .fd-col { background: ${t.subtle}; border: 1px solid ${t.border}; border-top: 3px solid var(--res);
+                       border-radius: 4px; padding: 8px; min-height: 60px; }
+        ${D} .fd-col-title { font-size: 11px; text-transform: uppercase; letter-spacing: .5px; color: var(--res);
+                             margin-bottom: 6px; font-weight: bold; }
+        ${D} .fd-col-item { font-size: 12px; padding: 4px 0; border-bottom: 1px dashed ${t.border}; }
+        ${D} .fd-col-item:last-child { border-bottom: 0; }
+        ${D} .fd-col-item strong { color: ${t.text}; }
         ${D} .fd-power-mark::before { content: '←'; }
-        ${D} .fd-power-mark { margin-left: 4px; color: ${t.loss}; font-size: 16px; font-weight: bold; line-height: 1; cursor: help; }
+        ${D} .fd-power-mark { margin-left: 5px; color: ${t.loss}; font-size: 17px; font-weight: bold; line-height: 1; cursor: help; }
         ${D} .fd-col-score { color: var(--res); font-weight: bold; }
         ${D} .fd-col-w { --res: ${t.win}; }
         ${D} .fd-col-d { --res: ${t.draw}; }
         ${D} .fd-col-l { --res: ${t.loss}; }
 
-        /* The meetings: date, home, score, away, venue */
-        ${D} .fd-hist-scroll { max-height: 280px; margin-top: 12px; overflow: auto; }
-        ${D} .fd-hist { display: grid; grid-template-columns: repeat(5, max-content); }
-        ${D} .fd-hist > div { padding: 4px 16px 4px 0; border-bottom: 1px solid ${t.border}; }
-        ${D} .fd-hist .fd-hhead { position: sticky; top: 0; z-index: 1; background: ${t.bg}; font-size: 12px; font-weight: normal; color: ${t.muted}; }
+        /* Compact history grid: DATE | TEAMS | SCORE */
+        ${D} .fd-hist-scroll { max-height: 260px; overflow-y: auto; }
+        ${D} .fd-hist { display: grid; grid-template-columns: 90px minmax(0, max-content) 48px minmax(0, 1fr); column-gap: 14px; align-items: center; }
+        ${D} .fd-hist > div { font-size: 12px; padding: 4px 0; border-bottom: 1px solid ${t.border}; }
+        ${D} .fd-hist .fd-hhead { position: sticky; top: 0; background: ${t.bg}; z-index: 1; font-size: 10px;
+                                  font-weight: bold; color: ${t.muted}; text-transform: uppercase; }
+        ${D} .fd-hist .fd-teams { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         ${D} .fd-hist .fd-score { text-align: right; font-weight: bold; }
-        ${D} .fd-hist .fd-hhead.fd-score { font-weight: normal; }
         ${D} .fd-hist .fd-date { font-variant-numeric: tabular-nums; }
-        ${D} .fd-hist .fd-venue { color: ${t.muted}; }
-        ${D} .fd-won { font-weight: bold; }
+        ${D} .fd-hist .fd-venue { color: ${t.muted}; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        ${D} .fd-won { color: ${t.win}; font-weight: bold; }
+        ${D} .fd-drawn { color: ${t.draw}; }
+        ${D} .fd-lost { color: ${t.muted}; }
 
-        .fd-badge { display: inline-block; margin-left: 4px; padding: 0 4px; font-size: 12px; font-weight: normal;
-                    line-height: 16px; vertical-align: 1px; white-space: nowrap; border-radius: 4px;
+        /* Advice line */
+        ${D} .fd-advice { background: ${t.bg}; padding: 10px; border: 1px solid ${t.border}; border-radius: 4px; font-size: 13px; }
+
+        .fd-badge { display: inline-block; margin-left: 5px; padding: 0 4px; font-size: 10px; font-weight: bold;
+                    line-height: 15px; vertical-align: 1px; white-space: nowrap; border-radius: 2px;
                     background: ${t.headBg}; color: ${t.text}; border: 1px solid ${t.border}; }
     `
     );
@@ -6481,13 +6496,15 @@ ${worldfootballStyles(D, t, g)}
       );
       const { dd, error } = readDay2(input);
       if (error) {
+        results.classList.remove("fd-has-results");
         results.innerHTML = errorHTML(error);
         return;
       }
       findPower(dd);
       result = analyze(history2.meetings, teams, dd, mode);
       openTeam = null;
-      results.innerHTML = resultsHTML(result, { teams, colors: [theme.teamA, theme.teamB], home });
+      results.classList.add("fd-has-results");
+      results.innerHTML = resultsHTML(result, { input, teams, colors: [theme.teamA, theme.teamB], home });
     }
     function findPower(dd) {
       const power = powerDate(history2.meetings, dd, (/* @__PURE__ */ new Date()).getMonth());
@@ -6969,10 +6986,10 @@ ${worldfootballStyles(D, t, g)}
 
   // src/domain/meetings-summary/average.js
   var AVERAGE_CSS = `
-#fd-form .fd-h2h-avg{margin-top:12px}
+#fd-form .fd-h2h-avg{margin-top:10px}
 #fd-form .fd-h2h-v{min-width:42px;font-variant-numeric:tabular-nums}
-#fd-form .fd-h2h-new{margin-left:auto;padding-left:8px;border-left:3px solid ${COLOR.green};color:${COLOR.green};white-space:nowrap}
-#fd-form .fd-h2h-new b{margin-right:8px}
+#fd-form .fd-h2h-new{margin-left:auto;padding-left:10px;border-left:3px solid ${COLOR.green};color:${COLOR.green};white-space:nowrap}
+#fd-form .fd-h2h-new b{margin-right:6px}
 #fd-form .fd-h2h-h .fd-h2h-newhead{color:${COLOR.green};font-weight:bold}
 `;
   function goalAverages(meetings2) {
@@ -6995,7 +7012,12 @@ ${worldfootballStyles(D, t, g)}
       older ? el("small", { class: "fd-h2h-newhead" }, `with worldfootball · ${games + older.extra.games} meetings`) : null
     );
     if (!games && !older)
-      return el("div", { class: "fd-h2h-avg" }, head, el("p", { class: "fd-msg" }, "No past meetings in FBref’s head-to-head table."));
+      return el(
+        "div",
+        { class: "fd-h2h-avg" },
+        head,
+        el("p", { class: "fd-form-note" }, "No past meetings in FBref’s head-to-head table.")
+      );
     const shown3 = games ? teams : older.extra.teams.map((t) => ({ name: t.name, goals: 0, avg: 0 }));
     const place = ({ name }) => order.includes(name) ? order.indexOf(name) : order.length;
     const inOrder = [...shown3].sort((a, b) => place(a) - place(b));
@@ -7160,7 +7182,7 @@ ${worldfootballStyles(D, t, g)}
                 ${row2("All venues", lastText(all.count), all)}
                 ${selected ? row2("Selected venue", matches(selected.count), selected) : ""}
             </div>
-            ${missing ? `<div class="fd-vr-note fd-msg">Not counted: ${matches(missing)} hosted by ${esc(host)}, for which FBref gives no venue.</div>` : ""}`;
+            ${missing ? `<div class="fd-vr-note fd-muted">Not counted: ${matches(missing)} hosted by ${esc(host)}, for which FBref gives no venue.</div>` : ""}`;
   }
 
   // src/domain/venue-record/record.js
@@ -7199,26 +7221,39 @@ ${worldfootballStyles(D, t, g)}
   function injectStyles2(t) {
     addStyles(
       "fd-venue-record-css",
-      `${cardCss(BOX, t)}
-        ${BOX} .fd-vr-numbers { overflow-x: auto; }
-        ${BOX} .fd-vr-note { margin-top: 8px; }
+      `${paperPanel(BOX, t)}
+        ${BOX} { margin: 0 0 10px; padding: 10px 12px; line-height: 1.45; }
+        ${BOX} .fd-vr-title { margin: 0 0 6px; font-size: 14px; font-weight: bold; }
+        ${BOX} .fd-vr-title span { font-size: 13px; font-weight: normal; }
+        ${BOX} .fd-vr-paper { overflow-x: auto; padding: 10px; background: ${t.bg}; border: 1px solid ${t.border}; border-radius: 4px; }
+        ${BOX} .fd-vr-note { margin-top: 6px; font-size: 12px; }
         ${BOX} .fd-muted { color: ${t.muted}; }
         ${BOX} .fd-team-a { color: ${t.teamA}; }
         ${BOX} .fd-team-b { color: ${t.teamB}; }
         ${BOX} .fd-drawn { color: ${t.draw}; }
         ${BOX} .fd-vr { display: grid; grid-template-columns: repeat(7, max-content); text-align: center; }
         ${BOX} .fd-vr-row { display: contents; }
-        ${BOX} .fd-vr > :not(.fd-vr-row), ${BOX} .fd-vr-row > * { padding: 4px 12px; }
+        ${BOX} .fd-vr > :not(.fd-vr-row), ${BOX} .fd-vr-row > * { padding: 5px 12px; }
         ${BOX} .fd-vr-row > * { border-top: 1px solid ${t.border}; }
-        ${BOX} .fd-vr-row > span { padding-left: 0; text-align: left; }
+        ${BOX} .fd-vr-row > span { padding-left: 6px; text-align: left; }
         ${BOX} .fd-vr-row:hover > * { background: ${t.dark ? HIGHLIGHT.dark : HIGHLIGHT.light}; }
-        ${BOX} .fd-vr-head { grid-column: span 3; color: ${t.muted}; font-size: 12px; }
+        ${BOX} .fd-vr-head { grid-column: span 3; color: ${t.muted}; font-size: 11px; text-transform: uppercase; letter-spacing: .5px; }
         ${BOX} .fd-vr .fd-vr-right { border-left: 1px solid ${t.border}; }`
     );
   }
 
   // src/domain/venue-record/box.js
   var HINT = "Who won the matches at the venue of this match (all of them), and the last ones at all venues. Selected venue: the rows left by “Show Only Selected Rows”, e.g. when the ground had another name.";
+  function keepWidth(box2) {
+    const observer = new ResizeObserver(([{ target }]) => {
+      const { width } = target.getBoundingClientRect();
+      if (width) box2.style.maxWidth = `${width}px`;
+    });
+    return (table2) => {
+      observer.disconnect();
+      observer.observe(table2);
+    };
+  }
   function showVenueRecord(table2, date) {
     const { fbref, teams, home } = matchHistory(table2);
     if (!fbref.length) return;
@@ -7230,17 +7265,21 @@ ${worldfootballStyles(D, t, g)}
       missing: ground ? withoutVenue(fbref, ground.host).length : 0,
       host: ground && ground.host
     };
-    const numbers = el("div", { class: "fd-vr-numbers" });
+    const numbers = el("div", { class: "fd-vr-paper" });
     function draw() {
       const picked = (selectedMatches(table2) || []).map(meeting).filter(Boolean);
       numbers.innerHTML = recordHTML({ ...known2, selected: picked.length ? recordOf(picked, teams) : null }, teams, home);
     }
     draw();
     onSelection(table2, draw);
-    const venue = ground && el("small", {}, ground.venue);
-    const title = el("div", { class: "fd-title", title: HINT }, "Venue Record ", venue);
+    const venue = ground && el("span", { class: "fd-muted" }, ` · ${ground.venue}`);
+    const title = el("div", { class: "fd-vr-title", title: HINT }, "Venue Record", venue);
     const box2 = el("div", { id: "fd-venue-record", class: ON_TABLE }, title, numbers);
-    onHistoryTab(table2, (shown3) => shown3.before(box2));
+    const follow = keepWidth(box2);
+    onHistoryTab(table2, (shown3) => {
+      shown3.before(box2);
+      follow(shown3);
+    });
   }
 
   // src/pages/matchup-names.js
@@ -7335,8 +7374,8 @@ ${worldfootballStyles(D, t, g)}
   }
 
   // src/pages/matchup-box.js
-  var FRAME_CSS = `${cardCss("#fd-h2h-boxes")}
-#fd-h2h-boxes{position:relative;left:var(--fd-shift,0);max-width:calc(100% - 2*var(--fd-shift,0px));display:flex;flex-wrap:wrap;gap:12px 16px}
+  var FRAME_CSS = `
+#fd-h2h-boxes{position:relative;left:var(--fd-shift,0);display:flex;flex-wrap:wrap;gap:12px;border:1px solid ${COLOR.line};border-top:3px solid var(--fd-accent);border-radius:6px;${LIGHT_PAPER}color:${COLOR.text};padding:6px 12px 8px;margin:10px 0;font-size:13px;max-width:1180px}
 `;
   function gameOfPage(links, table2) {
     const women = isWomenMatchup(table2);
@@ -7409,6 +7448,7 @@ ${worldfootballStyles(D, t, g)}
     const box2 = el("div", { id: "fd-h2h-boxes" }, form);
     blockOf(table2).before(box2);
     alignLeft(box2, table2.parentElement);
+    box2.style.setProperty("--fd-accent", readTheme(table2).accent);
     try {
       hideMatchupNames({ game, table: table2, eyeBefore: fixtures });
     } catch (err) {
@@ -7614,7 +7654,7 @@ ${worldfootballStyles(D, t, g)}
   }
 
   // src/main.js
-  var VERSION = "3.25.0";
+  var VERSION = "3.25.1";
   var WORLDFOOTBALL_PAGES = { test: (p) => WORLDFOOTBALL_DAY_PAGES.test(p) || WORLDFOOTBALL_H2H_PAGES.test(p) };
   var MODULES = [
     { name: "Daily Match Watchlist", host: "fbref.com", pages: DAILY_PAGES, run: () => runDaily({ version: VERSION }) },

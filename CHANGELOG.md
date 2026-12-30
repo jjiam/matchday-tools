@@ -1,15 +1,8 @@
 # Changelog
 
-## 3.25.0 — 2026-12-30
+## 3.25.1 — 2026-12-30
 
-- **Design rules** (`docs/design.md`), and the head-to-head page follows them: one kind of box, all equally wide, one style of title, the
-  same distances and text sizes everywhere, no boxes inside boxes. Astro has the new box; its inside comes next.
-- **Day Numbers** is much shorter: the explanation is folded away, the field is as wide as a day, and the records and meetings are plain
-  tables. *Analyze Exact Date* is now **Exact day**, *Analyze Date* is **Day family**.
-- Messages ("not read yet", "no odds kept") all look the same and stand on the left under what they are about.
-- Venue Record is as wide as the other boxes, no longer as the table under it.
-- The numbers are the same: compared for every day 1–31, both analyses, on six saved pages.
-- Tests: 401 → 400.
+- The new look of 3.25.0 (only on `develop`, never released) is taken back, at the owner's wish. Everything looks and works as in 3.24.0.
 
 ## 3.24.0 — 2026-12-29
 

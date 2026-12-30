@@ -1,5 +1,5 @@
-// Astro panel styles: the card of docs/design.md; what is in it still has sizes of its own. Scoped to #fd-astro.
-import { addStyles, buttonColours, cardCss, panelGreens } from '../../infrastructure/dom/index.js';
+// Astro panel styles: same paper look and greens as the Day Numbers panel, scoped to #fd-astro.
+import { addStyles, buttonColours, panelGreens, paperPanel } from '../../infrastructure/dom/index.js';
 
 export function injectAstroStyles(t) {
     const A = '#fd-astro';
@@ -7,7 +7,7 @@ export function injectAstroStyles(t) {
     const button = buttonColours(g);
     addStyles(
         'fa-style',
-        `${cardCss(A, t)}
+        `${paperPanel(A, t)}
         ${A} { position: relative; }
         ${A} .fa-close { position: absolute; top: 8px; right: 10px; border: 0; background: none; color: ${t.muted}; font-size: 15px; cursor: pointer; }
         ${A} .fa-swap { margin-left: 16px; padding: 0; border: 0; background: none; color: ${g.title}; font: inherit; font-size: 14px;

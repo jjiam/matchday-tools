@@ -61,9 +61,7 @@ test('the home team of the next match is first and marked everywhere; it follows
         const { ctx, page, errors } = await openPage({ now });
         assert.deepEqual(await teamsIn(page), both(home, away), now);
         // The numbers went along: the card shows this team's own record.
-        const wins = await page.$$eval('.fd-team-card', cards =>
-            cards.map(c => ['.fd-wtext', '.fd-ltext'].map(s => c.querySelector(s).textContent)),
-        );
+        const wins = await page.$$eval('.fd-team-card', cards => cards.map(c => c.innerText.match(/(\d+) Wins.*?(\d+) Losses/s).slice(1)));
         assert.deepEqual(wins[0], [...wins[1]].reverse());
         assert.deepEqual(errors, []);
         await ctx.close();

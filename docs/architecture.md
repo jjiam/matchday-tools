@@ -50,9 +50,8 @@ The table is `MAY_USE` in `tools/mdg.js`. The same check refuses FBref addresses
 ## Styles
 
 A feature's styles are beside the feature, in a `styles.js` or in the file that draws it. What they share is in
-`infrastructure/dom/look.js`: the colours used by more than one file (`COLOR`), the colours of buttons, the font, what lies on top of
-what (`LAYER`), and `addStyles(id, css)`, the only way styles get on a page. The parts every box is made of (card, title, buttons,
-messages, labels) are in `infrastructure/dom/design.js`; the rules for them, and the sizes, in `docs/design.md`.
+`infrastructure/dom/look.js`: the colours used by more than one file (`COLOR`), the paper panel of Day Numbers and Astro, the colours
+of buttons, the font, what lies on top of what (`LAYER`), and `addStyles(id, css)`, the only way styles get on a page.
 FBref's own colours are read by `theme.js`.
 
 `npm run lint` refuses a colour written in two files, a layer number, styles written on an element, and another way to add

@@ -7,7 +7,7 @@ export const HIDDEN_NAMES_CSS = `
     [data-fd-code] { font-size: 0 !important; }
     [data-fd-code] > * { display: none !important; }
     [data-fd-code]::before { content: attr(data-fd-code); ${CODE} color: ${COLOR.text}; }
-    .fd-cover { font-size: 0 !important; line-height: 0 !important; } /* the line height too, or the line gets taller */
+    .fd-cover { font-size: 0 !important; }
     .fd-cover::before { content: attr(data-fd-shown); font-size: var(--fd-size); line-height: var(--fd-line); }
     .fd-hidden-note { font-size: 0 !important; }
     .fd-match-title.fd-code { ${CODE} }

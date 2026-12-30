@@ -69,7 +69,7 @@ export function createMatchBrowser() {
             clearTimeout(waiting.get(n));
             waiting.delete(n);
         },
-        // "Other fixtures" in the second tab: show that day here.
+        // "OTHER FIXTURES" in the second tab: show that day here.
         day({ url }) {
             if (!isDayUrl(url)) return;
             send({ type: 'dayack' });

@@ -73,13 +73,15 @@ export function openDayNumbers() {
         const input = /** @type {HTMLInputElement} */ (part('#fd-input')).value.trim();
         const { dd, error } = readDay(input);
         if (error) {
+            results.classList.remove('fd-has-results');
             results.innerHTML = errorHTML(error);
             return;
         }
         findPower(dd);
         result = analyze(history.meetings, teams, dd, mode);
         openTeam = null;
-        results.innerHTML = resultsHTML(result, { teams, colors: [theme.teamA, theme.teamB], home });
+        results.classList.add('fd-has-results');
+        results.innerHTML = resultsHTML(result, { input, teams, colors: [theme.teamA, theme.teamB], home });
     }
 
     // Power dates: this month + the day typed, any year. Looked for on every analysis.
