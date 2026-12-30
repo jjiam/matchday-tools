@@ -153,6 +153,10 @@ Under each table: the chart's time (UTC) and Ascendant. Only the title sits abov
 **Positions** (folded) lists each chart's planets and the four angles — ASC, MC, DSC (ASC + 180°), IC (MC + 180°) —
 with their whole-sign house. **← Back** returns to the first page.
 
+**WS(T) = SP(T60)** beside a chart's title: that whole-sign chart is the same as that Sripati chart. Every whole-sign chart is compared
+with every Sripati chart, and the mark is on both boards. The same = the same planets, and the same ruler in the same house, in all six
+houses; Sripati's strengths don't count. A chart can have several marks; no mark = no match.
+
 **Sripati →** (bottom right of the board) opens the same three charts with **Sripati houses**. The package's cusps are not
 used; the houses are rebuilt from the Ascendant and MC:
 
@@ -348,6 +352,7 @@ src/
   astro/
     ephemeris.js          loads @swisseph/browser from jsDelivr; whole-sign chart for 7 planets
     significators.js      Tables of Significators and Significator Aspects (rulers, aspects, merge, sort)
+    same-charts.js        which whole-sign charts are the same as which Sripati charts
     sripati.js            Sripati houses
     zodiac.js             signs, degrees, houses
     geo.js                where a match was played: look-up order

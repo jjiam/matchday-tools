@@ -196,7 +196,7 @@ function card(box, match, x, { star, below }) {
 
 // match: { utc, home, away, homeNames, awayNames } — the game this head-to-head page is about.
 // more: { star: the ☆ of this game, or null; below: what stands under the card, or null }.
-export async function showXgCard(wrap, match, more = { star: null, below: null }) {
+export async function showXgCard(wrap, match, more) {
     if (xgSettings().show === 'off') return;
     const box = el('div', { id: 'fd-xg' });
     wrap.append(box);

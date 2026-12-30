@@ -6,6 +6,7 @@ import { signOf, houseFromCusps } from '../zodiac.js';
 import { wholeSignChart, SWE_VERSION } from '../ephemeris.js';
 import { significatorTable, mergeAspects, MAX_ORB } from '../significators.js';
 import { sripatiTable, signDegree } from '../sripati.js';
+import { sameCharts } from '../same-charts.js';
 import { MINUTE, homeClass, womenBadge } from '../../shared/index.js';
 
 const num = (x, d = 4) => (typeof x === 'number' && Number.isFinite(x) ? x.toFixed(d) : '—');
@@ -39,8 +40,18 @@ function table(headers, rows) {
     );
 }
 
-const box = (title, content, foot) =>
-    el('section', { class: 'fa-box' }, el('h4', { class: 'fa-box-title' }, title), content, el('div', { class: 'fa-box-foot' }, foot));
+// same: the marks of sameCharts() for this chart.
+const SAME_TIP =
+    'Whole sign (WS) and Sripati (SP) give the same chart: the same planets, and the same ruler in the same house, in all six houses';
+const marks = same => same.map(({ text }) => el('span', { class: 'fa-same', title: SAME_TIP }, text));
+const box = (title, same, content, foot) =>
+    el(
+        'section',
+        { class: 'fa-box' },
+        el('h4', { class: 'fa-box-title' }, title, ...marks(same)),
+        content,
+        el('div', { class: 'fa-box-foot' }, foot),
+    );
 
 // Folded away until its title is clicked.
 const folded = (title, tip, ...content) => el('details', { class: 'fa-details' }, el('summary', { title: tip }, title), ...content);
@@ -156,7 +167,9 @@ export function showWholeSignBoard(page, { game, utc, according, lat, lon, back,
                 utc: utc + after,
                 chart: results[i],
                 rows: significatorTable(results[i], names),
+                sripati: sripatiTable(results[i], names),
             }));
+            const same = sameCharts(charts);
             page.querySelector('.fa-eph').textContent = ` · ${results[0].ephemeris}`;
             status.replaceWith(
                 el(
@@ -165,6 +178,7 @@ export function showWholeSignBoard(page, { game, utc, according, lat, lon, back,
                     ...charts.map(c =>
                         box(
                             `Table of Significators — ${c.label} (${c.desc})`,
+                            same.filter(({ ws }) => ws === c.label),
                             significators(c.rows, r => r.planets),
                             `${utcClock(c.utc)} · Ascendant ${signOf(c.chart.asc).glyph} ${signOf(c.chart.asc).text}`,
                         ),
@@ -193,10 +207,11 @@ export function showWholeSignBoard(page, { game, utc, according, lat, lon, back,
 
 // ── Page 3: Sripati ──
 
-// charts: [{ label, desc, utc, chart }] from page 2 (same positions; houses rebuilt from ASC and MC).
+// charts: [{ label, desc, utc, chart, rows, sripati }] from page 2 (same positions; houses rebuilt from ASC and MC).
 export function showSripatiBoard(page, { game, charts, according, back, swap }) {
     const names = teamNames(game);
-    const sr = charts.map(c => ({ ...c, ...sripatiTable(c.chart, names) }));
+    const same = sameCharts(charts);
+    const sr = charts.map(c => ({ ...c, ...c.sripati }));
     page.replaceChildren(
         el('h3', { class: 'fd-title' }, '🔭 Astro — Sripati — ', ...homeFirst(names), game.women ? womenBadge() : null, swap),
         el(
@@ -211,6 +226,7 @@ export function showSripatiBoard(page, { game, charts, according, back, swap }) 
             ...sr.map(c =>
                 box(
                     `Sripati Table of Significators — ${c.label} (${c.desc})`,
+                    same.filter(({ sp }) => sp === c.label),
                     significators(c.rows, r => r.planets.map(p => p.text)),
                     `${utcClock(c.utc)} · Ascendant ${signDegree(c.chart.asc)} · MC ${signDegree(c.chart.mc)}`,
                 ),

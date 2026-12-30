@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         FBref Tools — Daily Watchlist + Day Numbers
 // @namespace    http://tampermonkey.net/
-// @version      3.23.1
+// @version      3.24.0
 // @description  FBref daily pages: match watchlist with odds, xG and power dates. FBref head-to-head pages: Day Numbers (with older meetings from worldfootball.net) and the Astro board.
 // @author       AI Collaborator
 // @homepageURL  https://github.com/jjiam/matchday-tools
@@ -3885,7 +3885,7 @@ ${sourceOf(x)}` };
       below || ""
     );
   }
-  async function showXgCard(wrap, match, more = { star: null, below: null }) {
+  async function showXgCard(wrap, match, more) {
     if (xgSettings().show === "off") return;
     const box2 = el("div", { id: "fd-xg" });
     wrap.append(box2);
@@ -4014,6 +4014,7 @@ ${sourceOf(x)}` };
         ${A} .fa-board { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; margin: 6px 0 12px; align-items: start; }
         ${A} .fa-box { min-width: 0; overflow-x: auto; }
         ${A} .fa-box-title { margin: 0 0 2px; padding: 0; font-size: 13px; font-weight: bold; color: ${g.title}; border: 0; background: none; }
+        ${A} .fa-same { display: inline-block; margin-left: 8px; padding: 0 8px; border-radius: 9px; font-size: 11px; line-height: 17px; white-space: nowrap; cursor: help; ${button2.solid} }
         ${A} .fa-box-sub { font-size: 11px; color: ${t.muted}; margin: 0 0 8px; }
         ${A} .fa-box-title { margin-bottom: 6px; }
         ${A} .fa-box-foot { font-size: 11px; color: ${t.muted}; margin: 6px 0 0; }
@@ -4315,6 +4316,16 @@ ${sourceOf(x)}` };
     return { frame, rows };
   }
 
+  // src/astro/same-charts.js
+  var nameOf = (planet) => planet.name || planet;
+  var rowText = ({ house, planets, ruler }) => [house, planets.map((planet) => nameOf(planet)).sort(), ruler.name, ruler.house].join("|");
+  var chartText = (rows) => rows.map((row4) => rowText(row4)).join("\n");
+  function sameCharts(charts) {
+    return charts.flatMap(
+      (ws) => charts.filter((sp) => chartText(ws.rows) === chartText(sp.sripati.rows)).map((sp) => ({ ws: ws.label, sp: sp.label, text: `WS(${ws.label}) = SP(${sp.label})` }))
+    );
+  }
+
   // src/astro/panel/board.js
   var num2 = (x, d = 4) => typeof x === "number" && Number.isFinite(x) ? x.toFixed(d) : "—";
   var teamNames = (game) => ({
@@ -4343,7 +4354,15 @@ ${sourceOf(x)}` };
       )
     );
   }
-  var box = (title, content, foot) => el("section", { class: "fa-box" }, el("h4", { class: "fa-box-title" }, title), content, el("div", { class: "fa-box-foot" }, foot));
+  var SAME_TIP = "Whole sign (WS) and Sripati (SP) give the same chart: the same planets, and the same ruler in the same house, in all six houses";
+  var marks = (same) => same.map(({ text: text3 }) => el("span", { class: "fa-same", title: SAME_TIP }, text3));
+  var box = (title, same, content, foot) => el(
+    "section",
+    { class: "fa-box" },
+    el("h4", { class: "fa-box-title" }, title, ...marks(same)),
+    content,
+    el("div", { class: "fa-box-foot" }, foot)
+  );
   var folded = (title, tip, ...content) => el("details", { class: "fa-details" }, el("summary", { title: tip }, title), ...content);
   var rulerCell = (r) => ({
     text: r.ruler.text,
@@ -4436,8 +4455,10 @@ ${sourceOf(x)}` };
           desc,
           utc: utc + after,
           chart: results[i],
-          rows: significatorTable(results[i], names)
+          rows: significatorTable(results[i], names),
+          sripati: sripatiTable(results[i], names)
         }));
+        const same = sameCharts(charts);
         page.querySelector(".fa-eph").textContent = ` · ${results[0].ephemeris}`;
         status.replaceWith(
           el(
@@ -4446,6 +4467,7 @@ ${sourceOf(x)}` };
             ...charts.map(
               (c) => box(
                 `Table of Significators — ${c.label} (${c.desc})`,
+                same.filter(({ ws }) => ws === c.label),
                 significators(c.rows, (r) => r.planets),
                 `${utcClock(c.utc)} · Ascendant ${signOf(c.chart.asc).glyph} ${signOf(c.chart.asc).text}`
               )
@@ -4471,7 +4493,8 @@ ${sourceOf(x)}` };
   }
   function showSripatiBoard(page, { game, charts, according, back, swap }) {
     const names = teamNames(game);
-    const sr = charts.map((c) => ({ ...c, ...sripatiTable(c.chart, names) }));
+    const same = sameCharts(charts);
+    const sr = charts.map((c) => ({ ...c, ...c.sripati }));
     page.replaceChildren(
       el("h3", { class: "fd-title" }, "🔭 Astro — Sripati — ", ...homeFirst(names), game.women ? womenBadge() : null, swap),
       el(
@@ -4485,6 +4508,7 @@ ${sourceOf(x)}` };
         ...sr.map(
           (c) => box(
             `Sripati Table of Significators — ${c.label} (${c.desc})`,
+            same.filter(({ sp }) => sp === c.label),
             significators(c.rows, (r) => r.planets.map((p) => p.text)),
             `${utcClock(c.utc)} · Ascendant ${signDegree(c.chart.asc)} · MC ${signDegree(c.chart.mc)}`
           )
@@ -5906,7 +5930,7 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
   function worldfootballReview({ pairKey: pairKey2, saved }, onDecide) {
     const { list: list2, merge, key } = saved;
     const [x, y] = list2.teams;
-    const nameOf2 = { [x.id]: x.name, [y.id]: y.name };
+    const nameOf3 = { [x.id]: x.name, [y.id]: y.name };
     let names = merge.names;
     const n2 = list2.matches.length;
     const done = () => {
@@ -5934,7 +5958,7 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
     };
     const rows = [...list2.matches].sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0).flatMap((m) => [
       el("div", { class: "fd-date" }, m.date),
-      el("div", { class: "fd-teams" }, `${nameOf2[m.home]} vs ${nameOf2[m.away]}`),
+      el("div", { class: "fd-teams" }, `${nameOf3[m.home]} vs ${nameOf3[m.away]}`),
       el("div", { class: "fd-score" }, `${m.hg}–${m.ag}`),
       el("div", { class: "fd-venue", title: m.comp || "" }, m.comp || "—")
     ]);
@@ -7164,11 +7188,11 @@ ${worldfootballStyles(D, t, g)}
   // src/domain/venue-record/record.js
   var wordsOf = (venue) => venue.normalize("NFD").replace(/[\u0300-\u036f.'’`]/g, "").toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
   var SPARE = new Set("the of de do da del stadium stadion stadio stade estadio estadi".split(" "));
-  var nameOf = (venue) => wordsOf(venue).join(" ");
+  var nameOf2 = (venue) => wordsOf(venue).join(" ");
   var coreOf = (venue) => wordsOf(venue).filter((word) => !SPARE.has(word)).join(" ");
   function atVenue(meetings2, venue, host) {
-    const [name, core] = [nameOf(venue), coreOf(venue)];
-    const isThere = (m) => nameOf(m.venue) === name || m.home === host && core !== "" && coreOf(m.venue) === core;
+    const [name, core] = [nameOf2(venue), coreOf(venue)];
+    const isThere = (m) => nameOf2(m.venue) === name || m.home === host && core !== "" && coreOf(m.venue) === core;
     return meetings2.filter((m) => m.venue && isThere(m));
   }
   var withoutVenue = (meetings2, host) => meetings2.filter((m) => m.home === host && !m.venue);
@@ -7630,7 +7654,7 @@ ${worldfootballStyles(D, t, g)}
   }
 
   // src/main.js
-  var VERSION = "3.23.1";
+  var VERSION = "3.24.0";
   var WORLDFOOTBALL_PAGES = { test: (p) => WORLDFOOTBALL_DAY_PAGES.test(p) || WORLDFOOTBALL_H2H_PAGES.test(p) };
   var MODULES = [
     { name: "Daily Match Watchlist", host: "fbref.com", pages: DAILY_PAGES, run: () => runDaily({ version: VERSION }) },
