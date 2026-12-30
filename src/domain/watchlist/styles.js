@@ -28,7 +28,7 @@ export const WATCHLIST_CSS = `${STAR_CSS}
     #fd-watchlist-trigger .fd-badge {
         position: absolute; top: -2px; right: -2px; min-width: 20px; height: 20px;
         padding: 0 5px; box-sizing: border-box; border-radius: 10px;
-        background: ${COLOR.gold}; color: ${COLOR.text}; font: bold 11px/20px sans-serif; text-align: center;
+        background: ${COLOR.gold}; color: ${COLOR.text}; font: bold 11px/20px var(--fd-font, sans-serif); text-align: center;
     }
     #fd-watchlist-trigger .fd-badge[hidden] { display: none; }
 
@@ -36,7 +36,7 @@ export const WATCHLIST_CSS = `${STAR_CSS}
         position: fixed; bottom: 90px; right: 20px; width: 360px; max-height: 60vh;
         background: #fff; border: 2px solid ${COLOR.panelGreen}; border-radius: 8px;
         box-shadow: 0 8px 16px rgba(0,0,0,0.2); z-index: ${LAYER.watchlist};
-        display: none; flex-direction: column; font-family: sans-serif;
+        display: none; flex-direction: column; font-family: var(--fd-font, sans-serif);
         font-size: 13px; overflow: hidden;
     }
     #fd-saved-list-panel.open { display: flex; }

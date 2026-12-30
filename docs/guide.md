@@ -81,6 +81,12 @@ Open in Split View). A userscript can't create a split or read Firefox's split-v
 second tab whether it is on screen (both sides of a split are) and removes its message when it is; **Continue without
 split** works too. Ctrl/Shift/Alt/middle clicks and Match Report links behave as usual; while ⇆ is on the tables hide Score, Attendance, Referee, Wk and Round to give the games more room; turning ⇆ off brings them back and asks the second tab to close.
 
+## Font
+
+⚙️ → **Page** → **Font**: *Default* (FBref's own, nothing is changed or loaded), *Inter* or *Droid Sans*. It is for the whole FBref page: the script
+sets it on `html`, `body` and FBref's tables, and everything else inherits it, the script's boxes too. The two fonts come from Google Fonts
+(fonts.googleapis.com); if a blocker stops that, the font is used if it is installed on the computer. A choice works at once, in open tabs too.
+
 ## Hidden team names
 
 ⚙️ → **Hide team names** (off at first) shows a code of four signs in place of each team name, so you can judge a match before you
@@ -113,6 +119,12 @@ Beside it, **xG <home> vs <away>** shows xGaura's view of the game: xG, 1 · X �
 the model pick with odds and EV, and xGdiff (from the same xGaura list as the xG columns; hidden when ⚙️ xG is Off).
 Its top right shows the game's odds (1 · X · 2 · 1X · 12 · X2) as already fetched for the day's matches page; under
 Recent form, **Head-to-head average** gives each team's goals per game over the meetings in FBref's table. When the worldfootball meetings for the pair are saved, a second figure with the older meetings is shown beside FBref's own, in the scorebox and in this block (green bar; the DD panel's *Include older matches* box switches it). When FBref has no meeting of the two teams, FBref's column stays empty and the worldfootball figures keep their place at the side.
+
+**H2H average**, a small box under xGaura's own pick, says **Over 2.5** or **Under 2.5** goals from the past meetings (worldfootball's too when
+they are included). Their average is pulled towards an ordinary match (2.69 goals), as if there were 20 more of those, and turned into a
+chance (Poisson); from 55% it is a pick, else *No clear pick*. Only meetings before the match count. After the match it says *H2H correct ✓*
+or *H2H wrong ×*, by the score on xGaura's list. Hovering shows the numbers. It is a second opinion: on 1,434 past matches the plain average
+was right in 52.6% of its picks, as often as the odds expected.
 
 Open the head-to-head page from the day's matches (the game's **Head-to-Head** link): that saves both teams' FBref
 links, and the head-to-head page reads the two team pages, at least 3 seconds apart. Each team's results are kept
@@ -360,7 +372,7 @@ src/
       reading.js            reads the matches one after another: the queue, stopping, what went wrong
       worldfootball-tab.js  opens its pages in a tab, waits for them and closes it: the warm-up, one match
       worldfootball-ui/     the worldfootball line in the Day Numbers panel, review of a list that fails the check
-    meetings-summary/     head-to-head average, and the older meetings beside FBref's scorebox
+    meetings-summary/     head-to-head average, the over/under pick (over-under.js, goals-pick.js), and the older meetings beside FBref's scorebox
   astro/
     ephemeris.js          loads @swisseph/browser from jsDelivr; whole-sign chart for 7 planets
     significators.js      Tables of Significators and Significator Aspects (rulers, aspects, merge, sort)
@@ -516,6 +528,7 @@ the new file).
 | `fbt_teamNames` | team names learned from your picks ("Braga" = "S.C. Braga") | always | yes | `shared/team-names.js` |
 | `fbt_oddsSettings` | odds options, API keys, exceptions | always | yes | `domain/odds/odds-settings.js` |
 | `fbt_xgSettings` | which xG columns are shown (all three, HxG · AxG, xGdiff, or off) | always | yes | `domain/xg/xg-store.js` |
+| `fbt_pageFont` | the font chosen in ⚙️ | always | yes | `pages/page-font.js` |
 | `fbt_hiddenNames` | team names hidden or not, and the secret number behind the codes | always | no | `domain/hidden-names/hidden-names-store.js` |
 | `fbt_revealedNames` | matches whose names you chose to see | 5 days after the match | no | `domain/hidden-names/hidden-names-store.js` |
 | `fbt_worldfootballSettings` | include worldfootball meetings or not | always | yes | `domain/past-meetings/worldfootball-store.js` |

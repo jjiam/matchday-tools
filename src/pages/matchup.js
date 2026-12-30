@@ -6,6 +6,7 @@ import { RETURN_HASH } from '../domain/past-meetings/index.js';
 import { openAstroPanel } from '../astro/index.js';
 import { kickOffsOf } from './kick-offs.js';
 import { showMatchupBox } from './matchup-box.js';
+import { usePageFont } from './page-font.js';
 
 export { MATCHUP_PAGES } from '../adapters/fbref/index.js';
 
@@ -32,6 +33,7 @@ function openIfReturning() {
 }
 
 export function runMatchup() {
+    usePageFont();
     const start = () => {
         registerTabs();
         mountTabs();

@@ -37,9 +37,10 @@ export const XG_CARD_CSS = `
 #fd-xg .fd-xg-c.fd-top b{outline:2px solid ${COLOR.power}}
 #fd-xg .fd-xg-diff{font-size:12px;color:${COLOR.quiet}}
 #fd-xg .fd-xg-diff b[data-sign="home"]{color:${COLOR.panelGreen}}#fd-xg .fd-xg-diff b[data-sign="away"]{color:${COLOR.awayBetter}}
-#fd-xg .fd-xg-pick{border-left:3px solid ${COLOR.power};border-radius:5px;background:#f6f5fe;padding:4px 8px;font-size:12px;line-height:1.35}
+#fd-xg .fd-xg-pick{border-left:3px solid ${COLOR.power};border-radius:5px;background:${COLOR.pickTint};padding:4px 8px;font-size:12px;line-height:1.35}
 #fd-xg .fd-xg-pick small{display:block;color:${COLOR.quiet};text-transform:uppercase;letter-spacing:.04em;font-size:11px}
 #fd-xg .fd-xg-pick .fd-ev-up{color:${COLOR.panelGreen}}#fd-xg .fd-xg-pick .fd-ev-dn{color:${COLOR.red}}
+#fd-xg .fd-xg-picks{display:flex;flex-direction:column;gap:4px}
 #fd-xg .fd-xg-foot{margin-top:6px;font-size:12px}
 #fd-xg .fd-xg-note{${NOTE}}
 #fd-xg .fd-xg-wrong{${WRONG}}
@@ -161,11 +162,12 @@ function pickPart(pk) {
     );
 }
 
-function card(box, match, x, { star, below }) {
+function card(box, match, x, { star, pick, below }) {
     const { game: g, p } = x;
     const d = xgDiff(x);
     const fav = p.length === 3 ? p.indexOf(Math.max(...p)) : -1;
     const when = g.status || kickOffPart(match, g.t);
+    if (pick) pick.grade(g.status === 'FT' && !g.note ? x.score : null); // not after extra time or penalties
     box.replaceChildren(
         top(`xG ${match.home} vs ${match.away}`, match, star),
         el(
@@ -181,7 +183,7 @@ function card(box, match, x, { star, below }) {
             teamsPart(match, x),
             cells(['1', 'X', '2'], p, 'fd-xg-1x2', fav),
             cells(['O2.5', 'BTTS'], [g.o25, g.btts], 'fd-xg-goals'),
-            pickPart(g.pick),
+            el('span', { class: 'fd-xg-picks' }, pickPart(g.pick), pick ? pick.element : ''),
         ),
         el(
             'div',
@@ -197,7 +199,8 @@ function card(box, match, x, { star, below }) {
 }
 
 // match: { utc, home, away, homeNames, awayNames } — the game this head-to-head page is about.
-// more: { star: the ☆ of this game, or null; below: what stands under the card, or null }.
+// more: { star: the ☆ of this game, or null; below: what stands under the card, or null;
+//   pick: { element, grade(score) }, another pick to stand under xGaura's and to grade with the final score, or null }.
 export async function showXgCard(wrap, match, more) {
     if (xgSettings().show === 'off') return;
     const box = el('div', { id: 'fd-xg' });
@@ -210,6 +213,7 @@ export async function showXgCard(wrap, match, more) {
         box.replaceChildren(
             top(match ? ['xG ', el('span', { class: homeClass(true) }, match.home), ` vs ${match.away}`] : 'xG (xGaura)', match, more.star),
             el('p', { class: look }, text),
+            more.pick ? el('div', { class: 'fd-xg-grid' }, more.pick.element) : '',
             more.below || '',
         );
     if (!match) {

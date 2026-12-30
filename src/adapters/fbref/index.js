@@ -10,6 +10,7 @@ export {
     matchupLinks,
     matchupPath,
 } from './addresses.js';
+export { FONT_PLACES } from './fonts.js';
 export {
     SPARE_COLUMNS,
     compIdOf,

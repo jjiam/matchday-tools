@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         FBref Tools — Daily Watchlist + Day Numbers
 // @namespace    http://tampermonkey.net/
-// @version      3.27.1
+// @version      3.29.0
 // @description  FBref daily pages: match watchlist with odds, xG and power dates. FBref head-to-head pages: Day Numbers (with older meetings from worldfootball.net) and the Astro board.
 // @author       AI Collaborator
 // @homepageURL  https://github.com/jjiam/matchday-tools
@@ -109,6 +109,8 @@
     }),
     // Which xG columns: 'full' = HxG, AxG, xGdiff; 'basic' = HxG, AxG; 'diff' = xGdiff; 'off' = none (and nothing is asked from xGaura)
     xgSettings: settings({ show: ["full", oneOf("full", "basic", "diff", "off")] }),
+    // The font of FBref's pages; 'default' = FBref's own
+    pageFont: settings({ font: ["default", oneOf("default", "inter", "droid")] }),
     worldfootballSettings: settings({ include: [true, flag] }),
     placeSettings: settings({ osm: [true, flag] }),
     matchBrowser: settings({ on: [false, flag] }),
@@ -449,6 +451,8 @@
     // Model figures and the power number; the away side is better
     power: "#6b3fb0",
     awayBetter: "#a8431a",
+    pickTint: "#f6f5fe",
+    // behind a pick
     // Text, and less important text (both readable on white: 16:1 and 6.7:1)
     text: "#222",
     quiet: "#5c5c5c",
@@ -499,7 +503,7 @@
         ${id}, ${id} * { box-sizing: border-box; }
         ${id} .fd-title { margin: 0 0 12px; padding: 0; line-height: 24px; ${titleLook(panelGreens(t.dark))}
                          border: 0; background: none; }`;
-  var FONT = "system-ui,sans-serif";
+  var FONT = "var(--fd-font,system-ui),sans-serif";
   var LAYER = {
     matchBrowser: 99997,
     watchlistButton: 99998,
@@ -894,6 +898,9 @@
   var matchupPath = (href, key) => keyFromHref(href) === key ? new URL(href, FBREF).pathname : `/en/stathead/matchup/teams/${key}/`;
   var COMP_LINK = 'a[href*="/en/comps/"]';
   var compIdOfHref = (href) => (String(href || "").match(/\/en\/comps\/(\d+)\//) || [])[1] || null;
+
+  // src/adapters/fbref/fonts.js
+  var FONT_PLACES = "html, body, .stats_table";
 
   // src/adapters/fbref/kick-off.js
   function kickOffOf(node) {
@@ -1647,7 +1654,7 @@
     tr.fd-mb-row td, tr.fd-mb-row th { box-shadow: inset 0 -2px 0 #1565c0; background-color: #e3f0ff !important; }
     /* Room for the split: the columns that matter least while games are opened beside the table. */
     ${SPARE_COLUMNS.map((column3) => `body.fd-mb-compact table ${column3}`).join(", ")} { display: none !important; }
-    #fd-mb { position: fixed; left: 20px; bottom: 20px; z-index: ${LAYER.matchBrowser}; font: 13px sans-serif; color: ${COLOR.panelGreen};
+    #fd-mb { position: fixed; left: 20px; bottom: 20px; z-index: ${LAYER.matchBrowser}; font: 13px var(--fd-font, sans-serif); color: ${COLOR.panelGreen};
         background: #fff; border: 2px solid ${COLOR.panelGreen}; border-radius: 8px; box-shadow: 0 6px 14px rgba(0,0,0,.25);
         max-width: 340px; padding: 10px 12px; }
     #fd-mb .fd-mb-h { font-weight: bold; margin-bottom: 4px; }
@@ -1932,10 +1939,10 @@
   }
 
   // src/domain/hidden-names/settings-section.js
-  function hiddenNamesSection({ apply }) {
+  function hiddenNamesSection({ apply: apply2 }) {
     const change = (e) => {
       switchHiding(e.target.checked);
-      apply();
+      apply2();
     };
     return [
       el("h4", {}, "Team names"),
@@ -3205,7 +3212,7 @@
     #fd-watchlist-trigger .fd-badge {
         position: absolute; top: -2px; right: -2px; min-width: 20px; height: 20px;
         padding: 0 5px; box-sizing: border-box; border-radius: 10px;
-        background: ${COLOR.gold}; color: ${COLOR.text}; font: bold 11px/20px sans-serif; text-align: center;
+        background: ${COLOR.gold}; color: ${COLOR.text}; font: bold 11px/20px var(--fd-font, sans-serif); text-align: center;
     }
     #fd-watchlist-trigger .fd-badge[hidden] { display: none; }
 
@@ -3213,7 +3220,7 @@
         position: fixed; bottom: 90px; right: 20px; width: 360px; max-height: 60vh;
         background: #fff; border: 2px solid ${COLOR.panelGreen}; border-radius: 8px;
         box-shadow: 0 8px 16px rgba(0,0,0,0.2); z-index: ${LAYER.watchlist};
-        display: none; flex-direction: column; font-family: sans-serif;
+        display: none; flex-direction: column; font-family: var(--fd-font, sans-serif);
         font-size: 13px; overflow: hidden;
     }
     #fd-saved-list-panel.open { display: flex; }
@@ -3734,12 +3741,12 @@ ${sourceOf(x)}` };
       show(res.games);
       return res;
     }
-    function apply() {
+    function apply2() {
       if (xgSettings().show !== "off" && !games && !loading2) return load(infosAtLoad);
       render();
       return null;
     }
-    return { render, load, apply };
+    return { render, load, apply: apply2 };
   }
 
   // src/domain/xg/xg-ui/h2h-card.js
@@ -3770,9 +3777,10 @@ ${sourceOf(x)}` };
 #fd-xg .fd-xg-c.fd-top b{outline:2px solid ${COLOR.power}}
 #fd-xg .fd-xg-diff{font-size:12px;color:${COLOR.quiet}}
 #fd-xg .fd-xg-diff b[data-sign="home"]{color:${COLOR.panelGreen}}#fd-xg .fd-xg-diff b[data-sign="away"]{color:${COLOR.awayBetter}}
-#fd-xg .fd-xg-pick{border-left:3px solid ${COLOR.power};border-radius:5px;background:#f6f5fe;padding:4px 8px;font-size:12px;line-height:1.35}
+#fd-xg .fd-xg-pick{border-left:3px solid ${COLOR.power};border-radius:5px;background:${COLOR.pickTint};padding:4px 8px;font-size:12px;line-height:1.35}
 #fd-xg .fd-xg-pick small{display:block;color:${COLOR.quiet};text-transform:uppercase;letter-spacing:.04em;font-size:11px}
 #fd-xg .fd-xg-pick .fd-ev-up{color:${COLOR.panelGreen}}#fd-xg .fd-xg-pick .fd-ev-dn{color:${COLOR.red}}
+#fd-xg .fd-xg-picks{display:flex;flex-direction:column;gap:4px}
 #fd-xg .fd-xg-foot{margin-top:6px;font-size:12px}
 #fd-xg .fd-xg-note{${NOTE}}
 #fd-xg .fd-xg-wrong{${WRONG}}
@@ -3876,11 +3884,12 @@ ${sourceOf(x)}` };
       ev
     );
   }
-  function card(box2, match, x, { star, below }) {
+  function card(box2, match, x, { star, pick, below }) {
     const { game: g, p } = x;
     const d = xgDiff(x);
     const fav = p.length === 3 ? p.indexOf(Math.max(...p)) : -1;
     const when = g.status || kickOffPart(match, g.t);
+    if (pick) pick.grade(g.status === "FT" && !g.note ? x.score : null);
     box2.replaceChildren(
       top(`xG ${match.home} vs ${match.away}`, match, star),
       el(
@@ -3896,7 +3905,7 @@ ${sourceOf(x)}` };
         teamsPart(match, x),
         cells2(["1", "X", "2"], p, "fd-xg-1x2", fav),
         cells2(["O2.5", "BTTS"], [g.o25, g.btts], "fd-xg-goals"),
-        pickPart(g.pick)
+        el("span", { class: "fd-xg-picks" }, pickPart(g.pick), pick ? pick.element : "")
       ),
       el(
         "div",
@@ -3920,6 +3929,7 @@ ${sourceOf(x)}` };
     const note = (text3, look2 = "fd-xg-note") => box2.replaceChildren(
       top(match ? ["xG ", el("span", { class: homeClass(true) }, match.home), ` vs ${match.away}`] : "xG (xGaura)", match, more.star),
       el("p", { class: look2 }, text3),
+      more.pick ? el("div", { class: "fd-xg-grid" }, more.pick.element) : "",
       more.below || ""
     );
     if (!match) {
@@ -5347,6 +5357,7 @@ ${sourceOf(x)}` };
     "oddsSettings",
     "keptOdds",
     "xgSettings",
+    "pageFont",
     "worldfootballSettings",
     "worldfootballLists",
     "teamNames",
@@ -5467,6 +5478,42 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
     ];
   }
 
+  // src/pages/page-font.js
+  var FONTS = {
+    default: { label: "Default" },
+    inter: { label: "Inter", name: "Inter", ask: "css2?family=Inter:wght@400..700&display=swap" },
+    droid: { label: "Droid Sans", name: "Droid Sans", ask: "css?family=Droid+Sans:400,700&display=swap" }
+  };
+  var chosen = () => read("pageFont").font;
+  function styleOf({ name, ask: ask3 }) {
+    if (!name) return "";
+    return `@import url("https://fonts.googleapis.com/${ask3}");
+    :root { --fd-font: "${name}"; }
+    ${FONT_PLACES} { font-family: "${name}", sans-serif !important; }`;
+  }
+  var apply = () => addStyles("fd-page-font", styleOf(FONTS[chosen()]));
+  function usePageFont() {
+    apply();
+    onChange("pageFont", apply);
+  }
+  function fontSection() {
+    const change = (e) => {
+      write("pageFont", { font: e.target.value });
+      apply();
+    };
+    const options = Object.entries(FONTS).map(([key, { label: label2 }]) => el("option", { value: key, selected: key === chosen() }, label2));
+    return [
+      el("h4", {}, "Page"),
+      el(
+        "div",
+        { class: "fd-row" },
+        el("span", { class: "fd-label" }, "Font:"),
+        el("select", { class: "fd-font", title: "The font of FBref’s pages and of the script’s boxes", on: { change } }, options)
+      ),
+      el("p", { class: "fd-hint" }, "Default leaves FBref’s font. The others are loaded from Google Fonts.")
+    ];
+  }
+
   // src/pages/settings-view.js
   function settingsView({ version, rerender, applyOdds, applyXg = () => {
   }, applyNames, back, onImported }) {
@@ -5476,6 +5523,7 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
       oddsSection({ rerender, applyOdds }),
       xgSection({ applyXg }),
       hiddenNamesSection({ apply: applyNames }),
+      fontSection(),
       placesSection(rerender),
       backupSection({ version, onImported }),
       el("div", { class: "fd-row fd-apart" }, button("← Back to watchlist", back, { class: "fd-small-btn" }))
@@ -7089,6 +7137,7 @@ ${worldfootballStyles(D, t, g)}
   function runDaily({ version }) {
     const pageDate = getPageDate();
     if (!pageDate) return;
+    usePageFont();
     addStyles(
       "fd-daily-css",
       WATCHLIST_CSS + DIALOG_CSS + ODDS_CSS + HISTORY_CSS + AHEAD_CSS + XG_COLUMNS_CSS + HIDDEN_NAMES_CSS + MATCH_BROWSER_CSS
@@ -7290,6 +7339,78 @@ ${worldfootballStyles(D, t, g)}
       { source: "FBref", utc: game.utc },
       { source: "xGaura", utc: keptXgKickOff({ ...game, utc: game.utc || odds && odds.utc }) }
     ]);
+  }
+
+  // src/domain/meetings-summary/over-under.js
+  var ORDINARY = 2.69;
+  var PULL = 20;
+  var CLEAR2 = 0.55;
+  function chanceOver(line2, goals) {
+    let chance = Math.exp(-goals);
+    let upTo = chance;
+    for (let n2 = 1; n2 < line2; n2++) {
+      chance *= goals / n2;
+      upTo += chance;
+    }
+    return 1 - upTo;
+  }
+  function overUnder(meetings2, date) {
+    const totals = meetings2.filter((m) => m.goals && m.dateStr < date).map(({ goals: [home, away] }) => home + away);
+    const games = totals.length;
+    if (!games) return null;
+    const sum = totals.reduce((a, b) => a + b, 0);
+    const expected = (sum + PULL * ORDINARY) / (games + PULL);
+    const over = Object.fromEntries([1.5, 2.5, 3.5].map((line2) => [line2, chanceOver(line2, expected)]));
+    const pick = over[2.5] >= CLEAR2 ? "over" : 1 - over[2.5] >= CLEAR2 ? "under" : null;
+    return { games, average: sum / games, expected, over, pick };
+  }
+
+  // src/domain/meetings-summary/goals-pick.js
+  var GOALS_PICK_CSS = `
+.fd-goals-pick{border-left:3px solid ${COLOR.panelGreen};border-radius:5px;background:${COLOR.pickTint};padding:4px 8px;font-size:12px;line-height:1.35;cursor:help}
+.fd-goals-pick small{display:block;color:${COLOR.quiet};text-transform:uppercase;letter-spacing:.04em;font-size:11px}
+#fd-form .fd-goals-pick{width:fit-content;margin-top:8px}
+`;
+  var percent = (chance) => `${Math.round(chance * 100)}%`;
+  function hint2({ games, average, expected, over }) {
+    return [
+      `Average of ${games} earlier ${games === 1 ? "meeting" : "meetings"}: ${average.toFixed(2)} goals`,
+      `Pulled towards an ordinary match (2.69): ${expected.toFixed(2)}; the fewer meetings, the more`,
+      `Over 1.5: ${percent(over[1.5])} · over 2.5: ${percent(over[2.5])} · over 3.5: ${percent(over[3.5])}`,
+      "A second opinion: on past matches such a pick was right about as often as the odds said, not more."
+    ].join("\n");
+  }
+  function goalsPick(table2, date) {
+    addStyles("fd-goals-pick-css", GOALS_PICK_CSS);
+    const element = el("span", { class: "fd-goals-pick" });
+    let final = null;
+    function verdict2(pick) {
+      if (!final || !pick) return "H2H average";
+      const isOver = final[0] + final[1] > 2.5;
+      return pick === "over" === isOver ? "H2H correct ✓" : "H2H wrong ×";
+    }
+    function draw() {
+      const found2 = overUnder(matchHistory(table2).meetings, date);
+      element.hidden = !found2;
+      if (!found2) return;
+      const { over, pick } = found2;
+      element.title = hint2(found2);
+      element.replaceChildren(
+        el("small", {}, verdict2(pick)),
+        ...pick === "over" ? [el("b", {}, "Over 2.5"), ` ${percent(over[2.5])}`] : [],
+        ...pick === "under" ? [el("b", {}, "Under 2.5"), ` ${percent(1 - over[2.5])}`] : [],
+        ...pick ? [] : [`No clear pick (over 2.5: ${percent(over[2.5])})`]
+      );
+    }
+    draw();
+    onHistoryChange(draw);
+    return {
+      element,
+      grade(score) {
+        final = score;
+        draw();
+      }
+    };
   }
 
   // src/domain/meetings-summary/average.js
@@ -7768,8 +7889,12 @@ ${worldfootballStyles(D, t, g)}
       console.error("[FBref Tools] Venue Record failed:", err);
     }
     const day2 = game && game.date ? matchDayPart(table2, game.date) : null;
-    showXgCard(box2, game, { star: matchupStar(game, table2), below: day2 }).catch((err) => console.warn("[FBref Tools] xGaura card:", err));
+    const pick = game && game.date ? goalsPick(table2, game.date) : null;
+    showXgCard(box2, game, { star: matchupStar(game, table2), pick, below: day2 }).catch(
+      (err) => console.warn("[FBref Tools] xGaura card:", err)
+    );
     showSummary({ box: form, table: table2 });
+    if (pick && !pick.element.isConnected) form.append(pick.element);
     if (day2 && !day2.isConnected) form.append(day2);
   }
 
@@ -7793,6 +7918,7 @@ ${worldfootballStyles(D, t, g)}
     refreshTabs();
   }
   function runMatchup() {
+    usePageFont();
     const start = () => {
       registerTabs();
       mountTabs();
@@ -7962,7 +8088,7 @@ ${worldfootballStyles(D, t, g)}
   }
 
   // src/main.js
-  var VERSION = "3.27.1";
+  var VERSION = "3.29.0";
   var WORLDFOOTBALL_PAGES = { test: (p) => WORLDFOOTBALL_DAY_PAGES.test(p) || WORLDFOOTBALL_H2H_PAGES.test(p) };
   var MODULES = [
     { name: "Daily Match Watchlist", host: "fbref.com", pages: DAILY_PAGES, run: () => runDaily({ version: VERSION }) },

@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.29.0 — 2026-12-30
+
+- ⚙️ **Font**: *Default* (off), *Inter* or *Droid Sans*, for FBref's pages and the script's boxes.
+- Tests: 415 → 417.
+
+## 3.28.0 — 2026-12-30
+
+- Head-to-head pages: an **over/under pick** from the head-to-head average, under xGaura's own pick, and graded after the match like it.
+- Tests: 409 → 415.
+
 ## 3.27.1 — 2026-12-30
 
 - A small point from SonarQube Cloud in 3.27.0; nothing you can see.

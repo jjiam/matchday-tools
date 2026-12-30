@@ -103,6 +103,8 @@ export const ITEMS = {
     }),
     // Which xG columns: 'full' = HxG, AxG, xGdiff; 'basic' = HxG, AxG; 'diff' = xGdiff; 'off' = none (and nothing is asked from xGaura)
     xgSettings: settings({ show: ['full', oneOf('full', 'basic', 'diff', 'off')] }),
+    // The font of FBref's pages; 'default' = FBref's own
+    pageFont: settings({ font: ['default', oneOf('default', 'inter', 'droid')] }),
     worldfootballSettings: settings({ include: [true, flag] }),
     placeSettings: settings({ osm: [true, flag] }),
     matchBrowser: settings({ on: [false, flag] }),

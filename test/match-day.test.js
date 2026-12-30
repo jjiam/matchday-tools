@@ -86,7 +86,7 @@ test('⚙️ xG off: the message is under the average', async () => {
     const { page, errors } = await open(ctx, 'https://fbref.com' + NEVER_MET, { before: off });
     await settled(page, 400);
     assert.equal(await words(page), NOT_READ);
-    assert.equal(await page.locator('#fd-form > .fd-h2h-avg + #fd-day').count(), 1);
+    assert.equal(await page.locator('#fd-form > .fd-h2h-avg ~ #fd-day').count(), 1);
     assert.deepEqual(errors, []);
     await ctx.close();
 });

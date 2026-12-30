@@ -19,6 +19,7 @@ export const COLOR = {
     // Model figures and the power number; the away side is better
     power: '#6b3fb0',
     awayBetter: '#a8431a',
+    pickTint: '#f6f5fe', // behind a pick
     // Text, and less important text (both readable on white: 16:1 and 6.7:1)
     text: '#222',
     quiet: '#5c5c5c',
@@ -87,7 +88,8 @@ export const paperPanel = (id, t) => `
         ${id} .fd-title { margin: 0 0 12px; padding: 0; line-height: 24px; ${titleLook(panelGreens(t.dark))}
                          border: 0; background: none; }`;
 
-export const FONT = 'system-ui,sans-serif';
+// The page's chosen font (pages/page-font.js), else the computer's.
+export const FONT = 'var(--fd-font,system-ui),sans-serif';
 
 // z-index, lowest first
 export const LAYER = {
