@@ -123,7 +123,7 @@ test('older meetings count in the analysis, marked WF; unticking the box leaves 
     // Turning it off goes back to FBref only and redoes the analysis.
     await page.locator('#fd-wf input[type=checkbox]').uncheck();
     assert.match(await page.locator('.fd-parsed').textContent(), /Parsed 16 matches\./);
-    assert.match(await page.locator('.fd-results-area, #fd-results-area').textContent(), /No records found/);
+    assert.match(await page.locator('.fd-results-area, #fd-results-area').textContent(), /Exact no\. 13: no matches/);
     assert.equal((await gmGet(page, 'fbt_worldfootballSettings')).include, false);
     assert.deepEqual(errors, []);
     await ctx.close();
@@ -393,7 +393,7 @@ test('review: swapping the teams changes whose wins they are', async () => {
     await page.fill('#fd-input', '20');
     await page.click('#fd-analyze-exact-btn');
     const card = page.locator('.fd-team-card', { hasText: te1 });
-    assert.match(await card.textContent(), /1 Wins/);
+    assert.equal(await card.locator('.fd-wtext').textContent(), '1');
     await ctx.close();
 });
 

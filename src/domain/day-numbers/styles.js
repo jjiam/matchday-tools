@@ -1,108 +1,76 @@
-import { addStyles, buttonColours, panelGreens, paperPanel } from '../../infrastructure/dom/index.js';
+import { addStyles, buttonCss, cardCss, labelCss, panelGreens } from '../../infrastructure/dom/index.js';
 import { worldfootballStyles } from '../past-meetings/index.js';
 
 // All rules are scoped to the panel (plus the date badge), so nothing else on the page changes.
 export function injectStyles(t) {
     const D = '#fd-dashboard';
     const g = panelGreens(t.dark);
-    const button = buttonColours(g);
     addStyles(
         'fd-style',
-        `${paperPanel(D, t)}
-        ${D} { line-height: 1.45; }
-
-        /* Header + help text */
-        ${D} .fd-title { margin-bottom: 6px; }
-        ${D} .fd-help { margin: 0 0 10px; font-size: 12px; color: ${t.muted}; }
-        ${D} .fd-help strong { color: ${t.text}; }
-        ${D} .fd-help code { background: ${t.subtle}; color: ${t.text}; padding: 0 3px; border-radius: 2px; font-size: 12px; }
-        ${D} .fd-parsed { margin: 0 0 14px; font-size: 12px; color: ${t.muted}; }
-        ${D} .fd-parsed strong { color: ${t.text}; }
-${worldfootballStyles(D, t, g)}
-        ${D} .fd-src { display: inline-block; font-size: 10px; font-weight: bold; line-height: 1.4; padding: 0 4px; border-radius: 2px;
-                       background: ${g.soft}; color: ${g.softText}; }
-        ${D} .fd-team-a { color: ${t.teamA} !important; font-weight: bold; }
-        ${D} .fd-team-b { color: ${t.teamB} !important; font-weight: bold; }
-
-        /* Input row: wide box, two buttons on the right */
-        ${D} .fd-controls { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
-        ${D} #fd-input { flex: 1; min-width: 120px; font: inherit; font-size: 15px; font-weight: bold; padding: 10px 14px;
-                         border: 1px solid ${t.border}; border-radius: 4px; background: ${t.bg}; color: ${t.text}; }
-        ${D} #fd-input::placeholder { color: ${t.muted}; font-weight: normal; }
-        ${D} #fd-input:focus, ${D} button:focus-visible { outline: 2px solid ${t.accent}; outline-offset: 1px; }
-        ${D} .fd-btn { font: inherit; font-size: 14px; font-weight: bold; padding: 10px 18px; border-radius: 4px;
-                       cursor: pointer; border: 1px solid ${g.line}; white-space: nowrap; }
-        ${D} .fd-btn:focus-visible { outline-color: ${g.fill}; }
-        ${D} .fd-primary { ${button.solid} }
-        ${D} .fd-primary:hover { background: ${g.fillHover}; border-color: ${g.fillHover}; }
-        ${D} .fd-secondary { ${button.soft} }
-        ${D} .fd-secondary:hover { background: ${g.softHover}; }
-
-        /* Results box */
-        ${D} #fd-results-area { background: ${t.subtle}; padding: 16px; border-radius: 4px; font-size: 13px;
-                                border: 1px solid ${t.border}; border-left: 5px solid ${t.border}; }
-        ${D} #fd-results-area.fd-has-results { border-left-color: ${t.accent}; }
-        ${D} .fd-idle { color: ${t.muted}; font-style: italic; }
-        ${D} .fd-mode { font-size: 14px; margin-bottom: 10px; }
-        ${D} .fd-error { color: ${t.loss}; font-weight: bold; }
+        `${cardCss(D, t)}
+        ${buttonCss(D, t)}
+        ${D} p { margin: 0; }
         ${D} .fd-muted { color: ${t.muted}; }
-        ${D} .fd-tiny { font-size: 11px; }
+        ${D} .fd-parsed { margin-bottom: 4px; font-size: 12px; color: ${t.muted}; }
+        ${D} .fd-parsed strong { color: ${t.text}; }
+        ${D} .fd-team-a { color: ${t.teamA}; font-weight: bold; }
+        ${D} .fd-team-b { color: ${t.teamB}; font-weight: bold; }
+${worldfootballStyles(D, t, g)}
+        ${labelCss(`${D} .fd-src`, t)}
 
-        /* Inner box holding the cards, details and history */
-        ${D} .fd-inner { background: ${t.bg}; border: 1px solid ${t.border}; border-radius: 4px; padding: 12px; margin-bottom: 10px; }
-        ${D} .fd-label { font-size: 11px; color: ${t.muted}; margin-bottom: 8px; text-transform: uppercase; letter-spacing: .5px; }
+        /* The day, and what to do with it */
+        ${D} .fd-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+        ${D} .fd-controls label { margin: 0; }
+        ${D} #fd-input { width: 48px; height: 24px; padding: 0 8px; font: inherit; font-weight: bold;
+                         border: 1px solid ${t.muted}; border-radius: 4px; background: ${t.bg}; color: ${t.text}; }
+        ${D} #fd-input:focus, ${D} button:focus-visible { outline: 2px solid ${t.accent}; outline-offset: 1px; }
+        ${D} .fd-help { font-size: 12px; color: ${t.muted}; }
+        ${D} .fd-help[open] { flex-basis: 100%; }
+        ${D} .fd-help summary { color: ${g.title}; cursor: pointer; }
+        ${D} .fd-help strong { color: ${t.text}; }
 
-        /* Team cards: full width, stacked */
-        ${D} .fd-cards { display: grid; gap: 8px; font-size: 13px; }
-        ${D} .fd-team-card { cursor: pointer; padding: 8px 10px; background: ${t.subtle}; border: 1px solid ${t.border};
-                             border-left: 4px solid var(--team); border-radius: 4px; }
-        ${D} .fd-team-card:hover { border-color: ${t.accent}; border-left-color: var(--team); }
-        ${D} .fd-team-card.fd-open { background: ${t.headBg}; }
+        /* Records: a table without a frame, a row for each team */
+        ${D} .fd-cards { display: grid; grid-template-columns: minmax(0, max-content) repeat(4, max-content); }
+        ${D} .fd-cards-head, ${D} .fd-team-card { display: contents; }
+        ${D} .fd-cards-head > span, ${D} .fd-team-card > span { padding: 4px 16px 4px 0; border-bottom: 1px solid ${t.border}; text-align: right; }
+        ${D} .fd-cards-head > :first-child, ${D} .fd-team-card > :first-child { text-align: left; }
+        ${D} .fd-cards-head { font-size: 12px; color: ${t.muted}; }
+        ${D} .fd-team-card { cursor: pointer; }
+        ${D} .fd-team-card:hover > span, ${D} .fd-team-card.fd-open > span { background: ${t.headBg}; }
         ${D} .fd-team-name { font-weight: bold; color: var(--team); }
-        ${D} .fd-click-hint { float: right; font-size: 11px; color: ${t.muted}; }
+        ${D} .fd-click-hint { font-size: 12px; color: ${g.title}; text-decoration: underline; }
         ${D} .fd-wtext { color: ${t.win}; }
         ${D} .fd-dtext { color: ${t.draw}; }
         ${D} .fd-ltext { color: ${t.loss}; }
+        ${D} .fd-advice { margin-top: 8px; }
 
-        /* Sub-boxes: date details and history */
-        ${D} .fd-box { margin-top: 10px; background: ${t.bg}; border: 1px solid ${t.border}; border-radius: 4px; padding: 12px; }
-        ${D} .fd-box-title { font-size: 12px; color: ${t.muted}; margin-bottom: 8px; }
-        ${D} .fd-box-title.fd-caps { font-size: 11px; text-transform: uppercase; letter-spacing: .5px; }
-
-        ${D} .fd-cols { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
-        ${D} .fd-col { background: ${t.subtle}; border: 1px solid ${t.border}; border-top: 3px solid var(--res);
-                       border-radius: 4px; padding: 8px; min-height: 60px; }
-        ${D} .fd-col-title { font-size: 11px; text-transform: uppercase; letter-spacing: .5px; color: var(--res);
-                             margin-bottom: 6px; font-weight: bold; }
-        ${D} .fd-col-item { font-size: 12px; padding: 4px 0; border-bottom: 1px dashed ${t.border}; }
-        ${D} .fd-col-item:last-child { border-bottom: 0; }
-        ${D} .fd-col-item strong { color: ${t.text}; }
+        /* The dates of a team */
+        ${D} .fd-box { margin-top: 12px; }
+        ${D} .fd-box-title { font-size: 12px; color: ${t.muted}; }
+        ${D} .fd-cols { display: flex; flex-wrap: wrap; gap: 8px 24px; }
+        ${D} .fd-col { min-width: 160px; }
+        ${D} .fd-col-title { padding: 4px 0; border-bottom: 1px solid ${t.border}; font-size: 12px; font-weight: bold; color: var(--res); }
+        ${D} .fd-col-item { padding: 4px 0; border-bottom: 1px solid ${t.border}; font-size: 12px; }
         ${D} .fd-power-mark::before { content: '←'; }
-        ${D} .fd-power-mark { margin-left: 5px; color: ${t.loss}; font-size: 17px; font-weight: bold; line-height: 1; cursor: help; }
+        ${D} .fd-power-mark { margin-left: 4px; color: ${t.loss}; font-size: 16px; font-weight: bold; line-height: 1; cursor: help; }
         ${D} .fd-col-score { color: var(--res); font-weight: bold; }
         ${D} .fd-col-w { --res: ${t.win}; }
         ${D} .fd-col-d { --res: ${t.draw}; }
         ${D} .fd-col-l { --res: ${t.loss}; }
 
-        /* Compact history grid: DATE | TEAMS | SCORE */
-        ${D} .fd-hist-scroll { max-height: 260px; overflow-y: auto; }
-        ${D} .fd-hist { display: grid; grid-template-columns: 90px minmax(0, max-content) 48px minmax(0, 1fr); column-gap: 14px; align-items: center; }
-        ${D} .fd-hist > div { font-size: 12px; padding: 4px 0; border-bottom: 1px solid ${t.border}; }
-        ${D} .fd-hist .fd-hhead { position: sticky; top: 0; background: ${t.bg}; z-index: 1; font-size: 10px;
-                                  font-weight: bold; color: ${t.muted}; text-transform: uppercase; }
-        ${D} .fd-hist .fd-teams { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        /* The meetings: date, home, score, away, venue */
+        ${D} .fd-hist-scroll { max-height: 280px; margin-top: 12px; overflow: auto; }
+        ${D} .fd-hist { display: grid; grid-template-columns: repeat(5, max-content); }
+        ${D} .fd-hist > div { padding: 4px 16px 4px 0; border-bottom: 1px solid ${t.border}; }
+        ${D} .fd-hist .fd-hhead { position: sticky; top: 0; z-index: 1; background: ${t.bg}; font-size: 12px; font-weight: normal; color: ${t.muted}; }
         ${D} .fd-hist .fd-score { text-align: right; font-weight: bold; }
+        ${D} .fd-hist .fd-hhead.fd-score { font-weight: normal; }
         ${D} .fd-hist .fd-date { font-variant-numeric: tabular-nums; }
-        ${D} .fd-hist .fd-venue { color: ${t.muted}; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        ${D} .fd-won { color: ${t.win}; font-weight: bold; }
-        ${D} .fd-drawn { color: ${t.draw}; }
-        ${D} .fd-lost { color: ${t.muted}; }
+        ${D} .fd-hist .fd-venue { color: ${t.muted}; }
+        ${D} .fd-won { font-weight: bold; }
 
-        /* Advice line */
-        ${D} .fd-advice { background: ${t.bg}; padding: 10px; border: 1px solid ${t.border}; border-radius: 4px; font-size: 13px; }
-
-        .fd-badge { display: inline-block; margin-left: 5px; padding: 0 4px; font-size: 10px; font-weight: bold;
-                    line-height: 15px; vertical-align: 1px; white-space: nowrap; border-radius: 2px;
+        .fd-badge { display: inline-block; margin-left: 4px; padding: 0 4px; font-size: 12px; font-weight: normal;
+                    line-height: 16px; vertical-align: 1px; white-space: nowrap; border-radius: 4px;
                     background: ${t.headBg}; color: ${t.text}; border: 1px solid ${t.border}; }
     `,
     );

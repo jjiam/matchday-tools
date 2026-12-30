@@ -8,6 +8,7 @@
 - `npm run check` runs everything the `test` check does, except that `dist/` is up to date: run `npm run build` for that.
 - **A change of how something looks**: show the owner a picture before building it, change only what was asked, and run
   `npm run compare`: it lists everything that moved, changed size or looks different.
+- **How it looks: `docs/design.md`** (sizes, card, buttons, messages, labels). New parts follow it; `npm run lint` checks the sizes.
 - How the code is organised, and which module may use which: `docs/architecture.md` (`npm run lint` checks it).
 - Measuring: `npm run metrics` (SonarQube Cloud), `npm run mutate -- src/<file>.js` (do the tests notice faults),
   `npm run coverage`. Decisions behind them: `docs/code-quality.md`, `docs/test-quality.md`.

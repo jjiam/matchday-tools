@@ -92,7 +92,7 @@ Only what is shown changes: FBref's cells keep their text, so odds, xG, saved ma
 
 On head-to-head pages everything that tells who plays is hidden: the heading, the browser's tab, FBref's table, tabs and
 crests, the grounds, form (also the opponents of the last results), xG, the average, Day Numbers and Astro. The eye is in the box,
-beside OTHER FIXTURES. A match shown there is shown on the day's matches too, and the other way round.
+beside *Other fixtures*. A match shown there is shown on the day's matches too, and the other way round.
 
 Still to be seen: the names in an address (of the page, and at the bottom of the browser when you point at a link), for a moment
 while the page loads, and on worldfootball and xGaura, which are other sites.
@@ -105,13 +105,13 @@ The number after them is the **Form score**: the last 5 results as one number, n
 loss 0; weights 0.12, 0.16, 0.20, 0.24, 0.28 from old to new). 0.50 is average; it is green from 0.60, red below 0.40, grey
 between. It describes the results: it doesn't look at the opponents and doesn't predict the next game.
 Its odds are clickable like those on the day's matches page and in the watchlist: one pick per game, shared by all three.
-**OTHER FIXTURES** (top right of the box) opens the day's matches page for the game's date; in the match browser's second tab it
+**Other fixtures** (beside the heading) opens the day's matches page for the game's date; in the match browser's second tab it
 shows that day on the matches page side instead.
 The ☆ beside the odds saves the game in the 📋 watchlist, the same as the ☆ on the day's matches. It is there when the page was opened
 from the day's matches; otherwise the script can't tell under which name the watchlist would have the game.
 Beside it, **xG <home> vs <away>** shows xGaura's view of the game: xG, 1 · X · 2, over 2.5, both teams to score,
 the model pick with odds and EV, and xGdiff (from the same xGaura list as the xG columns; hidden when ⚙️ xG is Off).
-Its top right shows the game's odds (1 · X · 2 · 1X · 12 · X2) as already fetched for the day's matches page; under
+Under its title are the game's odds (1 · X · 2 · 1X · 12 · X2) as already fetched for the day's matches page; under
 Recent form, **Head-to-head average** gives each team's goals per game over the meetings in FBref's table. When the worldfootball meetings for the pair are saved, a second figure with the older meetings is shown beside FBref's own, in the scorebox and in this block (green bar; the DD panel's *Include older matches* box switches it). When FBref has no meeting of the two teams, FBref's column stays empty and the worldfootball figures keep their place at the side.
 
 Open the head-to-head page from the day's matches (the game's **Head-to-Head** link): that saves both teams' FBref
@@ -221,7 +221,7 @@ host's matches that are. worldfootball's meetings don't count. Nothing is saved.
 - **⚡ 3** = three past meetings on the match's own day and month (its power date), in other years; hovering names the years. A match in
   the watchlist gets ⚡ too. **✓ 52** = 52 past meetings, none on that day.
 - **Power no. 27** (the day of the page): the team that holds the match's power number: on the 27th of any month it has won and never lost
-  to the other. **Palermo 3W 1D** = 3 wins, 1 draw; hovering lists them. **–** = nobody holds it. It is what *Analyze Exact Date* shows.
+  to the other. **Palermo 3W 1D** = 3 wins, 1 draw; hovering lists them. **–** = nobody holds it. It is what *Exact day* in Day Numbers shows.
 - Both count worldfootball's and FBref's meetings, merged and checked as on the head-to-head page. FBref's come from its head-to-head
   page of the match, read once in 5 days (or kept when you open it). When FBref answers "too many requests", nothing is asked for an hour.
 - **⚠** = this match only: its two lists don't match (a click opens the head-to-head page, to decide), or it isn't in worldfootball's list of the day, its page didn't come, or has no past meetings. The next one is
@@ -381,7 +381,7 @@ src/
   infrastructure/
     storage/              items.js: everything saved, and what a good value is; storage.js: read, write, start, purge
     http/                 requests to other sites; in-turn.js: one tab at a time
-    dom/                  page helpers, dates, kick-off times, the panels' theme; look.js: shared colours, layers, styles
+    dom/                  page helpers, dates, kick-off times, the panels' theme; look.js: shared colours, layers, styles; design.js: card, buttons, messages
 test/
   unit.test.js          pure functions (no browser)
   panel-texts.test.js   what the panels say and decide, without a page

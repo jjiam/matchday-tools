@@ -214,6 +214,30 @@ for (const [colour, users] of usedIn)
     if (users.size > 1 || look.includes(`'${colour}'`))
         problems.push(`${colour} is written in ${[...users].join(' and ')}: colours that are shared belong in ${LOOK}`);
 
+// The scales of docs/design.md, in the files that have been moved over to it.
+const DESIGNED = [
+    'infrastructure/dom/design.js',
+    'pages/matchup-box.js',
+    'domain/form/form-ui/box.js',
+    'domain/meetings-summary/average.js',
+    'domain/xg/xg-ui/h2h-card.js',
+    'domain/day-numbers/match-day.js',
+    'domain/day-numbers/styles.js',
+    'domain/venue-record/styles.js',
+    'domain/past-meetings/worldfootball-ui/styles.js',
+];
+const SCALES = [
+    { what: /^font-size$/, sizes: [0, 12, 13, 14, 16, 24] },
+    { what: /^(padding|margin)(-\w+)?$|^gap$/, sizes: [0, 1, 2, 4, 8, 12, 16, 24, 32] },
+    { what: /^border-radius$/, sizes: [0, 4] },
+];
+for (const f of DESIGNED)
+    for (const [, property, value] of withoutComments(text.get(f)).matchAll(/([a-z-]+):\s*([^;{}`]+)/g)) {
+        const scale = SCALES.find(({ what }) => what.test(property));
+        const wrong = scale && [...value.matchAll(/([\d.]+)px/g)].map(([, n]) => Number(n)).filter(n => !scale.sizes.includes(n));
+        if (wrong && wrong.length) problems.push(`${f}: ${property}: ${value.trim()} is not on the scale of docs/design.md`);
+    }
+
 // docs/architecture.md says where each thing you can do happens.
 const architecture = readFileSync(path.join(src, '../docs/architecture.md'), 'utf8');
 for (const [, file] of architecture.matchAll(/`((?:pages|domain|astro|match-browser|adapters|shared|infrastructure)\/[\w/-]+\.js)`/g))

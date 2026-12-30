@@ -1,7 +1,7 @@
 // The box above the history table on head-to-head pages. This file makes the frame, works out which game the page is about,
 // and puts the parts in: recent form, xGaura's card,
 // the head-to-head average and the match's day numbers; and the Venue Record box below it. What a part shows is its own business.
-import { COLOR, LIGHT_PAPER, addStyles, el, localDate, readTheme, todayISO } from '../infrastructure/dom/index.js';
+import { addStyles, cardCss, el, localDate, todayISO } from '../infrastructure/dom/index.js';
 import { FBREF, blockOf, dayPath, fullNameOfPath, historyTable, isWomenMatchup, nextGame, readUpcoming } from '../adapters/fbref/index.js';
 import { askMatchesPageToShow, isViewer } from '../match-browser/index.js';
 import { FORM_CSS, FORM_GAMES, formPart, linksOfPage } from '../domain/form/index.js';
@@ -15,8 +15,8 @@ import { HOME_TEAM_CSS } from '../shared/index.js';
 import { hideMatchupNames } from './matchup-names.js';
 import { matchupStar } from './matchup-star.js';
 
-const FRAME_CSS = `
-#fd-h2h-boxes{position:relative;left:var(--fd-shift,0);display:flex;flex-wrap:wrap;gap:12px;border:1px solid ${COLOR.line};border-top:3px solid var(--fd-accent);border-radius:6px;${LIGHT_PAPER}color:${COLOR.text};padding:6px 12px 8px;margin:10px 0;font-size:13px;max-width:1180px}
+const FRAME_CSS = `${cardCss('#fd-h2h-boxes')}
+#fd-h2h-boxes{position:relative;left:var(--fd-shift,0);max-width:calc(100% - 2*var(--fd-shift,0px));display:flex;flex-wrap:wrap;gap:12px 16px}
 `;
 
 // The game this page is about: the one opened from the day's matches (saved links), else the page's next fixture.
@@ -51,7 +51,7 @@ function gameOfPage(links, table) {
         : null;
 }
 
-// OTHER FIXTURES: the day's matches page for the game's date (FBref's own date for it, as on the page it was opened from).
+// Other fixtures: the day's matches page for the game's date (FBref's own date for it, as on the page it was opened from).
 function fixturesLink(game) {
     const date = (game && game.date) || todayISO();
     const href = FBREF + dayPath(date);
@@ -97,7 +97,6 @@ export function showMatchupBox() {
     const box = el('div', { id: 'fd-h2h-boxes' }, form);
     blockOf(table).before(box);
     alignLeft(box, table.parentElement);
-    box.style.setProperty('--fd-accent', readTheme(table).accent); // the line on top, as on the Day Numbers panel
 
     try {
         hideMatchupNames({ game, table, eyeBefore: fixtures });

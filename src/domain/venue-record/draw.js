@@ -36,5 +36,5 @@ export function recordHTML({ same, all, selected, missing, host }, teams, home =
                 ${row('All venues', lastText(all.count), all)}
                 ${selected ? row('Selected venue', matches(selected.count), selected) : ''}
             </div>
-            ${missing ? `<div class="fd-vr-note fd-muted">Not counted: ${matches(missing)} hosted by ${esc(host)}, for which FBref gives no venue.</div>` : ''}`;
+            ${missing ? `<div class="fd-vr-note fd-msg">Not counted: ${matches(missing)} hosted by ${esc(host)}, for which FBref gives no venue.</div>` : ''}`;
 }

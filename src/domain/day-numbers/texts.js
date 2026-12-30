@@ -1,8 +1,8 @@
 // What the Day Numbers panel says about a day number and its analysis: words only, no markup.
 
 const ERRORS = {
-    'not a number': '⚠️ Please enter a day number (1–31).',
-    'out of range': '⚠️ Day must be between 1 and 31.',
+    'not a number': 'Please enter a day number (1–31).',
+    'out of range': 'Day must be between 1 and 31.',
 };
 export const errorText = error => ERRORS[error];
 
@@ -21,13 +21,10 @@ export function sumText({ dd, sum, root }) {
     return sum > 9 ? `${digits} = ${sum} → ${root}` : `${digits} = ${sum}`;
 }
 
-export const recordsText = ({ mode, day }) =>
-    mode === 'exact' ? `Records on exact day ${day.dd} — ` : `Records with reduced DD sum ${day.root} — `;
+// The heading of the records: "Exact no. 29" or "Family 2".
+export const recordsText = ({ mode, day }) => (mode === 'exact' ? `Exact no. ${day.dd}` : `Family ${day.root}`);
 
-export const historyText = ({ mode, day }) =>
-    `📜 Chronological Match History (${mode === 'exact' ? `exact DD ${day.dd}` : `reduced DD sum ${day.root}`})`;
-
-// The line at the bottom, about the first team; '' without meetings.
+// The line under the records, about the first team; '' without meetings.
 export function adviceText({ mode, day, verdict }, team) {
     if (!verdict) return '';
     const when = mode === 'exact' ? `on exact day ${day.dd}` : 'on days with this reduced DD sum';

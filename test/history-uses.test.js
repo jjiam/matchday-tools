@@ -1,5 +1,5 @@
 // What the three users of match history show — the Day Numbers panel (exact, family and power dates, advice, badges), the
-// head-to-head average and the scorebox — compared with what 2.27.1 showed (fixtures/history-uses-2.27.1.json).
+// head-to-head average and the scorebox — the same numbers as 2.27.1 showed (fixtures/history-uses.json).
 // (Since 3.2.0 the page knows Sunderland v Forest without a kick-off, so its average lists the home team first.)
 // The file is a record, not a target: RECORD=1 rewrites it, only when a change on screen is wanted.
 import test, { before, after } from 'node:test';
@@ -8,7 +8,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { launch, fbrefContext, open } from './helpers/browser.js';
 
 // Recorded again in 3.21.0: the home team of the next game comes first since then (three pages); the numbers are the same.
-const FILE = new URL('./fixtures/history-uses-2.27.1.json', import.meta.url);
+const FILE = new URL('./fixtures/history-uses.json', import.meta.url);
 const WF = 'https://www.worldfootball.net';
 const H2H = '/match-report/co50/netherlands-eerste-divisie/ma12136399/fc-emmen_helmond-sport/head-to-head/';
 const PAGES = {
@@ -65,7 +65,7 @@ function collect() {
     return out;
 }
 
-test('DD numbers, averages and scorebox show what 2.27.1 showed, for every day on six pages', async () => {
+test('DD numbers, averages and scorebox show the recorded numbers, for every day on six pages', async () => {
     const now = {};
     for (const [name, [path, file, older]] of Object.entries(PAGES)) {
         const ctx = await fbrefContext(browser, { [path]: file, [WF + H2H]: 'wf-h2h-emmen-helmond.html' }, { now: '2026-12-14T09:00:00' });
