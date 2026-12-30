@@ -104,15 +104,14 @@ test('kept results are shown without asking FBref again', async () => {
     await ctx.close();
 });
 
-test('OTHER FIXTURES links to the day of the game', async () => {
+test('Other fixtures links to the day of the game', async () => {
     const ctx = await withKeptForm();
     const { page, errors } = await open(ctx, 'https://fbref.com' + MATCHUP);
     const { date } = (await gmGet(page, 'fbt_teamLinks'))['19538871/47c64c55'];
-    // OTHER FIXTURES replaces the small "last 5…" line: the day's matches page for the game's date
+    // Other fixtures replaces the small "last 5…" line: the day's matches page for the game's date
     const fixtures = page.locator('#fd-form .fd-form-h a.fd-form-fixtures');
     assert.equal(await fixtures.textContent(), 'Other fixtures');
-    assert.equal(await fixtures.innerText(), 'OTHER FIXTURES');
-    assert.equal(await fixtures.evaluate(a => getComputedStyle(a).textTransform), 'uppercase');
+    assert.equal(await fixtures.innerText(), 'Other fixtures');
     assert.equal(await fixtures.getAttribute('href'), 'https://fbref.com/en/matches/' + date);
     assert.equal(await page.locator('#fd-form > .fd-form-h small').count(), 0);
     assert.deepEqual(errors, []);

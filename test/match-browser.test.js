@@ -222,7 +222,7 @@ test('a trip to worldfootball and back: the matches page says the tab is away, t
     assert.deepEqual([...viewer.errors, ...opener.errors], []);
 });
 
-test('OTHER FIXTURES in the second tab shows that day on the matches page; the second tab stays', async () => {
+test('Other fixtures in the second tab shows that day on the matches page; the second tab stays', async () => {
     const { viewer, opener } = await pair();
     await opener.page.waitForFunction(() => /second tab: visible/.test(document.querySelector('#fd-mb')?.textContent || ''), null, {
         timeout: 8000,
@@ -239,7 +239,7 @@ test('OTHER FIXTURES in the second tab shows that day on the matches page; the s
     assert.match(viewer.page.url(), /matchup\/teams\/69d84c29/, 'the second tab did not move');
 });
 
-test('OTHER FIXTURES with no matches page listening: the second tab goes to the day itself and does not act as a second matches page', async () => {
+test('Other fixtures with no matches page listening: the second tab goes to the day itself and does not act as a second matches page', async () => {
     const ctx = await fbrefContext(browser, ROUTES, NOW);
     const viewer = await open(ctx, 'https://fbref.com/en/matches/#match-browser');
     await viewer.page.goto(`https://fbref.com${MATCHUP}`);

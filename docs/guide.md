@@ -92,7 +92,7 @@ Only what is shown changes: FBref's cells keep their text, so odds, xG, saved ma
 
 On head-to-head pages everything that tells who plays is hidden: the heading, the browser's tab, FBref's table, tabs and
 crests, the grounds, form (also the opponents of the last results), xG, the average, Day Numbers and Astro. The eye is in the box,
-beside OTHER FIXTURES. A match shown there is shown on the day's matches too, and the other way round.
+beside Other fixtures. A match shown there is shown on the day's matches too, and the other way round.
 
 Still to be seen: the names in an address (of the page, and at the bottom of the browser when you point at a link), for a moment
 while the page loads, and on worldfootball and xGaura, which are other sites.
@@ -105,7 +105,7 @@ The number after them is the **Form score**: the last 5 results as one number, n
 loss 0; weights 0.12, 0.16, 0.20, 0.24, 0.28 from old to new). 0.50 is average; it is green from 0.60, red below 0.40, grey
 between. It describes the results: it doesn't look at the opponents and doesn't predict the next game.
 Its odds are clickable like those on the day's matches page and in the watchlist: one pick per game, shared by all three.
-**OTHER FIXTURES** (top right of the box) opens the day's matches page for the game's date; in the match browser's second tab it
+**Other fixtures** (top right of the box) opens the day's matches page for the game's date; in the match browser's second tab it
 shows that day on the matches page side instead.
 The ☆ beside the odds saves the game in the 📋 watchlist, the same as the ☆ on the day's matches. It is there when the page was opened
 from the day's matches; otherwise the script can't tell under which name the watchlist would have the game.
@@ -152,6 +152,18 @@ Under each table: the chart's time (UTC) and Ascendant. Only the title sits abov
 
 **Positions** (folded) lists each chart's planets and the four angles — ASC, MC, DSC (ASC + 180°), IC (MC + 180°) —
 with their whole-sign house. **← Back** returns to the first page.
+
+**Aspect graph** (beside *← Back*, on both boards) opens a popup with the linked planets of T, T60 and T90, side by side. **Helping** shows
+conjunctions, sextiles and trines in green, **Hard** squares and oppositions in red, orb ≤ 5°.
+
+- *Linked:* an occupant with a ruler, or two rulers, of the houses in the table. Two planets that only stand in them are not.
+- *Columns:* a planet is under the team in whose house it stands (1, 2 home; 7, 8 away), else under the team whose house it rules. *Neutral*: it
+  stands in the 10th or 4th, or rules houses of both teams or of neither.
+- *Lines:* very thick up to 1° from exact, thick up to 2°, thin up to 3°, thin and dashed up to 5°. The orb is on the line; pointing at it says
+  whether the aspect is applying or separating. Under a planet: its houses, and its Sripati strength.
+- **△ Team** (Helping) or **T-square Team** (Hard): three planets all linked with each other, at least two of them under that team.
+- It shows a pattern, not a tip: on 3,348 Premier League and Championship matches (2022–2026) teams with a △ at T didn't win reliably more often
+  than their odds said (35.5% against 32.7%, ±4.3).
 
 **WS(T) = SP(T60)** beside a chart's title: that whole-sign chart is the same as that Sripati chart. Every whole-sign chart is compared
 with every Sripati chart, and the mark is on both boards. The same = the same planets, and the same ruler in the same house, in all six
@@ -203,7 +215,7 @@ matches (no box when the teams have never met). It says "venue" and "matches", a
 - **Selected venue:** for a ground that had another name. Click its rows in FBref's table, then FBref's own button **Show Only
   Selected Rows**: the rows left are counted, whatever their venue. **Show All Rows** takes this row away. It works on the *All
   Matches* tab. (FBref marks picked rows with the class `rowSum` and the table with `isolate`.)
-- **🧪 Weighted** (experimental): the same matches in percent, newer ones counting more. The weights fall evenly from the newest match
+- **Weighted (experimental)**: the same matches in percent, newer ones counting more. The weights fall evenly from the newest match
   to the oldest, which counts 3/7 as much; for 5 matches they are the Form score's (0.28, 0.24, 0.20, 0.16, 0.12). By order, not by
   age. Each percentage is rounded, so three of them can add up to 99 or 101.
 
@@ -352,12 +364,13 @@ src/
   astro/
     ephemeris.js          loads @swisseph/browser from jsDelivr; whole-sign chart for 7 planets
     significators.js      Tables of Significators and Significator Aspects (rulers, aspects, merge, sort)
+    aspect-links.js       the aspect graph: which planets are linked, how strongly, whom they speak for
     same-charts.js        which whole-sign charts are the same as which Sripati charts
     sripati.js            Sripati houses
     zodiac.js             signs, degrees, houses
     geo.js                where a match was played: look-up order
     place-store.js        your fixes and the places found
-    panel/                Astro tab: next game, kick-off, UTC offset; place-form.js: location and its fix; the board;
+    panel/                Astro tab: next game, kick-off, UTC offset; place-form.js: location and its fix; the board; graph.js, graph-layout.js: the aspect graph;
                           Places settings
   match-browser/        ⇆ Match browser: channel name, allowed pages, split check
     session.js            what the matches page knows of the second tab, and what follows from it

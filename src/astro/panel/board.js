@@ -7,6 +7,7 @@ import { wholeSignChart, SWE_VERSION } from '../ephemeris.js';
 import { significatorTable, mergeAspects, MAX_ORB } from '../significators.js';
 import { sripatiTable, signDegree } from '../sripati.js';
 import { sameCharts } from '../same-charts.js';
+import { openAspectGraph } from './graph.js';
 import { MINUTE, homeClass, womenBadge } from '../../shared/index.js';
 
 const num = (x, d = 4) => (typeof x === 'number' && Number.isFinite(x) ? x.toFixed(d) : '—');
@@ -97,6 +98,8 @@ const momentsText = (utc, according) => {
 
 const actions = (...buttons) => el('div', { class: 'fa-actions' }, ...buttons);
 const backButton = back => button('← Back', back, { class: 'fa-btn' });
+const graphButton = what =>
+    button('Aspect graph', () => openAspectGraph(what), { class: 'fa-btn', title: 'Which planets help or hinder each team' });
 
 // ── Page 2: whole signs ──
 
@@ -190,6 +193,7 @@ export function showWholeSignBoard(page, { game, utc, according, lat, lon, back,
             page.querySelector('.fa-actions').replaceWith(
                 actions(
                     backButton(back),
+                    graphButton({ charts, names, system: 'Whole sign' }),
                     button('Sripati →', () => sripati(charts), { class: 'fa-btn fa-solid fa-next' }),
                 ),
             );
@@ -248,6 +252,6 @@ export function showSripatiBoard(page, { game, charts, according, back, swap }) 
                 ),
             ),
         ),
-        actions(backButton(back)),
+        actions(backButton(back), graphButton({ charts: sr, names, system: 'Sripati' })),
     );
 }

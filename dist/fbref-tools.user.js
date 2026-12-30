@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         FBref Tools — Daily Watchlist + Day Numbers
 // @namespace    http://tampermonkey.net/
-// @version      3.26.0
+// @version      3.27.1
 // @description  FBref daily pages: match watchlist with odds, xG and power dates. FBref head-to-head pages: Day Numbers (with older meetings from worldfootball.net) and the Astro board.
 // @author       AI Collaborator
 // @homepageURL  https://github.com/jjiam/matchday-tools
@@ -427,8 +427,8 @@
     }
   }
   function grainURL(shade, alpha) {
-    const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 ${shade} 0 0 0 0 ${shade} 0 0 0 0 ${shade} 0 0 0 ${alpha} 0'/></filter><rect width='100%' height='100%' filter='url(#n)'/></svg>`;
-    return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+    const svg2 = `<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 ${shade} 0 0 0 0 ${shade} 0 0 0 0 ${shade} 0 0 0 ${alpha} 0'/></filter><rect width='100%' height='100%' filter='url(#n)'/></svg>`;
+    return `url("data:image/svg+xml,${encodeURIComponent(svg2)}")`;
   }
 
   // src/infrastructure/dom/look.js
@@ -531,27 +531,48 @@
     .fd-ask .fd-ask-buttons button { padding: 6px 14px; font-family: ${FONT}; cursor: pointer; ${buttonLook().soft} }
     .fd-ask .fd-ask-buttons .fd-ask-yes { ${buttonLook().solid} }
 `;
+  function overPage(box2, onLeave) {
+    const onKey = (e) => {
+      if (e.key !== "Escape") return;
+      e.stopPropagation();
+      onLeave();
+    };
+    const overlay = el("div", { class: "fd-ask-overlay", on: { click: (e) => e.target === overlay && onLeave() } }, box2);
+    document.addEventListener("keydown", onKey, true);
+    document.body.append(overlay);
+    return () => {
+      document.removeEventListener("keydown", onKey, true);
+      overlay.remove();
+    };
+  }
   function ask({ title, body, yes, no = "Not now" }) {
     return new Promise((resolve) => {
       const done = (answer) => {
-        document.removeEventListener("keydown", onKey, true);
-        overlay.remove();
+        remove();
         resolve(answer);
-      };
-      const onKey = (e) => {
-        if (e.key === "Escape") {
-          e.stopPropagation();
-          done(false);
-        }
       };
       const go = button(yes, () => done(true), { class: "fd-ask-yes" });
       const buttons = el("div", { class: "fd-ask-buttons" }, no ? button(no, () => done(false), { class: "fd-ask-no" }) : null, go);
       const box2 = el("div", { class: "fd-ask", role: "dialog", "aria-modal": "true" }, el("h3", {}, ...title), ...body, buttons);
-      const overlay = el("div", { class: "fd-ask-overlay", on: { click: (e) => e.target === overlay && done(false) } }, box2);
-      document.addEventListener("keydown", onKey, true);
-      document.body.append(overlay);
+      const remove = overPage(box2, () => done(false));
       go.focus();
     });
+  }
+  var POPUP_CSS = `
+    .fd-popup { position: relative; box-sizing: border-box; width: fit-content; max-width: 96vw; max-height: 92vh; margin: 4vh auto 0; padding: 16px 20px;
+        overflow: auto; border-radius: 10px; background: #fff; box-shadow: 0 10px 40px rgba(0,0,0,.35); }
+    .fd-popup button { padding: 3px 12px; font-family: inherit; cursor: pointer; ${buttonLook().soft} }
+    .fd-popup button.fd-popup-main { ${buttonLook().solid} }
+    .fd-popup button.fd-popup-close { position: absolute; top: 8px; right: 12px; padding: 4px; border: 0; background: none; color: ${COLOR.quiet}; font-size: 16px; }
+`;
+  function popup(body, name) {
+    addStyles("fd-popup-css", DIALOG_CSS + POPUP_CSS);
+    const close = button("✕", () => remove(), { class: "fd-popup-close", title: "Close" });
+    const remove = overPage(
+      el("div", { class: "fd-popup", role: "dialog", "aria-modal": "true", "aria-label": name }, close, body),
+      () => remove()
+    );
+    close.focus();
   }
 
   // src/infrastructure/dom/tabs.js
@@ -1008,11 +1029,11 @@
     const old = [...row4.querySelectorAll(`:scope > .${cls}`)];
     if (old.length === columns.length) return old;
     old.forEach((cell) => cell.remove());
-    return columns.map((column2) => {
+    return columns.map((column3) => {
       const cell = document.createElement(heading2 || isHeaderRow(row4) ? "th" : "td");
       cell.className = cls;
-      if (heading2) asHeading(cell, column2);
-      onNew(cell, column2);
+      if (heading2) asHeading(cell, column3);
+      onNew(cell, column3);
       row4.append(cell);
       return cell;
     });
@@ -1124,10 +1145,10 @@
     };
   };
   function readHistory(table2) {
-    const matches2 = playedRows(table2).map(matchOfRow);
-    const teams = [...new Set(matches2.flatMap((m) => [m.home, m.away]))];
+    const matches3 = playedRows(table2).map(matchOfRow);
+    const teams = [...new Set(matches3.flatMap((m) => [m.home, m.away]))];
     const t = teams.length ? teams : namesWithoutMeetings(table2);
-    return { matches: matches2, teams: [t[0] || "Home Team", t[1] || "Away Team"] };
+    return { matches: matches3, teams: [t[0] || "Home Team", t[1] || "Away Team"] };
   }
   function groundOn(table2, date) {
     for (const row4 of table2.querySelectorAll("tbody tr")) {
@@ -1278,7 +1299,7 @@
   };
   var chain = Promise.resolve();
   function askFBref(ready, fn) {
-    const turn = async () => {
+    const turn2 = async () => {
       const wait = ready() ? 0 : lastRequest() + GAP - Date.now();
       if (wait > 0) await sleep(Math.min(wait, GAP));
       const got = ready();
@@ -1287,7 +1308,7 @@
       noteRequest();
       return fn();
     };
-    const run = chain.then(() => inTurn("fbref-tools:team-pages", turn));
+    const run = chain.then(() => inTurn("fbref-tools:team-pages", turn2));
     chain = run.catch(() => {
     });
     return run;
@@ -1498,7 +1519,7 @@
       openTab: () => openTab2(),
       dismiss: () => redraw2(dismissSteps(now)),
       steps: () => redraw2(askForSteps(now)),
-      off: () => turn(false)
+      off: () => turn2(false)
     });
     function redraw2(next) {
       now = next;
@@ -1513,7 +1534,7 @@
     }
     const channel = typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel(CHANNEL);
     const send = (message) => channel && channel.postMessage({ from: "opener", ...message });
-    let count3 = 0;
+    let count4 = 0;
     const waiting = /* @__PURE__ */ new Map();
     const heard = {
       pong: (m) => change(answered(now, m, Date.now())),
@@ -1521,7 +1542,7 @@
         clearTimeout(waiting.get(n2));
         waiting.delete(n2);
       },
-      // "OTHER FIXTURES" in the second tab: show that day here.
+      // "Other fixtures" in the second tab: show that day here.
       day({ url }) {
         if (!isDayUrl(url)) return;
         send({ type: "dayack" });
@@ -1555,7 +1576,7 @@
       setTimeout(() => change(notify(now, "")), NOTICE);
     }
     function sendLink(url) {
-      const n2 = ++count3;
+      const n2 = ++count4;
       const noAnswer = () => {
         waiting.delete(n2);
         now = gone(now);
@@ -1568,7 +1589,7 @@
     }
     let beat = 0;
     function ping() {
-      send({ type: "ping", n: ++count3 });
+      send({ type: "ping", n: ++count4 });
       change(forgetStale(now, Date.now()));
     }
     function startBeat() {
@@ -1586,7 +1607,7 @@
       waiting.clear();
     }
     const makeRoom = () => document.body.classList.toggle("fd-mb-compact", now.on);
-    function turn(on) {
+    function turn2(on) {
       matchBrowser.setOn(on);
       if (on) {
         const found2 = isPresent(now, Date.now());
@@ -1606,7 +1627,7 @@
     }
     return {
       isOn: () => now.on,
-      toggle: () => turn(!now.on),
+      toggle: () => turn2(!now.on),
       // the page just opened: carry on if it was left on
       start() {
         makeRoom();
@@ -1625,7 +1646,7 @@
     #fd-saved-list-panel .fd-panel-header button.fd-mb-on { background: ${COLOR.gold}; color: ${COLOR.text}; border-radius: 4px; }
     tr.fd-mb-row td, tr.fd-mb-row th { box-shadow: inset 0 -2px 0 #1565c0; background-color: #e3f0ff !important; }
     /* Room for the split: the columns that matter least while games are opened beside the table. */
-    ${SPARE_COLUMNS.map((column2) => `body.fd-mb-compact table ${column2}`).join(", ")} { display: none !important; }
+    ${SPARE_COLUMNS.map((column3) => `body.fd-mb-compact table ${column3}`).join(", ")} { display: none !important; }
     #fd-mb { position: fixed; left: 20px; bottom: 20px; z-index: ${LAYER.matchBrowser}; font: 13px sans-serif; color: ${COLOR.panelGreen};
         background: #fff; border: 2px solid ${COLOR.panelGreen}; border-radius: 8px; box-shadow: 0 6px 14px rgba(0,0,0,.25);
         max-width: 340px; padding: 10px 12px; }
@@ -1768,18 +1789,18 @@
       return found2;
     }
     function coverText(node) {
-      const around = node.parentElement;
-      const shown3 = around.closest(mute) ? muted : swap(node.data);
-      const covered = around.classList.contains(COVER);
+      const around2 = node.parentElement;
+      const shown3 = around2.closest(mute) ? muted : swap(node.data);
+      const covered = around2.classList.contains(COVER);
       if (shown3 === node.data) {
-        if (covered) uncover(around);
+        if (covered) uncover(around2);
         return;
       }
       if (covered) {
-        around.setAttribute(SHOWN, shown3);
+        around2.setAttribute(SHOWN, shown3);
         return;
       }
-      const { fontSize, lineHeight } = getComputedStyle(around);
+      const { fontSize, lineHeight } = getComputedStyle(around2);
       const cover = document.createElement("span");
       cover.className = COVER;
       cover.setAttribute(SHOWN, shown3);
@@ -2575,7 +2596,7 @@
   // src/domain/odds/odds-ui/columns.js
   var COLUMNS = OUTCOMES.map(({ label: label2, tip }, i) => ({ label: label2, tip: tip + (i >= 3 ? " — calculated from the 1X2 prices" : "") }));
   function createOddsColumns({ infoOf: infoOf2, onPick }) {
-    function place(row4, heading2) {
+    function place2(row4, heading2) {
       const onNew = (cell, { label: label2 }) => {
         if (cell.tagName !== "TD") return;
         cell.addEventListener("click", () => {
@@ -2595,9 +2616,9 @@
           t.querySelectorAll(".fd-odds-col").forEach((c) => c.remove());
           return;
         }
-        t.querySelectorAll("thead tr").forEach((tr) => place(tr, true));
+        t.querySelectorAll("thead tr").forEach((tr) => place2(tr, true));
         t.querySelectorAll("tbody tr").forEach((tr) => {
-          const cells3 = place(tr, false);
+          const cells3 = place2(tr, false);
           const info = infoOf2(tr);
           const odds = info ? oddsForInfo(info) : null;
           cells3.forEach((c, i) => {
@@ -3004,8 +3025,8 @@
     });
     return out;
   }
-  function powerMark({ date, count: count3 }) {
-    const title = `Power date ${date}: ${count3} match${count3 === 1 ? "" : "es"} on that day in the head-to-head`;
+  function powerMark({ date, count: count4 }) {
+    const title = `Power date ${date}: ${count4} match${count4 === 1 ? "" : "es"} on that day in the head-to-head`;
     return el("span", { class: "fd-power", title }, "⚡");
   }
   function matchItem(m, { today, picked, hiding, onPick, onRemove, onNames }) {
@@ -3102,7 +3123,7 @@
         )
       );
     }
-    function matches2(list2, today) {
+    function matches3(list2, today) {
       if (!list2.length) return el("div", { class: "fd-empty" }, "No matches saved.", el("br"), "Click the ☆ on any row to add one.");
       const picked = selectedOdds();
       const hiding = isHiding();
@@ -3122,7 +3143,7 @@
     }
     function render(list2 = loadWatchlist()) {
       const today = todayISO();
-      const content = view === "settings" ? [settings3()] : [strip(), matches2(list2, today)].flat();
+      const content = view === "settings" ? [settings3()] : [strip(), matches3(list2, today)].flat();
       redraw(panel, view, header(list2, today), el("div", { class: "fd-panel-body" }, content));
     }
     return {
@@ -3329,8 +3350,8 @@
 #fd-form{flex:1 1 380px;min-width:300px}
 #fd-form .fd-form-h{display:flex;justify-content:space-between;gap:12px;margin-bottom:6px;${titleLook()}}
 #fd-form .fd-form-h small{${NOTE}}
-#fd-form .fd-form-h a.fd-form-fixtures{font:normal 11px/1.6 ui-monospace,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase;color:${COLOR.panelGreen};text-decoration:none}
-#fd-form .fd-form-h a.fd-form-fixtures:hover{color:${COLOR.panelGreen};text-decoration:underline}
+#fd-form .fd-form-h a.fd-form-fixtures{font-size:12px;font-weight:normal;color:${COLOR.panelGreen};text-decoration:underline}
+#fd-form .fd-form-h a.fd-form-fixtures:hover{color:${COLOR.panelGreenHover}}
 #fd-form .fd-form-h .fd-eye{margin:-3px 0 0 auto}
 #fd-form .fd-form-row{display:flex;align-items:center;gap:10px;padding:4px 0;border-top:1px solid ${COLOR.rowLine}}
 #fd-form .fd-form-team{min-width:190px;max-width:260px}
@@ -3648,7 +3669,7 @@ ${sourceOf(x)}` };
     let loading2 = null;
     let infosAtLoad = [];
     const paired = /* @__PURE__ */ new Map();
-    function place(row4, heading2, columns) {
+    function place2(row4, heading2, columns) {
       const onNew = (cell, { label: label2 }) => cell.setAttribute("data-col", label2);
       const cells3 = extraCells(row4, { cls: "fd-xg-col", columns, heading: heading2, onNew });
       row4.append(...cells3);
@@ -3684,9 +3705,9 @@ ${sourceOf(x)}` };
         return;
       }
       scheduleTables().forEach((t) => {
-        t.querySelectorAll("thead tr").forEach((tr) => place(tr, true, cols));
+        t.querySelectorAll("thead tr").forEach((tr) => place2(tr, true, cols));
         t.querySelectorAll("tbody tr").forEach((tr) => {
-          const cells3 = place(tr, false, cols);
+          const cells3 = place2(tr, false, cols);
           const info = infoOf2(tr);
           const x = info ? pairing(info) : null;
           cells3.forEach((c, i) => fill2(c, content(cols[i].label, x, info)));
@@ -4306,7 +4327,11 @@ ${sourceOf(x)}` };
         house,
         designate: DESIGNATE[house],
         midpoint: signDegree(mid),
-        planets: placed.filter((x) => x.at.house === house).map((x) => ({ name: x.p.name, text: `${x.p.name} (${pct2(x.at.strength)}${x.at.sandhi ? ", sandhi" : ""})` })),
+        planets: placed.filter((x) => x.at.house === house).map((x) => ({
+          name: x.p.name,
+          strength: x.at.strength,
+          text: `${x.p.name} (${pct2(x.at.strength)}${x.at.sandhi ? ", sandhi" : ""})`
+        })),
         ruler: {
           name,
           retro,
@@ -4328,6 +4353,290 @@ ${sourceOf(x)}` };
     return charts.flatMap(
       (ws) => charts.filter((sp) => chartText(ws.rows) === chartText(sp.sripati.rows)).map((sp) => ({ ws: ws.label, sp: sp.label, text: `WS(${ws.label}) = SP(${sp.label})` }))
     );
+  }
+
+  // src/astro/aspect-links.js
+  var KIND = { Conjunction: "helping", Sextile: "helping", Trine: "helping", Square: "hard", Opposition: "hard" };
+  var TEAM = { 1: "home", 2: "home", 7: "away", 8: "away" };
+  function sideOf({ occupies, rules }) {
+    if (occupies) return TEAM[occupies] || "neutral";
+    const teams = new Set(rules.map((house) => TEAM[house]).filter(Boolean));
+    return teams.size === 1 ? [...teams][0] : "neutral";
+  }
+  function rolesOf(rows) {
+    const roles = /* @__PURE__ */ new Map();
+    const roleOf = (name) => {
+      if (!roles.has(name)) roles.set(name, { name, occupies: null, rules: [], strength: null });
+      return roles.get(name);
+    };
+    for (const { house, planets, ruler } of rows) {
+      for (const planet of planets) Object.assign(roleOf(planet.name || planet), { occupies: house, strength: planet.strength ?? null });
+      const role = roleOf(ruler.name);
+      role.rules.push(house);
+      role.strength ?? (role.strength = ruler.strength ?? null);
+    }
+    for (const role of roles.values()) role.side = sideOf(role);
+    return roles;
+  }
+  var STEPS = [1, 2, 3];
+  var strengthOf = (orb) => STEPS.filter((limit) => orb > limit).length + 1;
+  function aspectLinks(chart, rows, kind) {
+    const roles = rolesOf(rows);
+    const links = aspectsOf(chart).filter(({ a, b, type }) => {
+      const [one, other] = [roles.get(a), roles.get(b)];
+      return KIND[type] === kind && one && other && (one.rules.length > 0 || other.rules.length > 0);
+    }).map(({ a, b, type, orb, applying }) => ({ a, b, type, orb, applying, strength: strengthOf(orb) }));
+    const linked = new Set(links.flatMap(({ a, b }) => [a, b]));
+    return { planets: [...roles.values()].filter(({ name }) => linked.has(name)), links };
+  }
+  function trianglesOf({ planets, links }) {
+    const isLinked = (p, q) => links.some(({ a, b }) => a === p.name && b === q.name || a === q.name && b === p.name);
+    const teams = /* @__PURE__ */ new Set();
+    planets.forEach(
+      (p, i) => planets.slice(i + 1).forEach(
+        (q, k) => planets.slice(i + k + 2).forEach((r) => {
+          if (!isLinked(p, q) || !isLinked(q, r) || !isLinked(p, r)) return;
+          for (const team of ["home", "away"]) if ([p, q, r].filter(({ side }) => side === team).length >= 2) teams.add(team);
+        })
+      )
+    );
+    return [...teams];
+  }
+
+  // src/astro/panel/graph-layout.js
+  var WIDTH = 440;
+  var RADIUS = 19;
+  var COLUMN = { home: { x: 84, bow: 30 }, neutral: { x: 220, bow: 14 }, away: { x: 356, bow: -30 } };
+  var TOP = 62;
+  var STEP = 88;
+  var BOTTOM = 62;
+  var LABEL = { width: 56, height: 18 };
+  var TEXT = { width: 96, height: 28 };
+  var SIDES = ["home", "neutral", "away"];
+  var heightFor = (graphs) => {
+    const most = Math.max(3, ...graphs.flatMap(({ planets }) => SIDES.map((s) => planets.filter((p) => p.side === s).length)));
+    return TOP + (most - 1) * STEP + BOTTOM;
+  };
+  function column({ planets, alone }, side, height) {
+    const { x, bow } = COLUMN[side];
+    const n2 = planets.length;
+    return planets.map(({ name }, i) => {
+      const part = n2 === 1 ? alone : i / (n2 - 1);
+      const out = n2 < 3 ? 0 : bow * (1 - 2 * (2 * part - 1) ** 2);
+      const y = TOP + part * (height - TOP - BOTTOM);
+      return { name, x: x + out, y, textY: n2 > 1 && i === 0 ? y - 38 : y + 34 };
+    });
+  }
+  var overlap = (p, q) => Math.max(0, Math.min(p.x + p.width, q.x + q.width) - Math.max(p.x, q.x)) * Math.max(0, Math.min(p.y + p.height, q.y + q.height) - Math.max(p.y, q.y));
+  var around = (x, y, { width, height }) => ({ x: x - width / 2, y: y - height / 2, width, height });
+  var place = (columns, height) => new Map(columns.flatMap((list2, i) => column(list2, SIDES[i], height)).map((node) => [node.name, node]));
+  function distance(point, from, to) {
+    const [dx, dy] = [to.x - from.x, to.y - from.y];
+    const along = Math.min(1, Math.max(0, ((point.x - from.x) * dx + (point.y - from.y) * dy) / (dx * dx + dy * dy)));
+    return Math.hypot(point.x - from.x - along * dx, point.y - from.y - along * dy);
+  }
+  var turn = (p, q, r) => Math.sign((q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x));
+  var cross = ([a, b], [c, d]) => turn(a, b, c) !== turn(a, b, d) && turn(c, d, a) !== turn(c, d, b);
+  function trouble(nodes, links) {
+    const lines = links.map(({ a, b }) => [nodes.get(a), nodes.get(b)]);
+    let sum = 0;
+    lines.forEach((line2, i) => {
+      for (const node of nodes.values()) {
+        if (line2.includes(node)) continue;
+        if (distance(node, ...line2) < RADIUS + 6) sum += 10;
+        if (distance({ x: node.x, y: node.textY + 3 }, ...line2) < TEXT.height / 2 + 4) sum += 3;
+      }
+      for (const other of lines.slice(i + 1)) if (!line2.some((end) => other.includes(end)) && cross(line2, other)) sum += 2;
+    });
+    return sum;
+  }
+  var orders = (list2) => list2.length < 2 ? [list2] : list2.flatMap((first) => orders(list2.filter((other) => other !== first)).map((rest) => [first, ...rest]));
+  var waysOf = (planets) => planets.length === 1 ? [0.5, 1, 0].map((alone) => ({ planets, alone })) : orders(planets).map((order) => ({ planets: order, alone: 0 }));
+  function bestPlaces({ planets, links }, height) {
+    const [home, neutral, away] = SIDES.map((side) => waysOf(planets.filter((planet) => planet.side === side)));
+    let best = null;
+    for (const h of home)
+      for (const n2 of neutral)
+        for (const a of away) {
+          const nodes = place([h, n2, a], height);
+          const score = trouble(nodes, links);
+          if (!best || score < best.score) best = { nodes, score };
+          if (!score) return nodes;
+        }
+    return best.nodes;
+  }
+  function layout({ planets, links }, height) {
+    const nodes = bestPlaces({ planets, links }, height);
+    const taken = [...nodes.values()].flatMap(({ x, y, textY }) => [
+      around(x, y, { width: 2 * RADIUS, height: 2 * RADIUS }),
+      around(x, textY + 3, TEXT)
+    ]);
+    const lines = links.map((link) => {
+      const [from, to] = [nodes.get(link.a), nodes.get(link.b)];
+      const places = [0.5, 0.42, 0.58, 0.34, 0.66, 0.27, 0.73].map((t) => {
+        const [x, y] = [from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t];
+        const box2 = around(x, y, LABEL);
+        return { x, y, box: box2, covered: taken.reduce((sum, other) => sum + overlap(box2, other), 0) };
+      });
+      const least = Math.min(...places.map(({ covered }) => covered));
+      const best = places.find(({ covered }) => covered === least);
+      taken.push(best.box);
+      return { link, from, to, label: { x: best.x, y: best.y } };
+    });
+    return { nodes, lines };
+  }
+
+  // src/astro/panel/graph.js
+  var GLYPH = { Sun: "☉", Moon: "☽", Mercury: "☿", Venus: "♀", Mars: "♂", Jupiter: "♃", Saturn: "♄" };
+  var SIGN = { Conjunction: "☌", Sextile: "⚹", Trine: "△", Square: "□", Opposition: "☍" };
+  var PAGES = [
+    { kind: "helping", name: "Helping", signs: "☌ conjunction · ⚹ sextile · △ trine", mark: "△" },
+    { kind: "hard", name: "Hard", signs: "□ square · ☍ opposition", mark: "T-square" }
+  ];
+  var STRENGTHS = [
+    ["very strong", "up to 1°"],
+    ["strong", "up to 2°"],
+    ["medium", "up to 3°"],
+    ["weak", "3° to 5°"]
+  ];
+  var GRAPH_CSS = `
+    .fa-graph { width: 1364px; max-width: 100%; color: ${COLOR.text}; font-size: 13px; }
+    .fa-graph h3 { margin: 0 28px 10px 0; ${titleLook()} }
+    .fa-graph h3 small { margin-left: 8px; ${NOTE} }
+    .fa-graph .fa-graph-pages { display: flex; gap: 8px; margin-bottom: 10px; }
+    .fa-graph .fa-graph-charts { display: flex; flex-wrap: wrap; gap: 14px; }
+    .fa-graph .fa-graph-chart { flex: 1 1 320px; max-width: ${WIDTH + 2}px; box-sizing: border-box; border: 1px solid ${COLOR.line}; border-radius: 4px; overflow: hidden; }
+    .fa-graph .fa-graph-title { min-height: 18px; padding: 6px 10px; border-bottom: 1px solid ${COLOR.rowLine}; font-weight: bold; }
+    .fa-graph .fa-graph-mark { margin-left: 8px; padding: 0 8px; border-radius: 9px; background: ${COLOR.panelGreen}; color: #fff; font-size: 11px; line-height: 17px; white-space: nowrap; display: inline-block; }
+    .fa-graph .fa-graph-teams { display: grid; grid-template-columns: 168fr 104fr 168fr; padding: 6px 0; font-size: 12px; text-align: center; color: ${COLOR.panelGreen}; font-weight: bold;
+        background: linear-gradient(to right, ${COLOR.greenTint} 0 38.18%, #fff 38.18% 61.82%, ${COLOR.greenTint} 61.82%); }
+    .fa-graph svg { display: block; width: 100%; height: auto; font-family: inherit; }
+    .fa-graph .fa-zone { fill: ${COLOR.greenTint}; }
+    .fa-graph .fa-line { stroke: ${COLOR.panelGreen}; stroke-linecap: round; }
+    .fa-graph .fa-line-1 { stroke-width: 7px; } .fa-graph .fa-line-2 { stroke-width: 4.5px; } .fa-graph .fa-line-3 { stroke-width: 2.5px; }
+    .fa-graph .fa-line-4 { stroke-width: 1.5px; stroke-dasharray: 5 5; }
+    .fa-graph .fa-node { fill: #fff; stroke: ${COLOR.panelGreen}; stroke-width: 2px; }
+    .fa-graph text { fill: ${COLOR.text}; text-anchor: middle; }
+    .fa-graph .fa-glyph { font-size: 20px; }
+    .fa-graph .fa-planet { font-size: 12px; font-weight: bold; }
+    .fa-graph .fa-share { font-weight: normal; }
+    .fa-graph .fa-role { font-size: 11px; fill: ${COLOR.quiet}; }
+    .fa-graph .fa-planet, .fa-graph .fa-role { paint-order: stroke; stroke: #fff; stroke-width: 4px; stroke-linejoin: round; }
+    .fa-graph .fa-orb { font-size: 11px; }
+    .fa-graph .fa-orb-box { fill: #fff; stroke: ${COLOR.line}; }
+    .fa-graph .fa-graph-legend { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: 12px; font-size: 12px; }
+    .fa-graph .fa-graph-legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .fa-graph .fa-graph-legend svg { width: 44px; }
+    .fa-graph .fa-graph-legend small { ${NOTE} }
+    .fa-graph[data-kind="hard"] .fa-line { stroke: ${COLOR.red}; }
+    .fa-graph[data-kind="hard"] .fa-graph-mark { background: ${COLOR.red}; }
+`;
+  function svg(tree) {
+    const [name, attributes, ...children] = tree;
+    const node = document.createElementNS("http://www.w3.org/2000/svg", name);
+    for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, String(value));
+    node.append(...children.map((child) => Array.isArray(child) ? svg(child) : child));
+    return node;
+  }
+  var degrees = (orb) => `${formatOrb(orb).replace(".", "°")}′`;
+  var roleText = ({ occupies, rules }) => [occupies && `in ${occupies}`, rules.length && `rules ${rules.join(", ")}`].filter(Boolean).join(" · ");
+  var strengthText = ({ strength }) => strength === null ? "" : ` ${Math.round(strength * 100)}%`;
+  var lineOf = ({ link, from, to }) => [
+    "line",
+    { x1: from.x, y1: from.y, x2: to.x, y2: to.y, class: `fa-line fa-line-${link.strength}` },
+    ["title", {}, `${link.a} ${link.type} ${link.b}, ${degrees(link.orb)}, ${link.applying ? "applying" : "separating"}`]
+  ];
+  var labelOf = ({ link, label: { x, y } }) => [
+    "g",
+    {},
+    ["rect", { x: x - 27, y: y - 9, width: 54, height: 18, rx: 4, class: "fa-orb-box" }],
+    ["text", { x, y: y + 4, class: "fa-orb" }, `${SIGN[link.type]} ${degrees(link.orb)}`]
+  ];
+  var planetOf = (planet, { x, y, textY }) => [
+    "g",
+    {},
+    ["circle", { cx: x, cy: y, r: RADIUS, class: "fa-node" }],
+    ["text", { x, y: y + 7, class: "fa-glyph" }, `${GLYPH[planet.name]}︎`],
+    ["text", { x, y: textY, class: "fa-planet" }, planet.name, ["tspan", { class: "fa-share" }, strengthText(planet)]],
+    ["text", { x, y: textY + 13, class: "fa-role" }, roleText(planet)]
+  ];
+  function drawing(graph, height) {
+    const { nodes, lines } = layout(graph, height);
+    return svg([
+      "svg",
+      { viewBox: `0 0 ${WIDTH} ${height}`, role: "img" },
+      ["rect", { x: 0, y: 0, width: 168, height, class: "fa-zone" }],
+      ["rect", { x: 272, y: 0, width: 168, height, class: "fa-zone" }],
+      ...lines.map((line2) => lineOf(line2)),
+      ...graph.planets.map((planet) => planetOf(planet, nodes.get(planet.name))),
+      ...lines.map((line2) => labelOf(line2)),
+      ...lines.length ? [] : [["text", { x: WIDTH / 2, y: height / 2, class: "fa-role" }, "No links"]]
+    ]);
+  }
+  function openAspectGraph({ charts, names, system }) {
+    addStyles("fa-graph-css", GRAPH_CSS);
+    const team = { home: names.teamA, away: names.teamB };
+    const body = el("div", { class: "fa-graph" });
+    function show(page) {
+      const graphs = charts.map(({ chart, rows }) => aspectLinks(chart, rows, page.kind));
+      const height = heightFor(graphs);
+      const chartOf = ({ label: label2, desc }, i) => el(
+        "section",
+        { class: "fa-graph-chart" },
+        el(
+          "div",
+          { class: "fa-graph-title" },
+          `${label2} (${desc})`,
+          trianglesOf(graphs[i]).map((side) => el("span", { class: "fa-graph-mark" }, `${page.mark} ${team[side]}`))
+        ),
+        el(
+          "div",
+          { class: "fa-graph-teams" },
+          el("span", {}, el("span", { class: homeClass(true) }, team.home)),
+          el("span", {}, "Neutral"),
+          el("span", {}, team.away)
+        ),
+        drawing(graphs[i], height)
+      );
+      body.dataset.kind = page.kind;
+      body.replaceChildren(
+        el(
+          "h3",
+          {},
+          "Aspect graph — ",
+          el("span", { class: homeClass(true) }, team.home),
+          ` v ${team.away}`,
+          el("small", {}, `${system} · ${page.signs}`)
+        ),
+        el(
+          "div",
+          { class: "fa-graph-pages" },
+          PAGES.map(
+            (p) => button(p.name, () => show(p), { class: p === page ? "fd-popup-main" : "", "aria-pressed": String(p === page) })
+          )
+        ),
+        el("div", { class: "fa-graph-charts" }, charts.map(chartOf)),
+        el(
+          "div",
+          { class: "fa-graph-legend" },
+          STRENGTHS.map(
+            ([word, orb], i) => el(
+              "span",
+              {},
+              svg([
+                "svg",
+                { viewBox: "0 0 44 12" },
+                ["line", { x1: 4, y1: 6, x2: 40, y2: 6, class: `fa-line fa-line-${i + 1}` }]
+              ]),
+              word,
+              el("small", {}, orb)
+            )
+          )
+        )
+      );
+    }
+    show(PAGES[0]);
+    popup(body, "Aspect graph");
   }
 
   // src/astro/panel/board.js
@@ -4399,6 +4708,7 @@ ${sourceOf(x)}` };
   };
   var actions = (...buttons) => el("div", { class: "fa-actions" }, ...buttons);
   var backButton = (back) => button("← Back", back, { class: "fa-btn" });
+  var graphButton = (what) => button("Aspect graph", () => openAspectGraph(what), { class: "fa-btn", title: "Which planets help or hinder each team" });
   function positionsBox(charts) {
     const angle = (name, lon, chart) => [
       name,
@@ -4483,6 +4793,7 @@ ${sourceOf(x)}` };
         page.querySelector(".fa-actions").replaceWith(
           actions(
             backButton(back),
+            graphButton({ charts, names, system: "Whole sign" }),
             button("Sripati →", () => sripati(charts), { class: "fa-btn fa-solid fa-next" })
           )
         );
@@ -4534,7 +4845,7 @@ ${sourceOf(x)}` };
           )
         )
       ),
-      actions(backButton(back))
+      actions(backButton(back), graphButton({ charts: sr, names, system: "Sripati" }))
     );
   }
 
@@ -4646,9 +4957,9 @@ ${sourceOf(x)}` };
   var saveGeoSettings = (patch) => write("placeSettings", { ...geoSettings(), ...patch });
   var manualPlaces = () => read("venueFixes");
   var fixFor = (venue) => manualPlaces()[vkey(venue)];
-  function setManualPlace(venue, place) {
+  function setManualPlace(venue, place2) {
     const all = manualPlaces();
-    if (place) all[vkey(venue)] = { ...place, at: Date.now() };
+    if (place2) all[vkey(venue)] = { ...place2, at: Date.now() };
     else delete all[vkey(venue)];
     write("venueFixes", all);
     const cache = read("venues");
@@ -4664,7 +4975,7 @@ ${sourceOf(x)}` };
   var keepTeam2 = (squadId, team) => keep("venueTeams", squadId, { team });
   var placeKey = (venue, squadId) => `${vkey(venue)}|${squadId || ""}`;
   var keptPlace = (key) => read("venues")[key];
-  var keepPlace = (key, place) => keep("venues", key, place);
+  var keepPlace = (key, place2) => keep("venues", key, place2);
 
   // src/astro/geo.js
   var TEAM_TTL = 90 * DAY2;
@@ -4832,9 +5143,9 @@ ${sourceOf(x)}` };
       message.className = kind ? `fa-msg fa-${kind}` : "fa-msg";
       message.textContent = text3;
     }
-    function show(place) {
-      if (place.lat !== void 0) fill2(place);
-      found2.replaceChildren(...placeParts(place));
+    function show(place2) {
+      if (place2.lat !== void 0) fill2(place2);
+      found2.replaceChildren(...placeParts(place2));
     }
     function lookUp2() {
       found2.textContent = "Looking up…";
@@ -4922,15 +5233,15 @@ ${sourceOf(x)}` };
     function calculate(straightOn = false) {
       const noTime = game.past ? "FBref has no kick-off time for this game" : "No kick-off time on FBref yet";
       if (!kickOff) return form.say(`${noTime}, so there is nothing to calculate.`, "err");
-      const place = form.coordinates();
-      if (!place) return form.say("Enter a latitude and longitude first.", "err");
+      const place2 = form.coordinates();
+      if (!place2) return form.say("Enter a latitude and longitude first.", "err");
       const according = doubtful ? kickOff.sources.join(", ") : "";
       show(wholeSign);
       showWholeSignBoard(wholeSign, {
         game,
         utc: kickOff.utc,
         according,
-        ...place,
+        ...place2,
         back: () => show(first),
         sripati: (charts) => {
           show(sripati);
@@ -5062,12 +5373,12 @@ ${sourceOf(x)}` };
     if (backup.schema > SCHEMA) throw new Error("This backup is from a newer version. Update the script first.");
     if (backup.schema !== SCHEMA) throw new Error("This backup was made before version 3.0.0 and can no longer be restored.");
     const items = Object.fromEntries(itemsIn(backup.data));
-    const count3 = (name) => Object.keys(items[name] || {}).length;
+    const count4 = (name) => Object.keys(items[name] || {}).length;
     return {
-      matches: count3("watchlist"),
-      selectedOdds: count3("selectedOdds"),
-      powerDates: count3("powerDates"),
-      leagues: count3("keptOdds"),
+      matches: count4("watchlist"),
+      selectedOdds: count4("selectedOdds"),
+      powerDates: count4("powerDates"),
+      leagues: count4("keptOdds"),
       hasKeys: !!items.oddsSettings && !!(items.oddsSettings.apiKey || items.oddsSettings.oddspapiKey),
       exportedAt: typeof backup.exportedAt === "string" ? backup.exportedAt : ""
     };
@@ -5292,12 +5603,12 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
     return digits.split("").reduce((a, b) => a + Number.parseInt(b, 10), 0);
   }
   function daysWithRoot(targetRoot) {
-    const matches2 = [];
+    const matches3 = [];
     for (let i = 1; i <= 31; i++) {
       const raw = digitSum(String(i));
-      if (reduceToRoot(raw) === targetRoot) matches2.push(i);
+      if (reduceToRoot(raw) === targetRoot) matches3.push(i);
     }
-    return matches2;
+    return matches3;
   }
   var powerLabel = (monthIndex, dd) => `${String(monthIndex + 1).padStart(2, "0")}-${String(dd).padStart(2, "0")}`;
 
@@ -5423,8 +5734,8 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
   // src/domain/past-meetings/fbref-meetings.js
   var keptFbref = (pairKey2) => read("fbrefMeetings")[pairKey2] || null;
   var allKeptFbref = () => read("fbrefMeetings");
-  function keepFbref(pairKey2, { teams, matches: matches2 }) {
-    const kept = matches2.map(({ dateStr, home, away, score }) => ({ dateStr, home, away, score }));
+  function keepFbref(pairKey2, { teams, matches: matches3 }) {
+    const kept = matches3.map(({ dateStr, home, away, score }) => ({ dateStr, home, away, score }));
     write("fbrefMeetings", { ...read("fbrefMeetings"), [pairKey2]: { at: Date.now(), teams, matches: kept } });
   }
   async function readFbref(pairKey2, path, teams) {
@@ -5593,8 +5904,8 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
   var tables = /* @__PURE__ */ new WeakMap();
   function fbrefPart(table2) {
     if (!tables.has(table2)) {
-      const { matches: matches2, teams } = readHistory(table2);
-      tables.set(table2, { teams, home: null, fbref: matches2.map(meeting).filter(Boolean) });
+      const { matches: matches3, teams } = readHistory(table2);
+      tables.set(table2, { teams, home: null, fbref: matches3.map(meeting).filter(Boolean) });
     }
     return tables.get(table2);
   }
@@ -5756,14 +6067,14 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
     });
     if ((!teams[0] || !teams[1]) && rows.length) teams = rows[0]._names;
     const ids = new Set(teams.filter(Boolean).map((x) => x.id));
-    const matches2 = rows.filter((m2) => ids.has(m2.home) && ids.has(m2.away)).map(({ _names, ...m2 }) => m2);
-    matches2.sort((x, y) => x.date < y.date ? 1 : x.date > y.date ? -1 : 0);
+    const matches3 = rows.filter((m2) => ids.has(m2.home) && ids.has(m2.away)).map(({ _names, ...m2 }) => m2);
+    matches3.sort((x, y) => x.date < y.date ? 1 : x.date > y.date ? -1 : 0);
     const m = path.match(/\/ma(\d+)\//);
     return {
       matchId: board ? board.getAttribute("data-match_id") : m ? m[1] : null,
       utc: board ? Date.parse(board.getAttribute("data-datetime") || "") || null : null,
       teams: teams.every(Boolean) ? teams : null,
-      matches: matches2,
+      matches: matches3,
       url: path
     };
   }
@@ -6018,11 +6329,11 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
     utc: next ? next.utc : null,
     women: next ? next.women : void 0
   });
-  function checkText({ byHand, reason, overlap }) {
+  function checkText({ byHand, reason, overlap: overlap2 }) {
     if (byHand) return `Accepted by you. ${reason}`;
-    if (!overlap.checked) return "No meetings in common to check; matched by team names.";
-    const differ = overlap.disagree ? `; ${overlap.disagree} differ (FBref's kept)` : "";
-    return `Checked: ${overlap.found} of FBref's ${overlap.checked} meetings in the same period match worldfootball${differ}.`;
+    if (!overlap2.checked) return "No meetings in common to check; matched by team names.";
+    const differ = overlap2.disagree ? `; ${overlap2.disagree} differ (FBref's kept)` : "";
+    return `Checked: ${overlap2.found} of FBref's ${overlap2.checked} meetings in the same period match worldfootball${differ}.`;
   }
   function includeBox({ older, include }, title, onToggle) {
     const n2 = older.length;
@@ -6121,7 +6432,7 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
 #fd-day .fd-day-holder{font-weight:bold;color:${COLOR.power}}
 `;
   var count = (list2) => ` (${list2.length} ${list2.length === 1 ? "match" : "matches"})`;
-  var lineOf = (m) => `${m.dateStr}  ${m.home} ${m.score} ${m.away}`;
+  var lineOf2 = (m) => `${m.dateStr}  ${m.home} ${m.score} ${m.away}`;
   var label = (name, list2, title) => el("span", { title }, el("b", {}, name), el("small", {}, list2.length ? count(list2) : ""));
   function holderPart(holder, home) {
     if (!holder) return el("span", { title: "Neither team has won without a loss on this day of the month" }, "–");
@@ -6147,9 +6458,9 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
     );
     const onDate = past.filter((m) => power.dates.includes(m.dateStr));
     return [
-      label(`Exact no. ${day2}`, onDay2, onDay2.map(lineOf).join("\n")),
+      label(`Exact no. ${day2}`, onDay2, onDay2.map(lineOf2).join("\n")),
       holderPart(powerNumber(past, day2, teams), home),
-      label(`Power date ${power.label}`, onDate, onDate.map(lineOf).join("\n")),
+      label(`Power date ${power.label}`, onDate, onDate.map(lineOf2).join("\n")),
       el("span", {}, onDate.length ? "" : "–")
     ];
   }
@@ -6178,13 +6489,15 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
     const older = meetings2.length - fbref.length;
     return older > 0 ? ` (${fbref.length} FBref + ${older} worldfootball)` : "";
   }
+  var count2 = (n2, one, many = `${one}s`) => `${n2} ${n2 === 1 ? one : many}`;
+  var matches = (n2) => count2(n2, "match", "matches");
   var badgeText = ({ sum, root }) => sum > 9 ? `[DD:${sum}→${root}]` : `[DD:${root}]`;
   function sumText({ dd, sum, root }) {
     const digits = String(dd).split("").join("+");
     return sum > 9 ? `${digits} = ${sum} → ${root}` : `${digits} = ${sum}`;
   }
   var recordsText = ({ mode, day: day2 }) => mode === "exact" ? `Records on exact day ${day2.dd} — ` : `Records with reduced DD sum ${day2.root} — `;
-  var historyText = ({ mode, day: day2 }) => `📜 Chronological Match History (${mode === "exact" ? `exact DD ${day2.dd}` : `reduced DD sum ${day2.root}`})`;
+  var historyText = ({ mode, day: day2 }) => `Chronological match history (${mode === "exact" ? `exact DD ${day2.dd}` : `reduced DD sum ${day2.root}`})`;
   function adviceText({ mode, day: day2, verdict: verdict2 }, team) {
     if (!verdict2) return "";
     const when = mode === "exact" ? `on exact day ${day2.dd}` : "on days with this reduced DD sum";
@@ -6217,7 +6530,7 @@ Saved: matching watchlist entries get ⚡.`;
             <strong>Click a team</strong> for its Win / Draw / Loss date details.
         </p>
         <p class="fd-parsed">
-            Parsed <strong id="fd-count">${history2.meetings.length} matches</strong><span id="fd-count-src">${sourceText(history2)}</span>.
+            Parsed <strong id="fd-count">${matches(history2.meetings.length)}</strong><span id="fd-count-src">${sourceText(history2)}</span>.
             Comparing <span class="fd-team-a ${house}">${esc(teamA)}</span> vs <span class="fd-team-b">${esc(teamB)}</span>.
             <span id="fd-power" title="Enter a DD and analyze: power date = current month + DD">Power dates found <strong>–</strong>.</span>
         </p>
@@ -6242,11 +6555,11 @@ Saved: matching watchlist entries get ⚡.`;
   var teamCard = (key, name, rec, { color, house }) => `
             <div class="fd-team-card" data-teamkey="${key}" style="--team:${color}">
                 <span class="fd-team-name ${house}">${esc(name)}</span>
-                <span class="fd-muted fd-tiny">(${rec.count} matches)</span>
+                <span class="fd-muted fd-tiny">(${matches(rec.count)})</span>
                 <span class="fd-click-hint">click for dates ▾</span><br>
-                <span class="fd-wtext">${rec.wins.length} Wins</span> •
-                <span class="fd-dtext">${rec.draws.length} Draws</span> •
-                <span class="fd-ltext">${rec.losses.length} Losses</span>
+                <span class="fd-wtext">${count2(rec.wins.length, "Win")}</span> •
+                <span class="fd-dtext">${count2(rec.draws.length, "Draw")}</span> •
+                <span class="fd-ltext">${count2(rec.losses.length, "Loss", "Losses")}</span>
             </div>`;
   function historyRow(m) {
     const cls = (team) => m.winner === "Draw" ? "fd-drawn" : m.winner === team ? "fd-won" : "fd-lost";
@@ -6261,7 +6574,7 @@ Saved: matching watchlist entries get ⚡.`;
   }
   var historyCard = (result) => `
             <div class="fd-box">
-                <div class="fd-box-title fd-caps">${historyText(result)}</div>
+                <div class="fd-box-title">${historyText(result)}</div>
                 <div class="fd-hist-scroll">
                     <div class="fd-hist">
                         <div class="fd-hhead">Date</div>
@@ -6283,7 +6596,7 @@ Saved: matching watchlist entries get ⚡.`;
             <div class="fd-mode">Input <strong>"${esc(input)}"</strong> ${modeHTML(result)}</div>
 
             <div class="fd-inner">
-                <div class="fd-label">${recordsText(result)}${result.meetings.length} total matches</div>
+                <div class="fd-label">${recordsText(result)}${count2(result.meetings.length, "total match", "total matches")}</div>
                 <div class="fd-cards">
                     ${teamCard("A", teams[0], result.records[0], { color: colors[0], house: homeClass(home === teams[0]) })}
                     ${teamCard("B", teams[1], result.records[1], { color: colors[1], house: "" })}
@@ -6296,9 +6609,9 @@ Saved: matching watchlist entries get ⚡.`;
         `;
   }
   var POWER_MARK = '<span class="fd-power-mark" role="img" aria-label="Power date" title="Power date: this month and this day"></span>';
-  var column = (title, icon, cls, list2) => `
+  var column2 = (title, cls, list2) => `
             <div class="fd-col fd-col-${cls}">
-                <div class="fd-col-title">${icon} ${title} (${list2.length})</div>
+                <div class="fd-col-title">${title} (${list2.length})</div>
                 ${list2.length ? list2.map(
     (e) => `
                     <div class="fd-col-item">
@@ -6313,13 +6626,13 @@ Saved: matching watchlist entries get ⚡.`;
     return `
             <div class="fd-box">
                 <div class="fd-box-title">
-                    📋 Date details for <span class="fd-team-${key === "A" ? "a" : "b"} ${homeClass(name === home)}">${esc(name)}</span>
+                    Date details for <span class="fd-team-${key === "A" ? "a" : "b"} ${homeClass(name === home)}">${esc(name)}</span>
                     <span class="fd-tiny">(click team again to collapse)</span>
                 </div>
                 <div class="fd-cols">
-                    ${column("Win", "✅", "w", marked(rec.wins))}
-                    ${column("Draw", "🤝", "d", marked(rec.draws))}
-                    ${column("Loss", "❌", "l", marked(rec.losses))}
+                    ${column2("Win", "w", marked(rec.wins))}
+                    ${column2("Draw", "d", marked(rec.draws))}
+                    ${column2("Loss", "l", marked(rec.losses))}
                 </div>
             </div>`;
   }
@@ -6378,7 +6691,7 @@ ${worldfootballStyles(D, t, g)}
 
         /* Inner box holding the cards, details and history */
         ${D} .fd-inner { background: ${t.bg}; border: 1px solid ${t.border}; border-radius: 4px; padding: 12px; margin-bottom: 10px; }
-        ${D} .fd-label { font-size: 11px; color: ${t.muted}; margin-bottom: 8px; text-transform: uppercase; letter-spacing: .5px; }
+        ${D} .fd-label { font-size: 12px; color: ${t.muted}; margin-bottom: 8px; }
 
         /* Team cards: full width, stacked */
         ${D} .fd-cards { display: grid; gap: 8px; font-size: 13px; }
@@ -6395,12 +6708,11 @@ ${worldfootballStyles(D, t, g)}
         /* Sub-boxes: date details and history */
         ${D} .fd-box { margin-top: 10px; background: ${t.bg}; border: 1px solid ${t.border}; border-radius: 4px; padding: 12px; }
         ${D} .fd-box-title { font-size: 12px; color: ${t.muted}; margin-bottom: 8px; }
-        ${D} .fd-box-title.fd-caps { font-size: 11px; text-transform: uppercase; letter-spacing: .5px; }
 
         ${D} .fd-cols { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
         ${D} .fd-col { background: ${t.subtle}; border: 1px solid ${t.border}; border-top: 3px solid var(--res);
                        border-radius: 4px; padding: 8px; min-height: 60px; }
-        ${D} .fd-col-title { font-size: 11px; text-transform: uppercase; letter-spacing: .5px; color: var(--res);
+        ${D} .fd-col-title { font-size: 11px; color: var(--res);
                              margin-bottom: 6px; font-weight: bold; }
         ${D} .fd-col-item { font-size: 12px; padding: 4px 0; border-bottom: 1px dashed ${t.border}; }
         ${D} .fd-col-item:last-child { border-bottom: 0; }
@@ -6417,7 +6729,7 @@ ${worldfootballStyles(D, t, g)}
         ${D} .fd-hist { display: grid; grid-template-columns: 90px minmax(0, max-content) 48px minmax(0, 1fr); column-gap: 14px; align-items: center; }
         ${D} .fd-hist > div { font-size: 12px; padding: 4px 0; border-bottom: 1px solid ${t.border}; }
         ${D} .fd-hist .fd-hhead { position: sticky; top: 0; background: ${t.bg}; z-index: 1; font-size: 11px;
-                                  font-weight: bold; color: ${t.muted}; text-transform: uppercase; }
+                                  font-weight: bold; color: ${t.muted}; }
         ${D} .fd-hist .fd-teams { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         ${D} .fd-hist .fd-score { text-align: right; font-weight: bold; }
         ${D} .fd-hist .fd-date { font-variant-numeric: tabular-nums; }
@@ -6519,7 +6831,7 @@ ${worldfootballStyles(D, t, g)}
     function reload() {
       history2 = matchHistory(table2);
       historyChanged();
-      part("#fd-count").textContent = `${history2.meetings.length} matches`;
+      part("#fd-count").textContent = matches(history2.meetings.length);
       part("#fd-count-src").textContent = sourceText(history2);
       if (mode !== null) run(mode);
     }
@@ -6638,9 +6950,9 @@ ${worldfootballStyles(D, t, g)}
       return [at ? `last answer ${localClock(at)}${list2}` : "not visited yet"];
     }
     function renderBar() {
-      const place = firstCompetition();
-      if (!place) return;
-      if (bar2.nextElementSibling !== place) place.before(bar2);
+      const place2 = firstCompetition();
+      if (!place2) return;
+      if (bar2.nextElementSibling !== place2) place2.before(bar2);
       const title = "Opens worldfootball’s list of this day in front, so that you can pass a browser check";
       bar2.replaceChildren(button("🌐 Warm up worldfootball", reading.warm, { title, disabled: reading.isBusy() }), ...status());
     }
@@ -6740,7 +7052,7 @@ ${worldfootballStyles(D, t, g)}
         renderHeading(table2, meetingsOf);
         table2.querySelectorAll("tr").forEach((row4) => {
           const heading2 = !!row4.closest("thead");
-          const onNew = (cell2, column2) => cell2.classList.toggle("fd-power-no", column2 === POWER_NUMBER);
+          const onNew = (cell2, column3) => cell2.classList.toggle("fd-power-no", column3 === POWER_NUMBER);
           const [cell, power] = extraCells(row4, { cls: "fd-hist-col", columns: [HISTORY, POWER_NUMBER], heading: heading2, onNew });
           const info = heading2 ? null : infoOf2(row4);
           if (!info || !info.h2hKey) return;
@@ -6773,7 +7085,7 @@ ${worldfootballStyles(D, t, g)}
 
   // src/pages/daily.js
   var LOG2 = "[FBref Watchlist]";
-  var AHEAD_CSS = `${SPARE_COLUMNS.map((column2) => `body.fd-day-ahead table ${column2}`).join(", ")} { display: none !important; }`;
+  var AHEAD_CSS = `${SPARE_COLUMNS.map((column3) => `body.fd-day-ahead table ${column3}`).join(", ")} { display: none !important; }`;
   function runDaily({ version }) {
     const pageDate = getPageDate();
     if (!pageDate) return;
@@ -7015,8 +7327,8 @@ ${worldfootballStyles(D, t, g)}
         el("p", { class: "fd-form-note" }, "No past meetings in FBref’s head-to-head table.")
       );
     const shown3 = games ? teams : older.extra.teams.map((t) => ({ name: t.name, goals: 0, avg: 0 }));
-    const place = ({ name }) => order.includes(name) ? order.indexOf(name) : order.length;
-    const inOrder = [...shown3].sort((a, b) => place(a) - place(b));
+    const place2 = ({ name }) => order.includes(name) ? order.indexOf(name) : order.length;
+    const inOrder = [...shown3].sort((a, b) => place2(a) - place2(b));
     const both = teams.reduce((s, t) => s + t.goals, 0);
     const more = (name) => older ? older.extra.teams.find((x) => x.name === name) : null;
     const allGames = older ? games + older.extra.games : games;
@@ -7055,26 +7367,26 @@ ${worldfootballStyles(D, t, g)}
 .fd-sb-new{position:absolute;left:50%;margin-left:64px;white-space:nowrap;text-align:left;font-weight:bold;color:${COLOR.panelGreen};border-left:3px solid ${COLOR.panelGreen};padding-left:8px}
 .fd-sb-note{font-size:12px;color:${COLOR.panelGreen};margin-top:4px}
 `;
-  function sideOf(name, teams) {
+  function sideOf2(name, teams) {
     const i = teams.indexOf(name);
     if (i >= 0) return i;
     return bestSimilarity([name], teams[0]) >= bestSimilarity([name], teams[1]) ? 0 : 1;
   }
   var meetings = (n2) => `${n2} meeting${n2 === 1 ? "" : "s"}`;
-  var LABEL = { w: ["win", "wins"], d: ["draw", "draws"], l: ["loss", "losses"], goals: ["goal", "goals"] };
-  var count2 = (n2, kind) => `${n2} ${LABEL[kind][n2 === 1 ? 0 : 1]}`;
+  var LABEL2 = { w: ["win", "wins"], d: ["draw", "draws"], l: ["loss", "losses"], goals: ["goal", "goals"] };
+  var count3 = (n2, kind) => `${n2} ${LABEL2[kind][n2 === 1 ? 0 : 1]}`;
   var figure = (text3, title) => el("span", { class: "fd-sb-new", title }, text3);
   function besideCounts(counts, extra, added) {
     for (const { line: line2, kind, n: fbref } of counts) {
       const n2 = fbref + extra[kind];
       line2.classList.add("fd-sb-line");
-      line2.append(figure(count2(n2, kind), `FBref: ${fbref} · with ${added} older meetings from worldfootball: ${n2}`));
+      line2.append(figure(count3(n2, kind), `FBref: ${fbref} · with ${added} older meetings from worldfootball: ${n2}`));
     }
   }
   function besideNothing(box2, extra, added) {
     const title = `From ${meetings(added)} on worldfootball; FBref has none`;
     for (const kind of ["w", "d", "l", "goals"])
-      box2.append(el("div", { class: "fd-sb-line fd-sb-own" }, " ", figure(count2(extra[kind], kind), title)));
+      box2.append(el("div", { class: "fd-sb-line fd-sb-own" }, " ", figure(count3(extra[kind], kind), title)));
   }
   function renderScoreboxSide(totals) {
     document.querySelectorAll(".fd-sb-new, .fd-sb-own, .fd-sb-note").forEach((n2) => n2.remove());
@@ -7083,7 +7395,7 @@ ${worldfootballStyles(D, t, g)}
     const { boxes, meta } = readScorebox();
     if (!boxes.length) return;
     for (const { box: box2, name, counts } of boxes) {
-      const extra = totals.extra.teams[sideOf(name, totals.teams)];
+      const extra = totals.extra.teams[sideOf2(name, totals.teams)];
       if (counts.length) besideCounts(counts, extra, totals.added);
       else besideNothing(box2, extra, totals.added);
     }
@@ -7151,10 +7463,10 @@ ${worldfootballStyles(D, t, g)}
   }
 
   // src/domain/venue-record/draw.js
-  var WEIGHTED_HINT = "Experimental: the same matches in percent, newer ones counting more (weights as in the Form score)";
-  var matches = (count3) => `${count3} ${count3 === 1 ? "match" : "matches"}`;
-  var lastText = (count3) => count3 === 1 ? "last match" : `last ${count3} matches`;
-  var sameText = (count3) => count3 ? matches(count3) : "no matches at this venue";
+  var WEIGHTED_HINT = "The same matches in percent, newer ones counting more (weights as in the Form score)";
+  var matches2 = (count4) => `${count4} ${count4 === 1 ? "match" : "matches"}`;
+  var lastText = (count4) => count4 === 1 ? "last match" : `last ${count4} matches`;
+  var sameText = (count4) => count4 ? matches2(count4) : "no matches at this venue";
   var CLASSES = ["fd-team-a", "fd-team-b", "fd-drawn"];
   var three = (texts, first = "") => texts.map((s, i) => `<strong class="${CLASSES[i]} ${i ? "" : first}">${s}</strong>`).join("");
   function row2(name, which, { wins, draws, weighted }) {
@@ -7172,13 +7484,13 @@ ${worldfootballStyles(D, t, g)}
     return `
             <div class="fd-vr">
                 <span></span><span class="fd-vr-head">Count</span>
-                <span class="fd-vr-head fd-vr-right" title="${WEIGHTED_HINT}">🧪 Weighted</span>
+                <span class="fd-vr-head fd-vr-right" title="${WEIGHTED_HINT}">Weighted (experimental)</span>
                 <span></span>${three(names, house)}${three(names, `fd-vr-right ${house}`)}
                 ${same ? row2("Same venue", sameText(same.count), same) : ""}
                 ${row2("All venues", lastText(all.count), all)}
-                ${selected ? row2("Selected venue", matches(selected.count), selected) : ""}
+                ${selected ? row2("Selected venue", matches2(selected.count), selected) : ""}
             </div>
-            ${missing ? `<div class="fd-vr-note fd-muted">Not counted: ${matches(missing)} hosted by ${esc(host)}, for which FBref gives no venue.</div>` : ""}`;
+            ${missing ? `<div class="fd-vr-note fd-muted">Not counted: ${matches2(missing)} hosted by ${esc(host)}, for which FBref gives no venue.</div>` : ""}`;
   }
 
   // src/domain/venue-record/record.js
@@ -7233,7 +7545,7 @@ ${worldfootballStyles(D, t, g)}
         ${BOX} .fd-vr-row > * { border-top: 1px solid ${t.border}; }
         ${BOX} .fd-vr-row > span { padding-left: 6px; text-align: left; }
         ${BOX} .fd-vr-row:hover > * { background: ${t.dark ? HIGHLIGHT.dark : HIGHLIGHT.light}; }
-        ${BOX} .fd-vr-head { grid-column: span 3; color: ${t.muted}; font-size: 11px; text-transform: uppercase; letter-spacing: .5px; }
+        ${BOX} .fd-vr-head { grid-column: span 3; color: ${t.muted}; font-size: 12px; }
         ${BOX} .fd-vr .fd-vr-right { border-left: 1px solid ${t.border}; }`
     );
   }
@@ -7650,7 +7962,7 @@ ${worldfootballStyles(D, t, g)}
   }
 
   // src/main.js
-  var VERSION = "3.26.0";
+  var VERSION = "3.27.1";
   var WORLDFOOTBALL_PAGES = { test: (p) => WORLDFOOTBALL_DAY_PAGES.test(p) || WORLDFOOTBALL_H2H_PAGES.test(p) };
   var MODULES = [
     { name: "Daily Match Watchlist", host: "fbref.com", pages: DAILY_PAGES, run: () => runDaily({ version: VERSION }) },

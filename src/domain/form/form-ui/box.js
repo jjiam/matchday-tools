@@ -10,8 +10,8 @@ export const FORM_CSS = `
 #fd-form{flex:1 1 380px;min-width:300px}
 #fd-form .fd-form-h{display:flex;justify-content:space-between;gap:12px;margin-bottom:6px;${titleLook()}}
 #fd-form .fd-form-h small{${NOTE}}
-#fd-form .fd-form-h a.fd-form-fixtures{font:normal 11px/1.6 ui-monospace,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase;color:${COLOR.panelGreen};text-decoration:none}
-#fd-form .fd-form-h a.fd-form-fixtures:hover{color:${COLOR.panelGreen};text-decoration:underline}
+#fd-form .fd-form-h a.fd-form-fixtures{font-size:12px;font-weight:normal;color:${COLOR.panelGreen};text-decoration:underline}
+#fd-form .fd-form-h a.fd-form-fixtures:hover{color:${COLOR.panelGreenHover}}
 #fd-form .fd-form-h .fd-eye{margin:-3px 0 0 auto}
 #fd-form .fd-form-row{display:flex;align-items:center;gap:10px;padding:4px 0;border-top:1px solid ${COLOR.rowLine}}
 #fd-form .fd-form-team{min-width:190px;max-width:260px}
