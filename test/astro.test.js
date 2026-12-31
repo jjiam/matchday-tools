@@ -180,7 +180,7 @@ test('the board: three Tables of Significators (T, T60, T90); the aspects are fo
     const table = i => cellsOf(boxes.nth(i).locator('tbody tr'));
     assert.deepEqual(await boxes.nth(0).locator('th').allTextContents(), ['House', 'Designate', 'Planets', 'Ruler']);
     // Time and Ascendant under each table.
-    assert.match(await boxes.nth(0).locator('.fa-box-foot').textContent(), /^19:45 UTC · Ascendant .+ 25°30′ Leo$/);
+    assert.match(await boxes.nth(0).locator('.fa-box-foot').textContent(), /^19:45 UTC · Ascendant .+ 25°30′ LeoCopy for the scanner$/);
     assert.match(await boxes.nth(2).locator('.fa-box-foot').textContent(), /^21:15 UTC · Ascendant /);
     assert.deepEqual(await table(0), [
         ['1', 'Doncaster Rovers', '—', 'Sun, 5th'],
@@ -553,6 +553,37 @@ test('Aspect graph: a popup with T, T60 and T90 on both boards; helping and hard
         else await page.keyboard.press('Escape');
         assert.equal(await popup.count(), 0);
     }
+    assert.deepEqual(errors, []);
+    await ctx.close();
+});
+
+test('Copy for the scanner: the rulers of that chart, without team names; says so when it may not copy', async () => {
+    const { ctx, page, errors, shown } = await board();
+    await page.evaluate(() => {
+        const writeText = text => (window.__copied = text) && (window.__refuse ? Promise.reject(new Error('no')) : Promise.resolve());
+        Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    });
+    const copy = () => shown.locator('.fa-copy');
+    for (const [system, ruler] of [
+        ['whole sign', /^\d+\t\w+[ᴿˢ]?, \d+(st|nd|rd|th)$/],
+        ['Sripati', /^\d+\t\w+[ᴿˢ]?, \d+(st|nd|rd|th) \(\d+%\)$/],
+    ]) {
+        if (system === 'Sripati') await page.click('#fd-astro button:text("Sripati →")');
+        assert.equal(await copy().count(), 3);
+        await copy().nth(1).click();
+        assert.equal(await copy().nth(1).textContent(), '✓ Copied');
+        const [head, ...rows] = (await page.evaluate(() => window.__copied)).split('\n');
+        assert.equal(head, `T60, ${system}`);
+        assert.deepEqual(
+            rows.map(row => row.split('\t')[0]),
+            ['1', '7', '2', '8', '10', '4'],
+        );
+        for (const row of rows) assert.match(row, ruler);
+    }
+    await page.evaluate(() => (window.__refuse = true));
+    await copy().first().click();
+    assert.equal(await copy().first().textContent(), 'Not allowed to copy');
+    await page.waitForFunction(() => [...document.querySelectorAll('.fa-copy')].every(b => b.textContent === 'Copy for the scanner'));
     assert.deepEqual(errors, []);
     await ctx.close();
 });

@@ -46,7 +46,8 @@ export function injectAstroStyles(t) {
                border-radius: 9px; background: ${g.fill}; color: #fff; }
         ${A} .fa-box-sub { font-size: 11px; color: ${t.muted}; margin: 0 0 8px; }
         ${A} .fa-box-title { margin-bottom: 6px; }
-        ${A} .fa-box-foot { font-size: 11px; color: ${t.muted}; margin: 6px 0 0; }
+        ${A} .fa-box-foot { font-size: 11px; color: ${t.muted}; margin: 6px 0 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; }
+        ${A} .fa-btn.fa-copy { padding: 3px 8px; font-size: 11px; line-height: 16px; }
         ${A} .fa-box .fa-table { width: 100%; }
         ${A} .fa-nowrap { white-space: nowrap; }
         ${A} .fa-details { margin: 4px 0 0; }

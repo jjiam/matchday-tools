@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         FBref Tools — Daily Watchlist + Day Numbers
 // @namespace    http://tampermonkey.net/
-// @version      3.29.0
+// @version      3.30.0
 // @description  FBref daily pages: match watchlist with odds, xG and power dates. FBref head-to-head pages: Day Numbers (with older meetings from worldfootball.net) and the Astro board.
 // @author       AI Collaborator
 // @homepageURL  https://github.com/jjiam/matchday-tools
@@ -4052,7 +4052,8 @@ ${sourceOf(x)}` };
                border-radius: 9px; background: ${g.fill}; color: #fff; }
         ${A} .fa-box-sub { font-size: 11px; color: ${t.muted}; margin: 0 0 8px; }
         ${A} .fa-box-title { margin-bottom: 6px; }
-        ${A} .fa-box-foot { font-size: 11px; color: ${t.muted}; margin: 6px 0 0; }
+        ${A} .fa-box-foot { font-size: 11px; color: ${t.muted}; margin: 6px 0 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; }
+        ${A} .fa-btn.fa-copy { padding: 3px 8px; font-size: 11px; line-height: 16px; }
         ${A} .fa-box .fa-table { width: 100%; }
         ${A} .fa-nowrap { white-space: nowrap; }
         ${A} .fa-details { margin: 4px 0 0; }
@@ -4364,6 +4365,9 @@ ${sourceOf(x)}` };
       (ws) => charts.filter((sp) => chartText(ws.rows) === chartText(sp.sripati.rows)).map((sp) => ({ ws: ws.label, sp: sp.label, text: `WS(${ws.label}) = SP(${sp.label})` }))
     );
   }
+
+  // src/astro/for-scanner.js
+  var forScanner = ({ label: label2, system, rows }) => [`${label2}, ${system}`, ...rows.map(({ house, ruler }) => `${house}	${ruler.text}`)].join("\n");
 
   // src/astro/aspect-links.js
   var KIND = { Conjunction: "helping", Sextile: "helping", Trine: "helping", Square: "hard", Opposition: "hard" };
@@ -4679,12 +4683,25 @@ ${sourceOf(x)}` };
   }
   var SAME_TIP = "Whole sign (WS) and Sripati (SP) give the same chart: the same planets, and the same ruler in the same house, in all six houses";
   var marks = (same) => same.map(({ text: text3 }) => el("span", { class: "fa-same", title: SAME_TIP }, text3));
-  var box = (title, same, content, foot) => el(
+  function copyButton(chart) {
+    const LABEL3 = "Copy for the scanner";
+    const copy = async () => {
+      const said = await navigator.clipboard.writeText(forScanner(chart)).then(
+        () => "✓ Copied",
+        () => "Not allowed to copy"
+      );
+      copyIt.textContent = said;
+      setTimeout(() => copyIt.textContent = LABEL3, 2e3);
+    };
+    const copyIt = button(LABEL3, copy, { class: "fa-btn fa-copy", title: "Paste it into the omen scanner, at “Find games like a chart”" });
+    return copyIt;
+  }
+  var box = (title, same, content, ...foot) => el(
     "section",
     { class: "fa-box" },
     el("h4", { class: "fa-box-title" }, title, ...marks(same)),
     content,
-    el("div", { class: "fa-box-foot" }, foot)
+    el("div", { class: "fa-box-foot" }, ...foot)
   );
   var folded = (title, tip, ...content) => el("details", { class: "fa-details" }, el("summary", { title: tip }, title), ...content);
   var rulerCell = (r) => ({
@@ -4793,7 +4810,8 @@ ${sourceOf(x)}` };
                 `Table of Significators — ${c.label} (${c.desc})`,
                 same.filter(({ ws }) => ws === c.label),
                 significators(c.rows, (r) => r.planets),
-                `${utcClock(c.utc)} · Ascendant ${signOf(c.chart.asc).glyph} ${signOf(c.chart.asc).text}`
+                `${utcClock(c.utc)} · Ascendant ${signOf(c.chart.asc).glyph} ${signOf(c.chart.asc).text}`,
+                copyButton({ label: c.label, system: "whole sign", rows: c.rows })
               )
             )
           ),
@@ -4835,7 +4853,8 @@ ${sourceOf(x)}` };
             `Sripati Table of Significators — ${c.label} (${c.desc})`,
             same.filter(({ sp }) => sp === c.label),
             significators(c.rows, (r) => r.planets.map((p) => p.text)),
-            `${utcClock(c.utc)} · Ascendant ${signDegree(c.chart.asc)} · MC ${signDegree(c.chart.mc)}`
+            `${utcClock(c.utc)} · Ascendant ${signDegree(c.chart.asc)} · MC ${signDegree(c.chart.mc)}`,
+            copyButton({ label: c.label, system: "Sripati", rows: c.rows })
           )
         )
       ),
@@ -8088,7 +8107,7 @@ ${worldfootballStyles(D, t, g)}
   }
 
   // src/main.js
-  var VERSION = "3.29.0";
+  var VERSION = "3.30.0";
   var WORLDFOOTBALL_PAGES = { test: (p) => WORLDFOOTBALL_DAY_PAGES.test(p) || WORLDFOOTBALL_H2H_PAGES.test(p) };
   var MODULES = [
     { name: "Daily Match Watchlist", host: "fbref.com", pages: DAILY_PAGES, run: () => runDaily({ version: VERSION }) },

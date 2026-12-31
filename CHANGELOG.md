@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.30.0 — 2026-12-31
+
+- Astro: **Copy for the scanner**, a button under each chart on both boards. It copies the rulers for the omen scanner, which finds past games like it.
+- Tests: 417 → 419.
+
 ## 3.29.0 — 2026-12-30
 
 - ⚙️ **Font**: *Default* (off), *Inter* or *Droid Sans*, for FBref's pages and the script's boxes.
