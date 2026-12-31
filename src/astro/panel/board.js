@@ -7,6 +7,7 @@ import { wholeSignChart, SWE_VERSION } from '../ephemeris.js';
 import { significatorTable, mergeAspects, MAX_ORB } from '../significators.js';
 import { sripatiTable, signDegree } from '../sripati.js';
 import { sameCharts } from '../same-charts.js';
+import { forScanner } from '../for-scanner.js';
 import { openAspectGraph } from './graph.js';
 import { MINUTE, homeClass, womenBadge } from '../../shared/index.js';
 
@@ -45,13 +46,27 @@ function table(headers, rows) {
 const SAME_TIP =
     'Whole sign (WS) and Sripati (SP) give the same chart: the same planets, and the same ruler in the same house, in all six houses';
 const marks = same => same.map(({ text }) => el('span', { class: 'fa-same', title: SAME_TIP }, text));
-const box = (title, same, content, foot) =>
+// Copies a chart for the omen scanner, and says on the button how it went.
+function copyButton(chart) {
+    const LABEL = 'Copy for the scanner';
+    const copy = async () => {
+        const said = await navigator.clipboard.writeText(forScanner(chart)).then(
+            () => '✓ Copied',
+            () => 'Not allowed to copy',
+        );
+        copyIt.textContent = said;
+        setTimeout(() => (copyIt.textContent = LABEL), 2000);
+    };
+    const copyIt = button(LABEL, copy, { class: 'fa-btn fa-copy', title: 'Paste it into the omen scanner, at “Find games like a chart”' });
+    return copyIt;
+}
+const box = (title, same, content, ...foot) =>
     el(
         'section',
         { class: 'fa-box' },
         el('h4', { class: 'fa-box-title' }, title, ...marks(same)),
         content,
-        el('div', { class: 'fa-box-foot' }, foot),
+        el('div', { class: 'fa-box-foot' }, ...foot),
     );
 
 // Folded away until its title is clicked.
@@ -147,7 +162,7 @@ function positionsBox(charts) {
 // according: the sites that say so, when the sites disagree about the kick-off.
 const kickOffText = according => (according ? `kick-off according to ${according}` : 'kick-off');
 
-export function showWholeSignBoard(page, { game, utc, according, lat, lon, back, sripati, straightOn = false, swap }) {
+export function showWholeSignBoard(page, { game, utc, according, note = '', lat, lon, back, sripati, straightOn = false, swap }) {
     const names = teamNames(game);
     page.replaceChildren(
         el('h3', { class: 'fd-title' }, 'Astro — ', ...homeFirst(names), game.women ? womenBadge() : null, swap),
@@ -158,6 +173,7 @@ export function showWholeSignBoard(page, { game, utc, according, lat, lon, back,
                 `whole-sign houses · @swisseph/browser ${SWE_VERSION}`,
             el('span', { class: 'fa-eph' }),
         ),
+        note,
         el('div', { class: 'fa-status' }, 'Loading the Swiss Ephemeris…'),
         actions(backButton(back)),
     );
@@ -184,6 +200,7 @@ export function showWholeSignBoard(page, { game, utc, according, lat, lon, back,
                             same.filter(({ ws }) => ws === c.label),
                             significators(c.rows, r => r.planets),
                             `${utcClock(c.utc)} · Ascendant ${signOf(c.chart.asc).glyph} ${signOf(c.chart.asc).text}`,
+                            copyButton({ label: c.label, system: 'whole sign', rows: c.rows }),
                         ),
                     ),
                 ),
@@ -212,7 +229,7 @@ export function showWholeSignBoard(page, { game, utc, according, lat, lon, back,
 // ── Page 3: Sripati ──
 
 // charts: [{ label, desc, utc, chart, rows, sripati }] from page 2 (same positions; houses rebuilt from ASC and MC).
-export function showSripatiBoard(page, { game, charts, according, back, swap }) {
+export function showSripatiBoard(page, { game, charts, according, note = '', back, swap }) {
     const names = teamNames(game);
     const same = sameCharts(charts);
     const sr = charts.map(c => ({ ...c, ...c.sripati }));
@@ -224,6 +241,7 @@ export function showSripatiBoard(page, { game, charts, according, back, swap }) 
             `${momentsText(charts[0].utc, according)} · Sripati houses, rebuilt from the Ascendant and MC · ` +
                 'a planet under 5% strength is at the sandhi (house junction) and gives no effect',
         ),
+        note,
         el(
             'div',
             { class: 'fa-board' },
@@ -233,6 +251,7 @@ export function showSripatiBoard(page, { game, charts, according, back, swap }) 
                     same.filter(({ sp }) => sp === c.label),
                     significators(c.rows, r => r.planets.map(p => p.text)),
                     `${utcClock(c.utc)} · Ascendant ${signDegree(c.chart.asc)} · MC ${signDegree(c.chart.mc)}`,
+                    copyButton({ label: c.label, system: 'Sripati', rows: c.rows }),
                 ),
             ),
         ),

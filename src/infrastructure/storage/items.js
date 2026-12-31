@@ -117,6 +117,10 @@ export const ITEMS = {
     // "<venue, lower case>": your own coordinates for it
     venueFixes: entries(shape({ lat: number, lon: number })),
 
+    // "<date>|<home>|<away>" (FBref's team ids): the kick-off its Astro chart was last made for, and whether you chose it
+    // (until 5 days after the match)
+    astroKickOffs: forDays(entries(shape({ utc: number, chosen: flag })), (_, key) => endOfDay(key)),
+
     // ── Bought ──
     // "<league key>": all its upcoming games, and played ones until 5 days after kick-off; dates: the page dates it was bought for
     // (paid for: one damaged game must not cost the whole league)

@@ -1,5 +1,16 @@
 # Changelog
 
+## 3.31.0 — 2026-12-31
+
+- Astro **remembers the kick-off you choose** for a game; before, closing the tab went back to the odds site's time. When the kick-off is another one
+  than at your last visit (a site changed it, or odds were fetched since), a line says so.
+- Tests: 419 → 422.
+
+## 3.30.0 — 2026-12-31
+
+- Astro: **Copy for the scanner**, a button under each chart on both boards. It copies the rulers for the omen scanner, which finds past games like it.
+- Tests: 417 → 419.
+
 ## 3.29.0 — 2026-12-30
 
 - ⚙️ **Font**: *Default* (off), *Inter* or *Droid Sans*, for FBref's pages and the script's boxes.

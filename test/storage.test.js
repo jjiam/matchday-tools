@@ -17,6 +17,7 @@ const SAVED = {
     worldfootballDetour: worldfootballTrip, // renamed in 3.3.0
     hiddenNames: { on: true, secret: 'secret' }, // new in 3.6.0
     pageFont: { font: 'inter' }, // new in 3.29.0
+    astroKickOffs: { '2026-12-26|47c64c55|19538871': { utc: 1798300800000, chosen: true } },
     revealedNames: { '2026-12-26|Premier League|Crystal Palace|Manchester Utd': 1 },
     fbrefMeetings: {
         '01888db1/9eb5fbc7': {

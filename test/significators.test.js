@@ -1,4 +1,5 @@
 // Tables of Significators and Significator Aspects (houses 1, 7, 2, 8, 10, 4; T and T60).
+import { forScanner } from '../src/astro/for-scanner.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -162,4 +163,12 @@ test('an aspect between two non-significators is left out', async () => {
         significatorAspects(T, rows).map(x => x.text),
         [],
     );
+});
+
+test('a chart as text for the omen scanner', () => {
+    const rows = [
+        { house: 1, designate: 'A', ruler: { text: 'Venus, 5th' } },
+        { house: 7, designate: 'B', ruler: { text: 'Marsᴿ, 11th' } },
+    ];
+    assert.equal(forScanner({ label: 'T90', system: 'whole sign', rows }), 'T90, whole sign\n1\tVenus, 5th\n7\tMarsᴿ, 11th');
 });

@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { launch, fbrefContext, fixture, open, gmGet, gmSet } from './helpers/browser.js';
 import { nextGame } from '../src/adapters/fbref/matchup-page.js';
 import { kickOffTimes } from '../src/shared/kick-offs.js';
+import { kickOffNow } from '../src/astro/kick-off-store.js';
 
 const OXF = '/en/stathead/matchup/teams/604617a2/03d10d77/Oxford-United-vs-Doncaster-Rovers-History';
 const FOREST = '/en/stathead/matchup/teams/8ef52968/e4a775cb/Sunderland-vs-Nottingham-Forest-History';
@@ -180,7 +181,7 @@ test('the board: three Tables of Significators (T, T60, T90); the aspects are fo
     const table = i => cellsOf(boxes.nth(i).locator('tbody tr'));
     assert.deepEqual(await boxes.nth(0).locator('th').allTextContents(), ['House', 'Designate', 'Planets', 'Ruler']);
     // Time and Ascendant under each table.
-    assert.match(await boxes.nth(0).locator('.fa-box-foot').textContent(), /^19:45 UTC · Ascendant .+ 25°30′ Leo$/);
+    assert.match(await boxes.nth(0).locator('.fa-box-foot').textContent(), /^19:45 UTC · Ascendant .+ 25°30′ LeoCopy for the scanner$/);
     assert.match(await boxes.nth(2).locator('.fa-box-foot').textContent(), /^21:15 UTC · Ascendant /);
     assert.deepEqual(await table(0), [
         ['1', 'Doncaster Rovers', '—', 'Sun, 5th'],
@@ -349,6 +350,65 @@ test('the sites disagree about the kick-off: a warning; the chart uses the odds 
     assert.deepEqual(await page.evaluate(() => [window.__reqs.filter(r => /odds/.test(r.host)), window.__xgReqs || []]), [[], []]);
     assert.deepEqual(errors, []);
     await ctx.close();
+});
+
+const reopen = async page => {
+    await page.click('#fd-astro .fa-close');
+    await page.click('#fd-astro-btn');
+    await page.waitForFunction(() => !/Looking up/.test(document.querySelector('#fd-astro .fa-place').textContent));
+};
+const CHANGED = '#fd-astro .fa-page:not([hidden]) > p.fa-warn';
+
+test('the kick-off you chose for a game is used again, also from the other game’s page', async () => {
+    const { ctx, page, errors, warning } = await openAstro(OXF, kept(15, 15));
+    await warning.locator('input').nth(1).check(); // 19:45; the odds site says 20:00
+    await reopen(page);
+    assert.equal(await warning.locator('input').nth(1).isChecked(), true);
+    assert.match((await chartOf(page))[0], /^T = 2026-12-15 19:45 UTC \(kick-off according to FBref\)/);
+    await swap(page).click();
+    await swap(page).click();
+    assert.equal(await warning.locator('input').nth(1).isChecked(), true);
+    assert.equal(await page.locator(CHANGED).count(), 0, 'the same time as before: nothing to say');
+    assert.deepEqual(errors, []);
+    await ctx.close();
+});
+
+test('another kick-off than at the last visit is told, on the first page and on both boards', async () => {
+    const { ctx, page, errors } = await openAstro(OXF);
+    assert.match((await chartOf(page))[0], /19:45 UTC/);
+    await kept(15, 15)(page); // odds are fetched: 20:00
+    await reopen(page);
+    const [was, now] = await page.evaluate(
+        ts => ts.map(t => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })),
+        [KO, KO + 15 * 60e3],
+    );
+    const said = `⚠ The kick-off was ${was} when you last made this chart, now it is ${now} (your time).`;
+    assert.equal(await page.locator(CHANGED).textContent(), said);
+    await page.click('#fd-astro button:text("Continue →")');
+    await page.waitForSelector('#fd-astro .fa-page:not([hidden]) .fa-board');
+    assert.equal(await page.locator(CHANGED).textContent(), said);
+    await page.click('#fd-astro button:text("Sripati →")');
+    assert.equal(await page.locator(CHANGED).textContent(), said);
+    await reopen(page);
+    assert.equal(await page.locator(CHANGED).count(), 0, 'told once: the chart has been made for the new time');
+    await kept(30, 30)(page); // 20:15
+    await reopen(page);
+    assert.equal(await page.locator(CHANGED).count(), 1);
+    await page.locator('#fd-astro .fa-kick-off input').nth(1).check();
+    assert.equal(await page.locator(CHANGED).count(), 0, 'you chose: nothing more to say');
+    assert.deepEqual(errors, []);
+    await ctx.close();
+});
+
+test('which kick-off is used: your choice while a site says it, else the first', () => {
+    const [odds, fbref] = [{ utc: KO + 15 * 60e3 }, { utc: KO }];
+    const now = (last, times = [odds, fbref]) => kickOffNow(times, last);
+    assert.deepEqual(now(undefined), { time: odds, was: null });
+    assert.deepEqual(now({ utc: KO, chosen: true }), { time: fbref, was: null });
+    assert.deepEqual(now({ utc: KO, chosen: false }), { time: odds, was: { utc: KO, chosen: false } });
+    const gone = { utc: KO - 60 * 60e3, chosen: true };
+    assert.deepEqual(now(gone), { time: odds, was: gone }, 'no site says it any more');
+    assert.deepEqual(now({ utc: KO, chosen: true }, []), { time: undefined, was: null }, 'no time at all');
 });
 
 test('the sites agree about the kick-off, or only FBref says one: no warning', async () => {
@@ -553,6 +613,37 @@ test('Aspect graph: a popup with T, T60 and T90 on both boards; helping and hard
         else await page.keyboard.press('Escape');
         assert.equal(await popup.count(), 0);
     }
+    assert.deepEqual(errors, []);
+    await ctx.close();
+});
+
+test('Copy for the scanner: the rulers of that chart, without team names; says so when it may not copy', async () => {
+    const { ctx, page, errors, shown } = await board();
+    await page.evaluate(() => {
+        const writeText = text => (window.__copied = text) && (window.__refuse ? Promise.reject(new Error('no')) : Promise.resolve());
+        Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    });
+    const copy = () => shown.locator('.fa-copy');
+    for (const [system, ruler] of [
+        ['whole sign', /^\d+\t\w+[ᴿˢ]?, \d+(st|nd|rd|th)$/],
+        ['Sripati', /^\d+\t\w+[ᴿˢ]?, \d+(st|nd|rd|th) \(\d+%\)$/],
+    ]) {
+        if (system === 'Sripati') await page.click('#fd-astro button:text("Sripati →")');
+        assert.equal(await copy().count(), 3);
+        await copy().nth(1).click();
+        assert.equal(await copy().nth(1).textContent(), '✓ Copied');
+        const [head, ...rows] = (await page.evaluate(() => window.__copied)).split('\n');
+        assert.equal(head, `T60, ${system}`);
+        assert.deepEqual(
+            rows.map(row => row.split('\t')[0]),
+            ['1', '7', '2', '8', '10', '4'],
+        );
+        for (const row of rows) assert.match(row, ruler);
+    }
+    await page.evaluate(() => (window.__refuse = true));
+    await copy().first().click();
+    assert.equal(await copy().first().textContent(), 'Not allowed to copy');
+    await page.waitForFunction(() => [...document.querySelectorAll('.fa-copy')].every(b => b.textContent === 'Copy for the scanner'));
     assert.deepEqual(errors, []);
     await ctx.close();
 });
