@@ -15,6 +15,7 @@ import {
 } from '../../infrastructure/dom/index.js';
 import { gamesAround, historyTable, panelSpot } from '../../adapters/fbref/index.js';
 import { homeClass, kickOffTimes, womenBadge } from '../../shared/index.js';
+import { keepKickOff, kickOffNow, lastKickOff } from '../kick-off-store.js';
 import { injectAstroStyles } from './styles.js';
 import { showWholeSignBoard, showSripatiBoard } from './board.js';
 import { createPlaceForm } from './place-form.js';
@@ -42,13 +43,13 @@ const aboutGame = game => [
 ];
 
 // The sites disagree about the kick-off, or FBref has none: says so, and lets you choose the time to calculate with.
-// onChoose({ utc, sources }): another time was chosen; the first one is chosen already.
-function kickOffWarning(times, fromFbref, onChoose) {
-    const option = (time, n) =>
+// used: the one chosen now. onChoose({ utc, sources }): another time was chosen.
+function kickOffWarning(times, used, fromFbref, onChoose) {
+    const option = time =>
         el(
             'label',
             { title: `${yourTime(time.utc)} · ${utcStamp(time.utc)}` },
-            el('input', { type: 'radio', name: 'fa-kick-off', checked: n === 0, on: { change: () => onChoose(time) } }),
+            el('input', { type: 'radio', name: 'fa-kick-off', checked: time === used, on: { change: () => onChoose(time) } }),
             strong(localClock(time.utc)),
             ` ${time.sources.join(', ')}`,
         );
@@ -58,9 +59,19 @@ function kickOffWarning(times, fromFbref, onChoose) {
         { class: 'fa-kick-off', role: 'radiogroup' },
         el('span', { class: 'fa-warn' }, why),
         ' Calculate with:',
-        times.map(option),
+        times.map(time => option(time)),
     );
 }
+
+// Another time than at your last visit: another chart.
+const changedNote = (was, now) =>
+    el(
+        'p',
+        { class: 'fa-warn' },
+        was.chosen
+            ? `⚠ No site says your kick-off, ${localClock(was.utc)}, any more: ${localClock(now.utc)} is used (your time).`
+            : `⚠ The kick-off was ${localClock(was.utc)} when you last made this chart, now it is ${localClock(now.utc)} (your time).`,
+    );
 
 // Page 1: the game and its place. Page 2: whole-sign board. Page 3: Sripati board.
 // times: [{ utc, sources }], the time to use first. swap: null, or { label, go(page) }: the link to the other game, which opens the
@@ -70,7 +81,16 @@ function gamePages(game, times, swap) {
     const pages = [first, wholeSign, sripati];
     const show = page => pages.forEach(p => (p.hidden = p !== page));
     const doubtful = times.length > 1 || (!game.utc && times.length > 0);
-    let [kickOff] = times;
+    const last = lastKickOff(game);
+    const { time: found, was } = kickOffNow(times, last);
+    let kickOff = found;
+    let chosen = !!(last && last.chosen && !was);
+    const choose = time => {
+        [kickOff, chosen] = [time, true];
+        keepKickOff(game, time.utc, true);
+        first.querySelector(':scope > .fa-warn')?.remove(); // the note about another time: you have decided
+    };
+    const note = () => (was && kickOff === found && !chosen ? changedNote(was, found) : '');
     const swapLink = page => (swap ? button(swap.label, () => swap.go(page), { class: 'fa-swap' }) : null);
 
     // straightOn: to the Sripati board.
@@ -80,16 +100,18 @@ function gamePages(game, times, swap) {
         const place = form.coordinates();
         if (!place) return form.say('Enter a latitude and longitude first.', 'err');
         const according = doubtful ? kickOff.sources.join(', ') : '';
+        keepKickOff(game, kickOff.utc, chosen);
         show(wholeSign);
         showWholeSignBoard(wholeSign, {
             game,
             utc: kickOff.utc,
             according,
+            note: note(),
             ...place,
             back: () => show(first),
             sripati: charts => {
                 show(sripati);
-                showSripatiBoard(sripati, { game, charts, according, back: () => show(wholeSign), swap: swapLink(2) });
+                showSripatiBoard(sripati, { game, charts, according, note: note(), back: () => show(wholeSign), swap: swapLink(2) });
             },
             straightOn,
             swap: swapLink(1),
@@ -106,7 +128,8 @@ function gamePages(game, times, swap) {
             el('dt', {}, 'Location'),
             form.found,
         ),
-        doubtful ? kickOffWarning(times, !!game.utc, time => (kickOff = time)) : '',
+        note(),
+        doubtful ? kickOffWarning(times, kickOff, !!game.utc, choose) : '',
         form.fields,
     );
     // Looks the place up; for a board (page 1 or 2) it is drawn as soon as the place is known.

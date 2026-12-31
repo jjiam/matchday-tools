@@ -139,6 +139,8 @@ An **Astro** tab sits right after **Analyze**. It shows the next game: today's, 
 goes back. On a board (whole-sign or Sripati) the other game's chart is drawn at once, when its place is found. Older games often have
 no kick-off time on FBref; then there is nothing to calculate.
 
+- **Kick-off differs**: when the sites disagree, the odds site's time is used unless you choose another. Your choice is kept for that game. When the time
+  is another one than at your last visit, a line says so: another time is another chart.
 - **Local kick-off**: FBref's venue time.
 - **UTC offset**: worked out from FBref's venue time and its UTC moment, so it is right for that venue on that day (Doncaster in December: UTC±0; Emmen in December: UTC+1).
 - **Kick-off (UTC)** and **your time**.
@@ -528,6 +530,7 @@ the new file).
 | `fbt_venueTeams` | teams and their grounds from Wikidata; looked up again after 90 days | always | no | `astro/place-store.js` |
 | `fbt_venues` | places found for venue names | always | no | `astro/place-store.js` |
 | `fbt_venueFixes` | your own coordinates for a venue | until you remove them | yes | `astro/place-store.js` |
+| `fbt_astroKickOffs` | the kick-off a game's Astro chart was last made for, and whether you chose it | 5 days after the match | no | `astro/kick-off-store.js` |
 | `fbt_teamNames` | team names learned from your picks ("Braga" = "S.C. Braga") | always | yes | `shared/team-names.js` |
 | `fbt_oddsSettings` | odds options, API keys, exceptions | always | yes | `domain/odds/odds-settings.js` |
 | `fbt_xgSettings` | which xG columns are shown (all three, HxG · AxG, xGdiff, or off) | always | yes | `domain/xg/xg-store.js` |

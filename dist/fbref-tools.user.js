@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         FBref Tools — Daily Watchlist + Day Numbers
 // @namespace    http://tampermonkey.net/
-// @version      3.30.0
+// @version      3.31.0
 // @description  FBref daily pages: match watchlist with odds, xG and power dates. FBref head-to-head pages: Day Numbers (with older meetings from worldfootball.net) and the Astro board.
 // @author       AI Collaborator
 // @homepageURL  https://github.com/jjiam/matchday-tools
@@ -122,6 +122,9 @@
     teamNames: entries(listOf(text)),
     // "<venue, lower case>": your own coordinates for it
     venueFixes: entries(shape({ lat: number, lon: number })),
+    // "<date>|<home>|<away>" (FBref's team ids): the kick-off its Astro chart was last made for, and whether you chose it
+    // (until 5 days after the match)
+    astroKickOffs: forDays(entries(shape({ utc: number, chosen: flag })), (_, key) => endOfDay(key)),
     // ── Bought ──
     // "<league key>": all its upcoming games, and played ones until 5 days after kick-off; dates: the page dates it was bought for
     // (paid for: one damaged game must not cost the whole league)
@@ -4006,6 +4009,17 @@ ${sourceOf(x)}` };
     td.fd-xg-col[data-sign="away"] { color: ${COLOR.awayBetter}; font-weight: 600; }
 `;
 
+  // src/astro/kick-off-store.js
+  var keyOf2 = ({ date, home, away, homeSquad, awaySquad }) => [date, homeSquad || home, awaySquad || away].join("|");
+  var lastKickOff = (game) => read("astroKickOffs")[keyOf2(game)];
+  var keepKickOff = (game, utc, chosen2) => write("astroKickOffs", { ...read("astroKickOffs"), [keyOf2(game)]: { utc, chosen: chosen2 } });
+  function kickOffNow(times, last) {
+    const same = (time2) => Math.abs(time2.utc - last.utc) < MINUTE;
+    const own = last && last.chosen && times.find(same);
+    const time = own || times[0];
+    return { time, was: last && time && !same(time) ? last : null };
+  }
+
   // src/astro/panel/styles.js
   function injectAstroStyles(t) {
     const A = "#fd-astro";
@@ -4775,7 +4789,7 @@ ${sourceOf(x)}` };
     );
   }
   var kickOffText = (according) => according ? `kick-off according to ${according}` : "kick-off";
-  function showWholeSignBoard(page, { game, utc, according, lat, lon, back, sripati, straightOn = false, swap }) {
+  function showWholeSignBoard(page, { game, utc, according, note = "", lat, lon, back, sripati, straightOn = false, swap }) {
     const names = teamNames(game);
     page.replaceChildren(
       el("h3", { class: "fd-title" }, "Astro — ", ...homeFirst(names), game.women ? womenBadge() : null, swap),
@@ -4785,6 +4799,7 @@ ${sourceOf(x)}` };
         `${momentsText(utc, according)} · ${lat.toFixed(4)}, ${lon.toFixed(4)} · whole-sign houses · @swisseph/browser ${SWE_VERSION}`,
         el("span", { class: "fa-eph" })
       ),
+      note,
       el("div", { class: "fa-status" }, "Loading the Swiss Ephemeris…"),
       actions(backButton(back))
     );
@@ -4834,7 +4849,7 @@ ${sourceOf(x)}` };
       }
     );
   }
-  function showSripatiBoard(page, { game, charts, according, back, swap }) {
+  function showSripatiBoard(page, { game, charts, according, note = "", back, swap }) {
     const names = teamNames(game);
     const same = sameCharts(charts);
     const sr = charts.map((c) => ({ ...c, ...c.sripati }));
@@ -4845,6 +4860,7 @@ ${sourceOf(x)}` };
         { class: "fa-muted" },
         `${momentsText(charts[0].utc, according)} · Sripati houses, rebuilt from the Ascendant and MC · a planet under 5% strength is at the sandhi (house junction) and gives no effect`
       ),
+      note,
       el(
         "div",
         { class: "fa-board" },
@@ -5235,11 +5251,11 @@ ${sourceOf(x)}` };
     ["Kick-off (UTC)", game.utc ? strong(utcStamp(game.utc)) : "—"],
     ["Your time", game.utc ? yourTime(game.utc) : "—"]
   ];
-  function kickOffWarning(times, fromFbref, onChoose) {
-    const option = (time, n2) => el(
+  function kickOffWarning(times, used, fromFbref, onChoose) {
+    const option = (time) => el(
       "label",
       { title: `${yourTime(time.utc)} · ${utcStamp(time.utc)}` },
-      el("input", { type: "radio", name: "fa-kick-off", checked: n2 === 0, on: { change: () => onChoose(time) } }),
+      el("input", { type: "radio", name: "fa-kick-off", checked: time === used, on: { change: () => onChoose(time) } }),
       strong(localClock(time.utc)),
       ` ${time.sources.join(", ")}`
     );
@@ -5249,15 +5265,29 @@ ${sourceOf(x)}` };
       { class: "fa-kick-off", role: "radiogroup" },
       el("span", { class: "fa-warn" }, why),
       " Calculate with:",
-      times.map(option)
+      times.map((time) => option(time))
     );
   }
+  var changedNote = (was, now) => el(
+    "p",
+    { class: "fa-warn" },
+    was.chosen ? `⚠ No site says your kick-off, ${localClock(was.utc)}, any more: ${localClock(now.utc)} is used (your time).` : `⚠ The kick-off was ${localClock(was.utc)} when you last made this chart, now it is ${localClock(now.utc)} (your time).`
+  );
   function gamePages(game, times, swap) {
     const [first, wholeSign, sripati] = [false, true, true].map((hidden) => el("div", { class: "fa-page", hidden }));
     const pages = [first, wholeSign, sripati];
     const show = (page) => pages.forEach((p) => p.hidden = p !== page);
     const doubtful = times.length > 1 || !game.utc && times.length > 0;
-    let [kickOff] = times;
+    const last = lastKickOff(game);
+    const { time: found2, was } = kickOffNow(times, last);
+    let kickOff = found2;
+    let chosen2 = !!(last && last.chosen && !was);
+    const choose2 = (time) => {
+      [kickOff, chosen2] = [time, true];
+      keepKickOff(game, time.utc, true);
+      first.querySelector(":scope > .fa-warn")?.remove();
+    };
+    const note = () => was && kickOff === found2 && !chosen2 ? changedNote(was, found2) : "";
     const swapLink = (page) => swap ? button(swap.label, () => swap.go(page), { class: "fa-swap" }) : null;
     function calculate(straightOn = false) {
       const noTime = game.past ? "FBref has no kick-off time for this game" : "No kick-off time on FBref yet";
@@ -5265,16 +5295,18 @@ ${sourceOf(x)}` };
       const place2 = form.coordinates();
       if (!place2) return form.say("Enter a latitude and longitude first.", "err");
       const according = doubtful ? kickOff.sources.join(", ") : "";
+      keepKickOff(game, kickOff.utc, chosen2);
       show(wholeSign);
       showWholeSignBoard(wholeSign, {
         game,
         utc: kickOff.utc,
         according,
+        note: note(),
         ...place2,
         back: () => show(first),
         sripati: (charts) => {
           show(sripati);
-          showSripatiBoard(sripati, { game, charts, according, back: () => show(wholeSign), swap: swapLink(2) });
+          showSripatiBoard(sripati, { game, charts, according, note: note(), back: () => show(wholeSign), swap: swapLink(2) });
         },
         straightOn,
         swap: swapLink(1)
@@ -5290,7 +5322,8 @@ ${sourceOf(x)}` };
         el("dt", {}, "Location"),
         form.found
       ),
-      doubtful ? kickOffWarning(times, !!game.utc, (time) => kickOff = time) : "",
+      note(),
+      doubtful ? kickOffWarning(times, kickOff, !!game.utc, choose2) : "",
       form.fields
     );
     async function start(page) {
@@ -8107,7 +8140,7 @@ ${worldfootballStyles(D, t, g)}
   }
 
   // src/main.js
-  var VERSION = "3.30.0";
+  var VERSION = "3.31.0";
   var WORLDFOOTBALL_PAGES = { test: (p) => WORLDFOOTBALL_DAY_PAGES.test(p) || WORLDFOOTBALL_H2H_PAGES.test(p) };
   var MODULES = [
     { name: "Daily Match Watchlist", host: "fbref.com", pages: DAILY_PAGES, run: () => runDaily({ version: VERSION }) },

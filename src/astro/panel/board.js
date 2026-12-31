@@ -162,7 +162,7 @@ function positionsBox(charts) {
 // according: the sites that say so, when the sites disagree about the kick-off.
 const kickOffText = according => (according ? `kick-off according to ${according}` : 'kick-off');
 
-export function showWholeSignBoard(page, { game, utc, according, lat, lon, back, sripati, straightOn = false, swap }) {
+export function showWholeSignBoard(page, { game, utc, according, note = '', lat, lon, back, sripati, straightOn = false, swap }) {
     const names = teamNames(game);
     page.replaceChildren(
         el('h3', { class: 'fd-title' }, 'Astro — ', ...homeFirst(names), game.women ? womenBadge() : null, swap),
@@ -173,6 +173,7 @@ export function showWholeSignBoard(page, { game, utc, according, lat, lon, back,
                 `whole-sign houses · @swisseph/browser ${SWE_VERSION}`,
             el('span', { class: 'fa-eph' }),
         ),
+        note,
         el('div', { class: 'fa-status' }, 'Loading the Swiss Ephemeris…'),
         actions(backButton(back)),
     );
@@ -228,7 +229,7 @@ export function showWholeSignBoard(page, { game, utc, according, lat, lon, back,
 // ── Page 3: Sripati ──
 
 // charts: [{ label, desc, utc, chart, rows, sripati }] from page 2 (same positions; houses rebuilt from ASC and MC).
-export function showSripatiBoard(page, { game, charts, according, back, swap }) {
+export function showSripatiBoard(page, { game, charts, according, note = '', back, swap }) {
     const names = teamNames(game);
     const same = sameCharts(charts);
     const sr = charts.map(c => ({ ...c, ...c.sripati }));
@@ -240,6 +241,7 @@ export function showSripatiBoard(page, { game, charts, according, back, swap }) 
             `${momentsText(charts[0].utc, according)} · Sripati houses, rebuilt from the Ascendant and MC · ` +
                 'a planet under 5% strength is at the sandhi (house junction) and gives no effect',
         ),
+        note,
         el(
             'div',
             { class: 'fa-board' },
