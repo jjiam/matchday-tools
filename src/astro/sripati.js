@@ -80,7 +80,7 @@ const pct = s => `${Math.round(s * 100)}%`;
 // Sripati Table of Significators for a chart ({ asc, mc, planets }).
 // → { frame, rows: [{ house, designate, midpoint, planets: [{ name, strength, text }], ruler: { name, retro, station, house, strength, text } }] }
 export function sripatiTable(chart, { teamA = 'TeamA', teamB = 'TeamB' } = {}) {
-    const DESIGNATE = { 1: teamA, 7: teamB, 2: `${teamA} resources`, 8: `${teamB} resources`, 10: 'Referee', 4: 'Pitch' };
+    const DESIGNATE = { 1: teamA, 7: teamB, 2: `${teamA} resources`, 8: `${teamB} resources`, 10: 'Referee', 4: 'Pitch', 5: 'Bookmaker' };
     const frame = sripatiFrame(chart.asc, chart.mc);
     const placed = chart.planets
         .filter(p => TRADITIONAL.includes(p.name))

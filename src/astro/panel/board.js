@@ -44,7 +44,7 @@ function table(headers, rows) {
 
 // same: the marks of sameCharts() for this chart.
 const SAME_TIP =
-    'Whole sign (WS) and Sripati (SP) give the same chart: the same planets, and the same ruler in the same house, in all six houses';
+    'Whole sign (WS) and Sripati (SP) give the same chart: the same planets, and the same ruler in the same house, in the six houses 1, 7, 2, 8, 10, 4';
 const marks = same => same.map(({ text }) => el('span', { class: 'fa-same', title: SAME_TIP }, text));
 // Copies a chart for the omen scanner, and says on the button how it went.
 // xgNow(): the game's xG, asked for at the click, as xGaura's list can come after the chart.

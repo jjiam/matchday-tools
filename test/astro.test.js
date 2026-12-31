@@ -190,6 +190,7 @@ test('the board: three Tables of Significators (T, T60, T90); the aspects are fo
         ['8', 'Oxford United resources', '—', 'Jupiterᴿ, 12th'],
         ['10', 'Referee', 'Moon', 'Venus, 7th'],
         ['4', 'Pitch', '—', 'Mars, 3rd'],
+        ['5', 'Bookmaker', 'Sun; Mercury', 'Jupiterᴿ, 12th'],
     ]);
     assert.equal((await table(1))[0][3], 'Mercury, 4th', 'T60: Ascendant in Virgo');
 
@@ -252,7 +253,7 @@ test('Sripati →: the same charts with houses rebuilt from ASC and MC; Back ret
     const srRows = await cellsOf(sr.locator('.fa-board > .fa-box').first().locator('tbody tr'));
     assert.deepEqual(
         srRows.map(r => r[0]),
-        ['1', '7', '2', '8', '10', '4'],
+        ['1', '7', '2', '8', '10', '4', '5'],
     );
     assert.match(srRows[0][3], /^\w+[ᴿˢ]?, \d+(st|nd|rd|th) \(\d+%\)$/);
     // Positions (folded): the twelve house frames; midpoints of houses 1 and 10 are the Ascendant and the MC.
@@ -656,7 +657,7 @@ test('Copy for the scanner: the rulers of that chart, without team names; says s
         assert.equal(head, `T60, ${system}`);
         assert.deepEqual(
             rows.map(row => row.split('\t')[0]),
-            ['1', '7', '2', '8', '10', '4'],
+            ['1', '7', '2', '8', '10', '4', '5'],
         );
         for (const row of rows) assert.match(row, ruler);
     }

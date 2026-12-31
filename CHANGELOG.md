@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.33.0 — 2026-12-31
+
+- Astro: the **5th house, Bookmaker**, in every Table of Significators, whole sign and Sripati. The marks WS = SP, the aspects and the graph stay with
+  the other six houses.
+- Tests: 424 → 425.
+
 ## 3.32.0 — 2026-12-31
 
 - **Copy for the scanner** also copies the game's xG, when xGaura has it, so the omen scanner finds past games with the same chart and about the same xG.
