@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         FBref Tools — Daily Watchlist + Day Numbers
 // @namespace    http://tampermonkey.net/
-// @version      3.32.0
+// @version      3.33.0
 // @description  FBref daily pages: match watchlist with odds, xG and power dates. FBref head-to-head pages: Day Numbers (with older meetings from worldfootball.net) and the Astro board.
 // @author       AI Collaborator
 // @homepageURL  https://github.com/jjiam/matchday-tools
@@ -4190,7 +4190,8 @@ ${sourceOf(x)}` };
   // src/astro/significators.js
   var TRADITIONAL = ["Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn"];
   var SIG_SORT = ["Moon", "Sun", "Mercury", "Venus", "Mars", "Jupiter", "Saturn"];
-  var HOUSE_ORDER = [1, 7, 2, 8, 10, 4];
+  var HOUSE_ORDER = [1, 7, 2, 8, 10, 4, 5];
+  var sixHouses = (rows) => rows.filter(({ house }) => house !== 5);
   var RULER = ["Mars", "Venus", "Mercury", "Moon", "Sun", "Mercury", "Venus", "Mars", "Jupiter", "Saturn", "Saturn", "Jupiter"];
   var ASPECTS = [
     { type: "Conjunction", angle: 0 },
@@ -4214,7 +4215,7 @@ ${sourceOf(x)}` };
   }
   var houseSign = (chart, house) => Math.floor(norm360(chart.cusps[house]) / 30);
   function significatorTable(chart, { teamA = "TeamA", teamB = "TeamB" } = {}) {
-    const DESIGNATE = { 1: teamA, 7: teamB, 2: `${teamA} resources`, 8: `${teamB} resources`, 10: "Referee", 4: "Pitch", 5: "Book" };
+    const DESIGNATE = { 1: teamA, 7: teamB, 2: `${teamA} resources`, 8: `${teamB} resources`, 10: "Referee", 4: "Pitch", 5: "Bookmaker" };
     const byName = Object.fromEntries(chart.planets.map((p) => [p.name, p]));
     return HOUSE_ORDER.map((house) => {
       const name = RULER[houseSign(chart, house)];
@@ -4251,7 +4252,7 @@ ${sourceOf(x)}` };
     return out;
   }
   function significatorAspects(chart, rows) {
-    const order = significatorOrder(rows);
+    const order = significatorOrder(sixHouses(rows));
     return aspectsOf(chart).map((x) => {
       const ia = order.indexOf(x.a), ib = order.indexOf(x.b);
       if (ia < 0 && ib < 0) return null;
@@ -4334,7 +4335,7 @@ ${sourceOf(x)}` };
   }
   var pct2 = (s) => `${Math.round(s * 100)}%`;
   function sripatiTable(chart, { teamA = "TeamA", teamB = "TeamB" } = {}) {
-    const DESIGNATE = { 1: teamA, 7: teamB, 2: `${teamA} resources`, 8: `${teamB} resources`, 10: "Referee", 4: "Pitch" };
+    const DESIGNATE = { 1: teamA, 7: teamB, 2: `${teamA} resources`, 8: `${teamB} resources`, 10: "Referee", 4: "Pitch", 5: "Bookmaker" };
     const frame = sripatiFrame(chart.asc, chart.mc);
     const placed = chart.planets.filter((p) => TRADITIONAL.includes(p.name)).map((p) => ({ p, at: placeIn(frame, p.lon) })).filter((x) => x.at);
     const byName = Object.fromEntries(placed.map((x) => [x.p.name, x]));
@@ -4370,7 +4371,7 @@ ${sourceOf(x)}` };
   // src/astro/same-charts.js
   var nameOf = (planet) => planet.name || planet;
   var rowText = ({ house, planets, ruler }) => [house, planets.map((planet) => nameOf(planet)).sort(), ruler.name, ruler.house].join("|");
-  var chartText = (rows) => rows.map((row4) => rowText(row4)).join("\n");
+  var chartText = (rows) => sixHouses(rows).map((row4) => rowText(row4)).join("\n");
   function sameCharts(charts) {
     return charts.flatMap(
       (ws) => charts.filter((sp) => chartText(ws.rows) === chartText(sp.sripati.rows)).map((sp) => ({ ws: ws.label, sp: sp.label, text: `WS(${ws.label}) = SP(${sp.label})` }))
@@ -4398,7 +4399,7 @@ ${sourceOf(x)}` };
       if (!roles.has(name)) roles.set(name, { name, occupies: null, rules: [], strength: null });
       return roles.get(name);
     };
-    for (const { house, planets, ruler } of rows) {
+    for (const { house, planets, ruler } of sixHouses(rows)) {
       for (const planet of planets) Object.assign(roleOf(planet.name || planet), { occupies: house, strength: planet.strength ?? null });
       const role = roleOf(ruler.name);
       role.rules.push(house);
@@ -4696,7 +4697,7 @@ ${sourceOf(x)}` };
       )
     );
   }
-  var SAME_TIP = "Whole sign (WS) and Sripati (SP) give the same chart: the same planets, and the same ruler in the same house, in all six houses";
+  var SAME_TIP = "Whole sign (WS) and Sripati (SP) give the same chart: the same planets, and the same ruler in the same house, in the six houses 1, 7, 2, 8, 10, 4";
   var marks = (same) => same.map(({ text: text3 }) => el("span", { class: "fa-same", title: SAME_TIP }, text3));
   function copyButton(chart, xgNow) {
     const LABEL3 = "Copy for the scanner";
@@ -8146,7 +8147,7 @@ ${worldfootballStyles(D, t, g)}
   }
 
   // src/main.js
-  var VERSION = "3.32.0";
+  var VERSION = "3.33.0";
   var WORLDFOOTBALL_PAGES = { test: (p) => WORLDFOOTBALL_DAY_PAGES.test(p) || WORLDFOOTBALL_H2H_PAGES.test(p) };
   var MODULES = [
     { name: "Daily Match Watchlist", host: "fbref.com", pages: DAILY_PAGES, run: () => runDaily({ version: VERSION }) },

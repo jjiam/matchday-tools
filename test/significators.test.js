@@ -1,8 +1,9 @@
-// Tables of Significators and Significator Aspects (houses 1, 7, 2, 8, 10, 4; T and T60).
+// Tables of Significators and Significator Aspects (houses 1, 7, 2, 8, 10, 4, 5; T and T60).
 import { forScanner } from '../src/astro/for-scanner.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+    sixHouses,
     significatorTable,
     significatorOrder,
     aspectsOf,
@@ -47,7 +48,7 @@ test('formatting', () => {
     assert.equal(isStationary({ name: 'Moon', speed: 0 }), false);
 });
 
-test('Table of Significators — T: houses 1, 7, 2, 8, 10, 4 with ruler and its house', () => {
+test('Table of Significators — T: houses 1, 7, 2, 8, 10, 4, 5 with ruler and its house', () => {
     const rows = significatorTable(T, names);
     assert.deepEqual(
         rows.map(r => [r.house, r.designate, r.planets.join('; ') || '—', r.ruler.text]),
@@ -58,6 +59,7 @@ test('Table of Significators — T: houses 1, 7, 2, 8, 10, 4 with ruler and its 
             [8, 'Tottenham Hotspur resources', '—', 'Jupiterᴿ, 12th'],
             [10, 'Referee', 'Moon', 'Venus, 7th'],
             [4, 'Pitch', '—', 'Mars, 3rd'],
+            [5, 'Bookmaker', 'Sun; Mercury', 'Jupiterᴿ, 12th'],
         ],
     );
     assert.deepEqual(significatorOrder(rows), ['Sun', 'Saturn', 'Mercury', 'Jupiter', 'Venus', 'Mars']);
@@ -74,6 +76,7 @@ test('Table of Significators — T60: the Ascendant moved into Virgo', () => {
             [8, 'Saturn', 'Mars, 2nd'],
             [10, '—', 'Mercury, 4th'],
             [4, 'Sun; Mercury', 'Jupiterᴿ, 11th'],
+            [5, '—', 'Saturn, 8th'],
         ],
     );
 });
@@ -180,4 +183,14 @@ test('a chart as text for the omen scanner, with the xG', () => {
         'T, whole sign\nxG 2.10-0.80\n1\tVenus, 5th',
     );
     assert.equal(forScanner({ label: 'T', system: 'whole sign', rows, xg: null }), 'T, whole sign\n1\tVenus, 5th');
+});
+
+test('the bookmaker’s house gives no aspects of its own: they are about the other six', () => {
+    const planet = (name, lon) => ({ name, lon, speed: 1 });
+    const sky = { planets: [planet('Mercury', 10), planet('Saturn', 100)] };
+    const row = (house, name) => ({ house, planets: [], ruler: { name } });
+    const aspects = rows => mergeAspects([{ label: 'T', chart: sky, rows }]).rows.length;
+    assert.deepEqual(sixHouses([row(1, 'Sun'), row(5, 'Mercury')]), [row(1, 'Sun')]);
+    assert.equal(aspects([row(1, 'Sun'), row(5, 'Mercury')]), 0);
+    assert.equal(aspects([row(1, 'Mercury')]), 1);
 });

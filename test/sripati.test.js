@@ -53,6 +53,7 @@ test('Sripati Table of Significators: ruler of the midpoint sign, its house and 
             [8, 'Greenock Morton resources', 'Pisces 5°31′', 'Jupiter (15%)', 'Jupiterᴿ, 8th (15%)'],
             [10, 'Referee', 'Aries 20°20′', 'Mars (100%)', 'Mars, 10th (100%)'],
             [4, 'Pitch', 'Libra 20°20′', '—', 'Venus, 5th (36%)'],
+            [5, 'Bookmaker', 'Scorpio 27°56′', 'Venus (36%)', 'Mars, 10th (100%)'],
         ],
     );
 });

@@ -153,8 +153,8 @@ coordinates in the boxes and whole-sign houses. Three tables, side by side:
 1. **Table of Significators — T (Inception)**
 2. **Table of Significators — T60 (Inception + 60 minutes)**
 3. **Table of Significators — T90 (Inception + 90 minutes)**
-   Houses 1, 7, 2, 8, 10, 4 (no 5th). Columns: House, Designate (home team = TeamA, away = TeamB, their resources,
-   Referee, Pitch), Planets (in that house), Ruler (traditional ruler of the sign on the house, ᴿ retrograde / ˢ stationary,
+   Houses 1, 7, 2, 8, 10, 4 and 5. Columns: House, Designate (home team = TeamA, away = TeamB, their resources,
+   Referee, Pitch, Bookmaker), Planets (in that house), Ruler (traditional ruler of the sign on the house, ᴿ retrograde / ˢ stationary,
    and the house it is in, e.g. "Sun, 5th").
 
 **Significator Aspects** (folded, below the tables): longitudinal conjunction, sextile, square, trine, opposition between the
@@ -178,6 +178,8 @@ conjunctions, sextiles and trines in green, **Hard** squares and oppositions in 
 - **△ Team** (Helping) or **T-square Team** (Hard): three planets all linked with each other, at least two of them under that team.
 - It shows a pattern, not a tip: on 3,348 Premier League and Championship matches (2022–2026) teams with a △ at T didn't win reliably more often
   than their odds said (35.5% against 32.7%, ±4.3).
+
+The 5th house, the bookmaker's, is only shown in the tables: the marks WS = SP, the aspects and the aspect graph are about the other six.
 
 **Copy for the scanner** (under each chart, on both boards) copies its rulers and the game's xG (when xGaura has it), without team names. Paste them into the omen scanner at *Find games
 like a chart*; it takes over T, T60 or T90 and whole sign or Sripati.

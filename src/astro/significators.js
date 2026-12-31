@@ -1,6 +1,6 @@
 // Tables of Significators and Significator Aspects (pure functions), after the "Significator Tables
 // and Significator Aspects" prompt, as used on the Astro board:
-//   • houses 1, 7, 2, 8, 10, 4 (the 5th is left out); whole-sign houses
+//   • houses 1, 7, 2, 8, 10, 4 and 5 (the bookmaker); whole-sign houses
 //   • traditional planets only; traditional rulers
 //   • longitudinal aspects computed from the positions: conjunction, sextile, square, trine,
 //     opposition, orb ≤ 5°, applying (A) / separating (S) from the planets' speeds
@@ -10,7 +10,9 @@ import { norm360 } from './zodiac.js';
 
 export const TRADITIONAL = ['Sun', 'Moon', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn'];
 const SIG_SORT = ['Moon', 'Sun', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn'];
-export const HOUSE_ORDER = [1, 7, 2, 8, 10, 4];
+export const HOUSE_ORDER = [1, 7, 2, 8, 10, 4, 5];
+// The bookmaker's house is only shown: the marks WS = SP, the aspects and their graph are about the other six.
+export const sixHouses = rows => rows.filter(({ house }) => house !== 5);
 // Aries → Mars, Taurus → Venus, … Pisces → Jupiter
 export const RULER = ['Mars', 'Venus', 'Mercury', 'Moon', 'Sun', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Saturn', 'Jupiter'];
 const ASPECTS = [
@@ -44,7 +46,7 @@ const houseSign = (chart, house) => Math.floor(norm360(chart.cusps[house]) / 30)
 
 // designates: { teamA, teamB }. → rows [{ house, designate, planets: [names], ruler: { name, retro, station, house, text } }]
 export function significatorTable(chart, { teamA = 'TeamA', teamB = 'TeamB' } = {}) {
-    const DESIGNATE = { 1: teamA, 7: teamB, 2: `${teamA} resources`, 8: `${teamB} resources`, 10: 'Referee', 4: 'Pitch', 5: 'Book' };
+    const DESIGNATE = { 1: teamA, 7: teamB, 2: `${teamA} resources`, 8: `${teamB} resources`, 10: 'Referee', 4: 'Pitch', 5: 'Bookmaker' };
     const byName = Object.fromEntries(chart.planets.map(p => [p.name, p]));
     return HOUSE_ORDER.map(house => {
         const name = RULER[houseSign(chart, house)];
@@ -92,7 +94,7 @@ export function aspectsOf(chart) {
 // Aspects that count for one chart, each given to a significator: the one of the two bodies that
 // comes first in the Ruler column; if only one is a significator, that one; if neither, dropped.
 export function significatorAspects(chart, rows) {
-    const order = significatorOrder(rows);
+    const order = significatorOrder(sixHouses(rows));
     return aspectsOf(chart)
         .map(x => {
             const ia = order.indexOf(x.a),

@@ -4,7 +4,7 @@
 //   • helping: conjunction, sextile, trine; hard: square, opposition
 //   • a planet speaks for the team in whose house it stands (1 and 2 home, 7 and 8 away), else for the team whose house it rules;
 //     for neither when it stands in another house of the table, or rules houses of both or of neither
-import { aspectsOf } from './significators.js';
+import { aspectsOf, sixHouses } from './significators.js';
 
 const KIND = { Conjunction: 'helping', Sextile: 'helping', Trine: 'helping', Square: 'hard', Opposition: 'hard' };
 const TEAM = { 1: 'home', 2: 'home', 7: 'away', 8: 'away' };
@@ -22,7 +22,7 @@ function rolesOf(rows) {
         if (!roles.has(name)) roles.set(name, { name, occupies: null, rules: [], strength: null });
         return roles.get(name);
     };
-    for (const { house, planets, ruler } of rows) {
+    for (const { house, planets, ruler } of sixHouses(rows)) {
         for (const planet of planets) Object.assign(roleOf(planet.name || planet), { occupies: house, strength: planet.strength ?? null });
         const role = roleOf(ruler.name);
         role.rules.push(house);
