@@ -131,6 +131,18 @@ links, and the head-to-head page reads the two team pages, at least 3 seconds ap
 until it plays again. Pages opened another way show a note instead. If FBref refuses a request, the script waits
 an hour before asking again.
 
+## Notes on matches
+
+A note is one line of up to 140 characters about a match: why you chose it, when you would get out.
+
+- **Head-to-head page**: **✎ Add a note**, under the xG card, when the page was opened from the day's matches (as for the ☆). Enter saves, Esc cancels. A new
+  note also stars the match; taking the star away later keeps the note.
+- **Watchlist**: ✎ beside ✕, green when there is a note. A click shows the note, or the text box when there is none yet; another click hides it.
+- **Day's matches**: ✎ beside the ☆ of a match with a note. Point at it to read the note, click it to change it.
+
+Under a note stands when it was written, before or after kick-off. Changing it after kick-off keeps that time and adds "changed …, after kick-off". A note
+stays until you empty it, also when the match has left the watchlist, and it is in the backup. When team names are hidden, the note is hidden with them.
+
 ## Astro tab (head-to-head pages)
 
 An **Astro** tab sits right after **Analyze**. It shows the next game: today's, else the first one after it, by date.
@@ -533,6 +545,7 @@ the new file).
 | `fbt_venues` | places found for venue names | always | no | `astro/place-store.js` |
 | `fbt_venueFixes` | your own coordinates for a venue | until you remove them | yes | `astro/place-store.js` |
 | `fbt_astroKickOffs` | the kick-off a game's Astro chart was last made for, and whether you chose it | 5 days after the match | no | `astro/kick-off-store.js` |
+| `fbt_matchNotes` | your notes on matches, with the time they were written | until you delete them | yes | `domain/notes/notes-store.js` |
 | `fbt_teamNames` | team names learned from your picks ("Braga" = "S.C. Braga") | always | yes | `shared/team-names.js` |
 | `fbt_oddsSettings` | odds options, API keys, exceptions | always | yes | `domain/odds/odds-settings.js` |
 | `fbt_xgSettings` | which xG columns are shown (all three, HxG · AxG, xGdiff, or off) | always | yes | `domain/xg/xg-store.js` |

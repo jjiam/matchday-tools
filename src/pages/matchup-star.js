@@ -21,20 +21,23 @@ function infoOf(game, table) {
     };
 }
 
-// → the star, or null when the page wasn't opened from the day's matches: the game's id is not known then, and it could be
+// → { element: the star, add(): saves the game if it isn't saved yet }, or null when the page wasn't opened from the day's matches: the game's id is not known then, and it could be
 //   saved twice.
 export function matchupStar(game, table) {
     if (!game || !game.matchId) return null;
-    const show = () =>
-        fillStar(
-            star,
-            loadWatchlist().some(m => m.id === game.matchId),
-        );
-    const star = starButton(() => {
+    const isSaved = () => loadWatchlist().some(m => m.id === game.matchId);
+    const show = () => fillStar(star, isSaved());
+    const toggle = () => {
         saveWatchlist(toggleMatch(loadWatchlist(), infoOf(game, table), look).list);
         show();
-    });
+    };
+    const star = starButton(toggle);
     show();
     onChange('watchlist', remote => remote && show());
-    return star;
+    return {
+        element: star,
+        add: () => {
+            if (!isSaved()) toggle();
+        },
+    };
 }

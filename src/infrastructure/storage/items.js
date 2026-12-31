@@ -117,6 +117,8 @@ export const ITEMS = {
     // "<venue, lower case>": your own coordinates for it
     venueFixes: entries(shape({ lat: number, lon: number })),
 
+    // "<match id>": your note on it, when it was written, and when it was changed after kick-off (until you delete it)
+    matchNotes: entries(shape({ text, at: number, kickOff: optional(number), changed: optional(number) })),
     // "<date>|<home>|<away>" (FBref's team ids): the kick-off its Astro chart was last made for, and whether you chose it
     // (until 5 days after the match)
     astroKickOffs: forDays(entries(shape({ utc: number, chosen: flag })), (_, key) => endOfDay(key)),

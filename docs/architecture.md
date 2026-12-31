@@ -8,6 +8,7 @@ holds no logic. Files inside a module import each other directly.
 | You | The rule | On the page |
 |---|---|---|
 | star a match and find it back | `domain/watchlist/saved-matches.js` | `pages/daily-stars.js`, `domain/watchlist/panel.js` |
+| write a note on a match | `domain/notes/notes.js` | `domain/notes/note-box.js`, `domain/watchlist/panel.js`, `pages/daily-stars.js`, `pages/matchup-note.js` |
 | fetch odds without paying twice | `domain/odds/buy-odds.js`, `domain/odds/kept-odds.js` | `pages/daily-odds.js`, `domain/odds/odds-ui/columns.js` |
 | pick an odd | `domain/odds/selected-odds.js` | `domain/odds/odds-ui/columns.js`, `domain/xg/xg-ui/h2h-card.js` |
 | see a game's expected goals | `domain/xg/xg.js` | `domain/xg/xg-ui/columns.js`, `domain/xg/xg-ui/h2h-card.js` |
@@ -29,6 +30,7 @@ The script shows and compares; it does not predict results or work out value bet
 |---|---|---|
 | `pages/`, `main.js` | start the right features on each page | everything |
 | `domain/watchlist` | the matches you starred | infrastructure, shared, adapters, match-browser, other domain modules |
+| `domain/notes` | your note on a match | same |
 | `domain/odds` | fetching, keeping and showing odds; your picks | same |
 | `domain/xg` | expected goals from xGaura | same |
 | `domain/past-meetings` | **data**: past meetings of two teams, from FBref and worldfootball.net | infrastructure, shared, adapters |

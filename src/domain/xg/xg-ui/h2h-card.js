@@ -194,12 +194,12 @@ function card(box, match, x, { star, pick, below }) {
             g.note ? ` · ${g.note}` : '',
         ),
         el('div', { class: 'fd-xg-foot' }, el('a', { href: XG_ORIGIN + g.path, target: '_blank', rel: 'noopener' }, 'Open on xGaura ↗')),
-        below || '',
+        ...below,
     );
 }
 
 // match: { utc, home, away, homeNames, awayNames } — the game this head-to-head page is about.
-// more: { star: the ☆ of this game, or null; below: what stands under the card, or null;
+// more: { star: the ☆ of this game, or null; below: the elements under the card;
 //   pick: { element, grade(score) }, another pick to stand under xGaura's and to grade with the final score, or null }.
 export async function showXgCard(wrap, match, more) {
     if (xgSettings().show === 'off') return;
@@ -214,7 +214,7 @@ export async function showXgCard(wrap, match, more) {
             top(match ? ['xG ', el('span', { class: homeClass(true) }, match.home), ` vs ${match.away}`] : 'xG (xGaura)', match, more.star),
             el('p', { class: look }, text),
             more.pick ? el('div', { class: 'fd-xg-grid' }, more.pick.element) : '',
-            more.below || '',
+            ...more.below,
         );
     if (!match) {
         note('No upcoming game found for this pair. Open the page from the day’s matches to see xGaura’s numbers.');

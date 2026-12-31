@@ -2,6 +2,7 @@
 import { el, todayISO, button } from '../../infrastructure/dom/index.js';
 import { loadWatchlist } from './watchlist-store.js';
 import { isHiding, toggleNames } from '../hidden-names/index.js';
+import { createNoteBox, noteButton, showNoteButton } from '../notes/index.js';
 import { selectedOdds } from '../odds/index.js';
 import { isPastMatch, sortMatches, withoutPast } from './saved-matches.js';
 import { matchItem } from './item.js';
@@ -23,12 +24,15 @@ function redraw(panel, view, header, body) {
 // deps:
 //   update(fn)             change the saved list (fn gets and returns the list)
 //   onPick(id, label)      select/deselect an odd
+//   kickOffOf(id)          ms, or null when it is not known here
+//   onNote()               a note was saved or deleted
 //   onNames()              team names of a match were shown or hidden
 //   matchBrowser           { isOn(), toggle() } or null
 //   strip()                odds strip element (or null)
 //   settings()             settings view element
-export function createWatchlistPanel({ update, onPick, onNames, matchBrowser, strip, settings }) {
+export function createWatchlistPanel({ update, onPick, onNames, kickOffOf, onNote, matchBrowser, strip, settings }) {
     let view = 'list'; // or 'settings'
+    let opened = null; // the note that is shown: { id, box }; the same box when the panel is drawn again, so what you write stays
     const badge = el('span', { class: 'fd-badge', hidden: true });
     const panel = el('div', { id: 'fd-saved-list-panel' });
     const isOpen = () => panel.classList.contains('open');
@@ -93,6 +97,25 @@ export function createWatchlistPanel({ update, onPick, onNames, matchBrowser, st
         );
     }
 
+    // The ✎ of a match shows its note, or hides it again.
+    function noteOfItem(id) {
+        const toggle = () => {
+            const saved = ({ note }) => {
+                if (!note) opened = null;
+                onNote();
+            };
+            opened = opened?.id === id ? null : { id, box: createNoteBox({ id, kickOff: kickOffOf(id), writing: true, onSaved: saved }) };
+            render();
+            opened?.box.focus();
+        };
+        const open = opened?.id === id ? opened.box : null;
+        const btn = noteButton(toggle);
+        btn.setAttribute('aria-expanded', String(!!open));
+        showNoteButton(btn, id);
+        open?.update();
+        return { button: btn, open: open && open.element };
+    }
+
     function matches(list, today) {
         if (!list.length) return el('div', { class: 'fd-empty' }, 'No matches saved.', el('br'), 'Click the ☆ on any row to add one.');
         const picked = selectedOdds();
@@ -102,6 +125,7 @@ export function createWatchlistPanel({ update, onPick, onNames, matchBrowser, st
                 today,
                 picked: picked[m.id],
                 hiding,
+                note: noteOfItem(m.id),
                 onPick: label => onPick(m.id, label),
                 onNames: () => {
                     toggleNames(m.id);
@@ -113,9 +137,12 @@ export function createWatchlistPanel({ update, onPick, onNames, matchBrowser, st
     }
 
     function render(list = loadWatchlist()) {
+        // asked first: drawing takes the text box out of the page for a moment
+        const typing = document.activeElement?.tagName === 'TEXTAREA' && panel.contains(document.activeElement);
         const today = todayISO();
         const content = view === 'settings' ? [settings()] : [strip(), matches(list, today)].flat();
         redraw(panel, view, header(list, today), el('div', { class: 'fd-panel-body' }, content));
+        if (typing) opened?.box.focus();
     }
 
     return {

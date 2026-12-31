@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         FBref Tools — Daily Watchlist + Day Numbers
 // @namespace    http://tampermonkey.net/
-// @version      3.33.0
+// @version      3.34.0
 // @description  FBref daily pages: match watchlist with odds, xG and power dates. FBref head-to-head pages: Day Numbers (with older meetings from worldfootball.net) and the Astro board.
 // @author       AI Collaborator
 // @homepageURL  https://github.com/jjiam/matchday-tools
@@ -122,6 +122,8 @@
     teamNames: entries(listOf(text)),
     // "<venue, lower case>": your own coordinates for it
     venueFixes: entries(shape({ lat: number, lon: number })),
+    // "<match id>": your note on it, when it was written, and when it was changed after kick-off (until you delete it)
+    matchNotes: entries(shape({ text, at: number, kickOff: optional(number), changed: optional(number) })),
     // "<date>|<home>|<away>" (FBref's team ids): the kick-off its Astro chart was last made for, and whether you chose it
     // (until 5 days after the match)
     astroKickOffs: forDays(entries(shape({ utc: number, chosen: flag })), (_, key) => endOfDay(key)),
@@ -1968,6 +1970,129 @@
     return (text3) => text3.replace(words2, (found2) => known2.get(found2));
   }
 
+  // src/domain/notes/notes-store.js
+  var noteOf = (id) => read("matchNotes")[id] || null;
+  var notedIds = () => new Set(Object.keys(read("matchNotes")));
+  function saveNote(id, note) {
+    const all = { ...read("matchNotes") };
+    if (note) all[id] = note;
+    else delete all[id];
+    write("matchNotes", all);
+  }
+
+  // src/domain/notes/notes.js
+  var MOST = 140;
+  function noteFrom(old, written, { now, kickOff }) {
+    const text3 = clean(written).slice(0, MOST).trim();
+    if (!text3) return null;
+    if (old && old.text === text3) return old;
+    const start = kickOff || old && old.kickOff || null;
+    if (old && start && now >= start) return { ...old, text: text3, kickOff: start, changed: now };
+    return { text: text3, at: now, ...start ? { kickOff: start } : {} };
+  }
+  var moment = (at, kickOff) => {
+    const side = at < kickOff ? ", before kick-off" : ", after kick-off";
+    return `${localDay(at)} ${localClock(at)}${kickOff ? side : ""}`;
+  };
+  var whenText = ({ at, kickOff, changed }) => moment(at, kickOff) + (changed ? ` · changed ${moment(changed, kickOff)}` : "");
+
+  // src/domain/notes/note-box.js
+  function createNoteBox({ id, kickOff = null, writing = false, onSaved = () => {
+  } }) {
+    const element = el("div", { class: "fd-note" });
+    let busy = false;
+    function show() {
+      busy = false;
+      const note = noteOf(id);
+      if (note && isHidden(id)) return element.replaceChildren(el("small", {}, "Your note is hidden with the team names."));
+      if (!note) return element.replaceChildren(button("✎ Add a note", write2, { class: "fd-note-add" }));
+      element.replaceChildren(
+        button("✎", write2, { class: "fd-note-change", title: "Change the note" }),
+        el("span", { class: "fd-note-text" }, note.text),
+        el("small", {}, whenText(note))
+      );
+    }
+    function write2() {
+      busy = true;
+      const old = noteOf(id);
+      const count4 = el("small", { class: "fd-note-count" });
+      const area = (
+        /** @type {HTMLTextAreaElement} */
+        el("textarea", { rows: 3, maxLength: MOST, "aria-label": "Your note" })
+      );
+      const tell = () => count4.textContent = `${area.value.length} / ${MOST} · Enter saves, Esc cancels`;
+      const save = () => {
+        const note = noteFrom(noteOf(id), area.value, { now: Date.now(), kickOff });
+        if (note !== old) saveNote(id, note);
+        show();
+        onSaved({ note, isNew: !!note && !old });
+      };
+      area.value = old ? old.text : "";
+      area.addEventListener("input", tell);
+      area.addEventListener("keydown", (e) => {
+        e.stopPropagation();
+        if (e.key === "Escape") show();
+        if (e.key !== "Enter" || e.isComposing) return;
+        e.preventDefault();
+        save();
+      });
+      tell();
+      const buttons = [button("Cancel", show, { class: "fd-note-act" }), button("Save", save, { class: "fd-note-act fd-solid" })];
+      element.replaceChildren(area, el("div", { class: "fd-note-foot" }, count4, ...buttons));
+      area.focus();
+    }
+    show();
+    if (writing && !noteOf(id) && !isHidden(id)) write2();
+    return {
+      element,
+      update: () => {
+        if (!busy) show();
+      },
+      focus: () => element.querySelector("textarea")?.focus()
+    };
+  }
+
+  // src/domain/notes/note-button.js
+  function noteButton(onClick) {
+    const click = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      onClick();
+    };
+    return button("", click, { class: "fd-note-btn" });
+  }
+  function showNoteButton(noteBtn, id) {
+    const note = noteOf(id);
+    const text3 = isHidden(id) ? "Your note is hidden with the team names" : note && `${note.text}
+${whenText(note)}`;
+    noteBtn.classList.toggle("fd-noted", !!note);
+    noteBtn.title = note ? text3 : "Add a note";
+    noteBtn.setAttribute("aria-label", note ? "Your note" : "Add a note");
+  }
+
+  // src/domain/notes/styles.js
+  var NOTES_CSS = `
+    .fd-note { font-size: 13px; line-height: 18px; color: ${COLOR.text}; text-align: left; overflow-wrap: anywhere; }
+    .fd-note small { display: block; margin-top: 1px; color: ${COLOR.quiet}; font-size: 11px; }
+    .fd-note .fd-note-add, .fd-note .fd-note-change { padding: 0; border: 0; background: none; color: ${COLOR.panelGreen}; font: inherit; cursor: pointer; }
+    .fd-note .fd-note-add { text-decoration: underline; }
+    .fd-note .fd-note-change { margin-right: 6px; font-weight: bold; }
+    .fd-note textarea { display: block; width: 100%; box-sizing: border-box; padding: 5px 8px; border: 1px solid ${COLOR.panelGreen}; border-radius: 4px;
+        background: #fff; color: ${COLOR.text}; font: inherit; resize: none; }
+    .fd-note .fd-note-foot { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; margin-top: 6px; }
+    .fd-note .fd-note-count { margin: 0 auto 0 0; }
+    .fd-note .fd-note-act { padding: 2px 12px; font: inherit; line-height: 20px; cursor: pointer; ${buttonLook().soft} }
+    .fd-note .fd-note-act.fd-solid { ${buttonLook().solid} }
+
+    .fd-note-popup { width: 340px; max-width: 86vw; }
+    .fd-note-popup h3 { margin: 0 28px 8px 0; font-size: 14px; }
+
+    .fd-note-btn { padding: 0 4px; border: 0; background: none; color: ${COLOR.line}; font-size: 15px; font-weight: bold; line-height: 1; vertical-align: middle; cursor: pointer; }
+    .fd-note-btn::before { content: '✎'; }
+    .fd-note-btn.fd-noted { color: ${COLOR.panelGreen}; }
+    .fd-note-btn:hover { color: ${COLOR.panelGreenHover}; }
+`;
+
   // src/domain/odds/odds-leagues.js
   var LEAGUES = [
     [9, "soccer_epl", "Premier League"],
@@ -3039,7 +3164,7 @@
     const title = `Power date ${date}: ${count4} match${count4 === 1 ? "" : "es"} on that day in the head-to-head`;
     return el("span", { class: "fd-power", title }, "⚡");
   }
-  function matchItem(m, { today, picked, hiding, onPick, onRemove, onNames }) {
+  function matchItem(m, { today, picked, hiding, note, onPick, onRemove, onNames }) {
     const { hidden, home, away, notes } = shownNames(m);
     const title = `${home || "?"} vs ${away || "?"}`;
     const titleClass = `fd-match-title${hidden ? " fd-code" : ""}`;
@@ -3057,9 +3182,10 @@
         m.power ? powerMark(m.power) : null,
         el("div", { class: "fd-match-meta" }, joinWithDots([day2, m.time, comp])),
         result ? el("div", { class: "fd-match-meta" }, result) : null,
-        m.odds ? oddsBoxes(m.odds, picked, onPick) : null
+        m.odds ? oddsBoxes(m.odds, picked, onPick) : null,
+        note.open
       ),
-      button("✕", onRemove, { class: "fd-remove-btn", title: "Remove" })
+      el("div", { class: "fd-item-buttons" }, note.button, button("✕", onRemove, { class: "fd-remove-btn", title: "Remove" }))
     );
   }
 
@@ -3075,8 +3201,9 @@
     const leagues3 = body.querySelector(".fd-league-list");
     if (listTop && leagues3) leagues3.scrollTop = listTop;
   }
-  function createWatchlistPanel({ update, onPick, onNames, matchBrowser: matchBrowser2, strip, settings: settings3 }) {
+  function createWatchlistPanel({ update, onPick, onNames, kickOffOf: kickOffOf2, onNote, matchBrowser: matchBrowser2, strip, settings: settings3 }) {
     let view = "list";
+    let opened2 = null;
     const badge = el("span", { class: "fd-badge", hidden: true });
     const panel = el("div", { id: "fd-saved-list-panel" });
     const isOpen = () => panel.classList.contains("open");
@@ -3133,6 +3260,23 @@
         )
       );
     }
+    function noteOfItem(id) {
+      const toggle = () => {
+        const saved = ({ note }) => {
+          if (!note) opened2 = null;
+          onNote();
+        };
+        opened2 = opened2?.id === id ? null : { id, box: createNoteBox({ id, kickOff: kickOffOf2(id), writing: true, onSaved: saved }) };
+        render();
+        opened2?.box.focus();
+      };
+      const open = opened2?.id === id ? opened2.box : null;
+      const btn = noteButton(toggle);
+      btn.setAttribute("aria-expanded", String(!!open));
+      showNoteButton(btn, id);
+      open?.update();
+      return { button: btn, open: open && open.element };
+    }
     function matches3(list2, today) {
       if (!list2.length) return el("div", { class: "fd-empty" }, "No matches saved.", el("br"), "Click the ☆ on any row to add one.");
       const picked = selectedOdds();
@@ -3142,6 +3286,7 @@
           today,
           picked: picked[m.id],
           hiding,
+          note: noteOfItem(m.id),
           onPick: (label2) => onPick(m.id, label2),
           onNames: () => {
             toggleNames(m.id);
@@ -3152,9 +3297,11 @@
       );
     }
     function render(list2 = loadWatchlist()) {
+      const typing = document.activeElement?.tagName === "TEXTAREA" && panel.contains(document.activeElement);
       const today = todayISO();
       const content = view === "settings" ? [settings3()] : [strip(), matches3(list2, today)].flat();
       redraw(panel, view, header(list2, today), el("div", { class: "fd-panel-body" }, content));
+      if (typing) opened2?.box.focus();
     }
     return {
       render,
@@ -3201,7 +3348,7 @@
     .fd-save-btn:hover { transform: scale(1.3); color: ${COLOR.gold}; }
     .fd-save-btn.saved { color: ${COLOR.gold}; }
 `;
-  var WATCHLIST_CSS = `${STAR_CSS}
+  var WATCHLIST_CSS = `${STAR_CSS}${NOTES_CSS}
     .fd-saved-row td, .fd-saved-row th { background-color: #fff9c4 !important; }
 
     #fd-watchlist-trigger {
@@ -3250,6 +3397,8 @@
     .fd-match-meta { color: ${COLOR.quiet}; font-size: 11px; margin-top: 2px; }
     .fd-match-meta a { color: ${COLOR.panelGreen}; }
 
+    .fd-item-buttons { display: flex; gap: 4px; align-items: center; }
+    .fd-watch-item .fd-note { margin-top: 6px; }
     .fd-remove-btn {
         background: #fff; color: ${COLOR.red}; border: 1px solid ${COLOR.red}; border-radius: 4px;
         padding: 2px 6px; cursor: pointer; font-size: 11px; font-weight: bold;
@@ -3916,7 +4065,7 @@ ${sourceOf(x)}` };
         g.note ? ` · ${g.note}` : ""
       ),
       el("div", { class: "fd-xg-foot" }, el("a", { href: XG_ORIGIN + g.path, target: "_blank", rel: "noopener" }, "Open on xGaura ↗")),
-      below || ""
+      ...below
     );
   }
   async function showXgCard(wrap, match, more) {
@@ -3930,7 +4079,7 @@ ${sourceOf(x)}` };
       top(match ? ["xG ", el("span", { class: homeClass(true) }, match.home), ` vs ${match.away}`] : "xG (xGaura)", match, more.star),
       el("p", { class: look2 }, text3),
       more.pick ? el("div", { class: "fd-xg-grid" }, more.pick.element) : "",
-      more.below || ""
+      ...more.below
     );
     if (!match) {
       note("No upcoming game found for this pair. Open the page from the day’s matches to see xGaura’s numbers.");
@@ -5416,7 +5565,8 @@ ${sourceOf(x)}` };
     "worldfootballLists",
     "teamNames",
     "placeSettings",
-    "venueFixes"
+    "venueFixes",
+    "matchNotes"
   ];
   function exportData(version, { withKeys = true } = {}) {
     const data = Object.fromEntries(BACKED_UP.map((name) => [name, read(name)]));
@@ -5589,7 +5739,7 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
   function markWomen(heading2) {
     if (heading2 && !heading2.querySelector(".fbt-women")) heading2.append(womenBadge());
   }
-  function createStars({ pageDate, onToggle }) {
+  function createStars({ pageDate, onToggle, onNote }) {
     const infoOfStar = /* @__PURE__ */ new WeakMap();
     const stars = () => (
       /** @type {HTMLButtonElement[]} */
@@ -5629,8 +5779,22 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
         if (row4) row4.classList.toggle("fd-saved-row", saved);
       });
     }
+    function showNotes() {
+      const noted = notedIds();
+      stars().forEach((star) => {
+        const info = infoOfStar.get(star);
+        const next = star.nextElementSibling;
+        let mark = next && next.classList.contains("fd-note-btn") ? next : null;
+        if (!info || !noted.has(info.id)) return mark && mark.remove();
+        if (!mark) {
+          mark = noteButton(() => onNote(info));
+          star.after(mark);
+        }
+        showNoteButton(mark, info.id);
+      });
+    }
     const infos = () => stars().map((star) => infoOfStar.get(star)).filter(Boolean);
-    return { addMissing, show, infoOf: infoOf2, infos };
+    return { addMissing, show, showNotes, infoOf: infoOf2, infos };
   }
   function onLateTables(fn) {
     const isTablePart = (node) => node instanceof Element && (/^(TABLE|TBODY|TR)$/.test(node.tagName) || !!node.querySelector("table"));
@@ -7197,7 +7361,7 @@ ${worldfootballStyles(D, t, g)}
       WATCHLIST_CSS + DIALOG_CSS + ODDS_CSS + HISTORY_CSS + AHEAD_CSS + XG_COLUMNS_CSS + HIDDEN_NAMES_CSS + MATCH_BROWSER_CSS
     );
     document.body.classList.toggle("fd-day-ahead", !isPastDate(pageDate));
-    const stars = createStars({ pageDate, onToggle: toggle });
+    const stars = createStars({ pageDate, onToggle: toggle, onNote: openNote });
     const { infoOf: infoOf2 } = stars;
     captureFormLinks({ idOf: (tr) => (infoOf2(tr) || {}).id || null });
     const matchBrowser2 = isViewer() ? null : createMatchBrowser();
@@ -7210,6 +7374,8 @@ ${worldfootballStyles(D, t, g)}
       update: (fn) => save(fn(loadWatchlist())),
       onPick: pick,
       onNames: showNames,
+      kickOffOf: (id) => stars.infos().find((info) => info.id === id)?.utc || null,
+      onNote: showNotes,
       matchBrowser: matchBrowser2,
       strip: () => oddsStrip({ pageDate, status: buying.status(), fetchMissing: buying.fetchMissing, refreshAll: buying.refreshAll }),
       settings: () => settingsView({
@@ -7227,6 +7393,7 @@ ${worldfootballStyles(D, t, g)}
     });
     function showList(list2 = loadWatchlist()) {
       stars.show(new Set(list2.map((m) => m.id)));
+      stars.showNotes();
       panel.setCount(list2.length);
       panel.renderIfOpen(list2);
     }
@@ -7236,8 +7403,13 @@ ${worldfootballStyles(D, t, g)}
       xgColumns.render();
       hiddenRows.render();
     }
+    function showNotes() {
+      stars.showNotes();
+      panel.renderIfOpen();
+    }
     function showNames() {
       showColumns();
+      stars.showNotes();
       panel.renderIfOpen();
     }
     function showHeadings() {
@@ -7273,6 +7445,11 @@ ${worldfootballStyles(D, t, g)}
       save(list2);
       if (added) buying.offerToEnable(info).catch((err) => console.warn(`${LOG2} Enable a league:`, err));
     }
+    function openNote(info) {
+      const { home, away } = shownNames({ id: info.id, ...info.record });
+      const note = createNoteBox({ id: info.id, kickOff: info.utc, onSaved: showNotes });
+      popup(el("div", { class: "fd-note-popup" }, el("h3", {}, `${home} vs ${away}`), note.element), "Your note");
+    }
     function pick(id, label2) {
       toggleSelectedOdd(id, label2);
       showColumns();
@@ -7294,6 +7471,7 @@ ${worldfootballStyles(D, t, g)}
     buying.fetchOnOpen();
     onLateTables(addStars);
     onChange("watchlist", (remote) => remote && showList());
+    onChange("matchNotes", (remote) => remote && showNotes());
     onChange("selectedOdds", (remote) => {
       if (!remote) return;
       showColumns();
@@ -7796,7 +7974,7 @@ ${worldfootballStyles(D, t, g)}
       ...own[1].map((name) => [name, shown3.away])
     ];
   }
-  function hideMatchupNames({ game, table: table2, eyeBefore }) {
+  function hideMatchupNames({ game, table: table2, eyeBefore, onEye }) {
     const match = matchOf2(game, table2);
     const title = document.title;
     let cover = null;
@@ -7825,10 +8003,21 @@ ${worldfootballStyles(D, t, g)}
     function toggle() {
       toggleNames(match.id);
       update();
+      onEye();
     }
     if (isHiding()) update();
     onChange("hiddenNames", (remote) => remote && update());
     onChange("revealedNames", (remote) => remote && isHiding() && update());
+  }
+
+  // src/pages/matchup-note.js
+  function matchupNote(game, star) {
+    if (!star) return null;
+    const note = createNoteBox({ id: game.matchId, kickOff: game.utc, onSaved: ({ isNew }) => isNew && star.add() });
+    onChange("matchNotes", (remote) => remote && note.update());
+    onChange("hiddenNames", (remote) => remote && note.update());
+    onChange("revealedNames", (remote) => remote && note.update());
+    return note;
   }
 
   // src/pages/matchup-star.js
@@ -7848,22 +8037,27 @@ ${worldfootballStyles(D, t, g)}
   }
   function matchupStar(game, table2) {
     if (!game || !game.matchId) return null;
-    const show = () => fillStar(
-      star,
-      loadWatchlist().some((m) => m.id === game.matchId)
-    );
-    const star = starButton(() => {
+    const isSaved = () => loadWatchlist().some((m) => m.id === game.matchId);
+    const show = () => fillStar(star, isSaved());
+    const toggle = () => {
       saveWatchlist(toggleMatch(loadWatchlist(), infoOf(game, table2), look).list);
       show();
-    });
+    };
+    const star = starButton(toggle);
     show();
     onChange("watchlist", (remote) => remote && show());
-    return star;
+    return {
+      element: star,
+      add: () => {
+        if (!isSaved()) toggle();
+      }
+    };
   }
 
   // src/pages/matchup-box.js
   var FRAME_CSS = `
 #fd-h2h-boxes{position:relative;left:var(--fd-shift,0);display:flex;flex-wrap:wrap;gap:12px;border:1px solid ${COLOR.line};border-top:3px solid var(--fd-accent);border-radius:6px;${LIGHT_PAPER}color:${COLOR.text};padding:6px 12px 8px;margin:10px 0;font-size:13px;max-width:1180px}
+#fd-h2h-boxes .fd-note{margin-top:8px;padding-top:7px;border-top:1px solid ${COLOR.rowLine}}
 `;
   function gameOfPage(links, table2) {
     const women = isWomenMatchup(table2);
@@ -7930,15 +8124,17 @@ ${worldfootballStyles(D, t, g)}
     const links = linksOfPage();
     const game = gameOfPage(links, table2);
     if (game) putHomeFirst(table2, game);
-    addStyles("fd-form-css", FRAME_CSS + HOME_TEAM_CSS + MATCH_DAY_CSS + FORM_CSS + STAR_CSS + XG_CARD_CSS);
+    addStyles("fd-form-css", FRAME_CSS + HOME_TEAM_CSS + MATCH_DAY_CSS + FORM_CSS + STAR_CSS + NOTES_CSS + XG_CARD_CSS);
     const fixtures = fixturesLink(game);
     const form = formPart(links, fixtures);
     const box2 = el("div", { id: "fd-h2h-boxes" }, form);
     blockOf(table2).before(box2);
     alignLeft(box2, table2.parentElement);
     box2.style.setProperty("--fd-accent", readTheme(table2).accent);
+    const star = matchupStar(game, table2);
+    const note = matchupNote(game, star);
     try {
-      hideMatchupNames({ game, table: table2, eyeBefore: fixtures });
+      hideMatchupNames({ game, table: table2, eyeBefore: fixtures, onEye: () => note && note.update() });
     } catch (err) {
       console.error("[FBref Tools] Hiding the team names failed:", err);
     }
@@ -7949,12 +8145,11 @@ ${worldfootballStyles(D, t, g)}
     }
     const day2 = game && game.date ? matchDayPart(table2, game.date) : null;
     const pick = game && game.date ? goalsPick(table2, game.date) : null;
-    showXgCard(box2, game, { star: matchupStar(game, table2), pick, below: day2 }).catch(
-      (err) => console.warn("[FBref Tools] xGaura card:", err)
-    );
+    const below = [day2, note && note.element].filter(Boolean);
+    showXgCard(box2, game, { star: star && star.element, pick, below }).catch((err) => console.warn("[FBref Tools] xGaura card:", err));
     showSummary({ box: form, table: table2 });
     if (pick && !pick.element.isConnected) form.append(pick.element);
-    if (day2 && !day2.isConnected) form.append(day2);
+    form.append(...below.filter((part) => !part.isConnected));
   }
 
   // src/pages/matchup.js
@@ -8147,7 +8342,7 @@ ${worldfootballStyles(D, t, g)}
   }
 
   // src/main.js
-  var VERSION = "3.33.0";
+  var VERSION = "3.34.0";
   var WORLDFOOTBALL_PAGES = { test: (p) => WORLDFOOTBALL_DAY_PAGES.test(p) || WORLDFOOTBALL_H2H_PAGES.test(p) };
   var MODULES = [
     { name: "Daily Match Watchlist", host: "fbref.com", pages: DAILY_PAGES, run: () => runDaily({ version: VERSION }) },

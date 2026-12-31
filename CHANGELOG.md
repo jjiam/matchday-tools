@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.34.0 — 2026-12-31
+
+- **A note on a match**, up to 140 characters: **✎ Add a note** under the xG card of a head-to-head page. A new note stars the match. In the
+  watchlist, ✎ beside ✕ shows it; on the day's matches a ✎ stands beside the star, and pointing at it reads the note.
+- A note tells when it was written, and when it was changed after kick-off. It stays until you empty it, is in the backup, and is hidden with the
+  team names.
+- Tests: 425 → 432.
+
 ## 3.33.0 — 2026-12-31
 
 - Astro: the **5th house, Bookmaker**, in every Table of Significators, whole sign and Sripati. The marks WS = SP, the aspects and the graph stay with

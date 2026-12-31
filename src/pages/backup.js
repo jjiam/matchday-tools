@@ -17,6 +17,7 @@ export const BACKED_UP = [
     'teamNames',
     'placeSettings',
     'venueFixes',
+    'matchNotes',
 ];
 
 // withKeys false: without the API keys, for sharing.

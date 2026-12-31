@@ -21,8 +21,9 @@ function powerMark({ date, count }) {
 }
 
 // picked: label of the selected odd, if any; onPick(label): an odd was clicked; onRemove(): ✕ was clicked;
+// note: { button: its ✎, open: the note itself when it is shown, or null };
 // onNames(): the eye was clicked, to show or hide the team names. hiding: names are hidden, unless shown for a match.
-export function matchItem(m, { today, picked, hiding, onPick, onRemove, onNames }) {
+export function matchItem(m, { today, picked, hiding, note, onPick, onRemove, onNames }) {
     const { hidden, home, away, notes } = shownNames(m);
     const title = `${home || '?'} vs ${away || '?'}`;
     const titleClass = `fd-match-title${hidden ? ' fd-code' : ''}`;
@@ -41,7 +42,8 @@ export function matchItem(m, { today, picked, hiding, onPick, onRemove, onNames 
             el('div', { class: 'fd-match-meta' }, joinWithDots([day, m.time, comp])),
             result ? el('div', { class: 'fd-match-meta' }, result) : null,
             m.odds ? oddsBoxes(m.odds, picked, onPick) : null,
+            note.open,
         ),
-        button('✕', onRemove, { class: 'fd-remove-btn', title: 'Remove' }),
+        el('div', { class: 'fd-item-buttons' }, note.button, button('✕', onRemove, { class: 'fd-remove-btn', title: 'Remove' })),
     );
 }
