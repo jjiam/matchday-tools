@@ -4,7 +4,7 @@ import { registerTab, mountTabs, refreshTabs } from './tabs.js';
 import { openDayNumbers } from '../domain/day-numbers/index.js';
 import { RETURN_HASH } from '../domain/past-meetings/index.js';
 import { openAstroPanel } from '../astro/index.js';
-import { kickOffsOf } from './kick-offs.js';
+import { kickOffsOf, xgOf } from './kick-offs.js';
 import { showMatchupBox } from './matchup-box.js';
 import { usePageFont } from './page-font.js';
 
@@ -18,7 +18,7 @@ function registerTabs() {
         wrapId: 'fd-astro-wrap',
         label: 'Astro',
         panelId: 'fd-astro',
-        open: () => openAstroPanel(kickOffsOf),
+        open: () => openAstroPanel(kickOffsOf, xgOf),
     });
 }
 

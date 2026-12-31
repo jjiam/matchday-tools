@@ -133,17 +133,12 @@ export function xgFor(info, pageDate, games) {
     return hit ? inFBrefOrder(hit.candidate.game, hit.swapped) : null;
 }
 
-// The kick-off of a game according to the xGaura list kept for its day (ms), or null. Nothing is asked from xGaura.
+// A game in the xGaura list kept for its day (inFBrefOrder), or null. Nothing is asked from xGaura.
 // info: { date, homeNames, awayNames, utc: when it is played, as far as known }
-export function keptXgKickOff(info) {
+export function keptXgGame(info) {
     const date = info.utc ? xgDateOf(info.utc) : info.date;
     const list = keptDay(date);
-    const found =
-        list &&
-        xgFor(
-            info,
-            date,
-            list.games.map(g => ({ ...g, day: date })),
-        );
-    return (found && found.game.t) || null;
+    if (!list) return null;
+    const games = list.games.map(g => ({ ...g, day: date }));
+    return xgFor(info, date, games);
 }

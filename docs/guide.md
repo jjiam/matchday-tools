@@ -179,7 +179,7 @@ conjunctions, sextiles and trines in green, **Hard** squares and oppositions in 
 - It shows a pattern, not a tip: on 3,348 Premier League and Championship matches (2022–2026) teams with a △ at T didn't win reliably more often
   than their odds said (35.5% against 32.7%, ±4.3).
 
-**Copy for the scanner** (under each chart, on both boards) copies its rulers, without team names. Paste them into the omen scanner at *Find games
+**Copy for the scanner** (under each chart, on both boards) copies its rulers and the game's xG (when xGaura has it), without team names. Paste them into the omen scanner at *Find games
 like a chart*; it takes over T, T60 or T90 and whole sign or Sripati.
 
 **WS(T) = SP(T60)** beside a chart's title: that whole-sign chart is the same as that Sripati chart. Every whole-sign chart is compared

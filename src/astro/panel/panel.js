@@ -143,8 +143,12 @@ function gamePages(game, times, swap) {
 const fbrefOnly = game => kickOffTimes([{ source: 'FBref', utc: game.utc }]);
 
 // kickOffsOf(game) → [{ utc, sources }]: its kick-off according to the sites, the time to use first (shared/kick-offs.js).
-/** @param {(game: any) => { utc: number, sources: string[] }[]} [kickOffsOf] */
-export function openAstroPanel(kickOffsOf = fbrefOnly) {
+// xgOf(game) → { home, away } or null: its xG, for the omen scanner.
+/**
+ * @param {(game: any) => { utc: number, sources: string[] }[]} [kickOffsOf]
+ * @param {(game: any) => { home: number, away: number } | null} [xgOf]
+ */
+export function openAstroPanel(kickOffsOf = fbrefOnly, xgOf = () => null) {
     if (document.getElementById('fd-astro')) return;
     const table = historyTable();
     if (!table) {
@@ -164,7 +168,7 @@ export function openAstroPanel(kickOffsOf = fbrefOnly) {
         const other = game === next ? previous : next;
         const swap = other && { label: `${other === next ? 'next' : 'previous'} game`, go: from => open(other, from) };
         // What other sites say is about the next game: the previous one has the same teams.
-        const { pages, start } = gamePages(game, game === next ? kickOffsOf(game) : fbrefOnly(game), swap);
+        const { pages, start } = gamePages({ ...game, xgNow: () => xgOf(game) }, game === next ? kickOffsOf(game) : fbrefOnly(game), swap);
         panel.replaceChildren(close, ...pages);
         void start(page);
     }
