@@ -411,6 +411,26 @@ test('which kick-off is used: your choice while a site says it, else the first',
     assert.deepEqual(now({ utc: KO, chosen: true }, []), { time: undefined, was: null }, 'no time at all');
 });
 
+test('Copy for the scanner takes xGaura’s xG along, home and away as on FBref', async () => {
+    const { ctx, page, errors } = await openAstro(OXF, async p => {
+        await kept(0, 0)(p);
+        const days = await gmGet(p, 'fbt_xgDays');
+        const [game] = days['2026-12-15'].games;
+        // the other way round on xGaura
+        days['2026-12-15'].games = [{ ...game, h: game.a, a: game.h, xh: 0.8, xa: 2.1 }];
+        await gmSet(p, 'fbt_xgDays', days);
+    });
+    await page.evaluate(() =>
+        Object.defineProperty(navigator, 'clipboard', { value: { writeText: async text => (window.__copied = text) }, configurable: true }),
+    );
+    await page.click('#fd-astro button:text("Continue →")');
+    const button = page.locator('#fd-astro .fa-page:not([hidden]) .fa-copy').first();
+    await button.click();
+    assert.deepEqual((await page.evaluate(() => window.__copied)).split('\n').slice(0, 2), ['T, whole sign', 'xG 2.10-0.80']);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+});
+
 test('the sites agree about the kick-off, or only FBref says one: no warning', async () => {
     for (const seed of [kept(0, 0), undefined]) {
         const { ctx, page, warning } = await openAstro(OXF, seed);

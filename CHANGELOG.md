@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.32.0 — 2026-12-31
+
+- **Copy for the scanner** also copies the game's xG, when xGaura has it, so the omen scanner finds past games with the same chart and about the same xG.
+- Tests: 422 → 424.
+
 ## 3.31.0 — 2026-12-31
 
 - Astro **remembers the kick-off you choose** for a game; before, closing the tab went back to the odds site's time. When the kick-off is another one

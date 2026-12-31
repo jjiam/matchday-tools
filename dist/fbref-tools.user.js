@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         FBref Tools — Daily Watchlist + Day Numbers
 // @namespace    http://tampermonkey.net/
-// @version      3.31.0
+// @version      3.32.0
 // @description  FBref daily pages: match watchlist with odds, xG and power dates. FBref head-to-head pages: Day Numbers (with older meetings from worldfootball.net) and the Astro board.
 // @author       AI Collaborator
 // @homepageURL  https://github.com/jjiam/matchday-tools
@@ -3640,15 +3640,12 @@ It does not look at how strong the opponents were.`;
     const hit = findSameMatch(fixture, candidates, { oneTeam: true });
     return hit ? inFBrefOrder(hit.candidate.game, hit.swapped) : null;
   }
-  function keptXgKickOff(info) {
+  function keptXgGame(info) {
     const date = info.utc ? xgDateOf(info.utc) : info.date;
     const list2 = keptDay(date);
-    const found2 = list2 && xgFor(
-      info,
-      date,
-      list2.games.map((g) => ({ ...g, day: date }))
-    );
-    return found2 && found2.game.t || null;
+    if (!list2) return null;
+    const games = list2.games.map((g) => ({ ...g, day: date }));
+    return xgFor(info, date, games);
   }
 
   // src/domain/xg/xg-ui/columns.js
@@ -4381,7 +4378,11 @@ ${sourceOf(x)}` };
   }
 
   // src/astro/for-scanner.js
-  var forScanner = ({ label: label2, system, rows }) => [`${label2}, ${system}`, ...rows.map(({ house, ruler }) => `${house}	${ruler.text}`)].join("\n");
+  var forScanner = ({ label: label2, system, rows, xg }) => [
+    `${label2}, ${system}`,
+    ...xg ? [`xG ${xg.home.toFixed(2)}-${xg.away.toFixed(2)}`] : [],
+    ...rows.map(({ house, ruler }) => `${house}	${ruler.text}`)
+  ].join("\n");
 
   // src/astro/aspect-links.js
   var KIND = { Conjunction: "helping", Sextile: "helping", Trine: "helping", Square: "hard", Opposition: "hard" };
@@ -4697,10 +4698,10 @@ ${sourceOf(x)}` };
   }
   var SAME_TIP = "Whole sign (WS) and Sripati (SP) give the same chart: the same planets, and the same ruler in the same house, in all six houses";
   var marks = (same) => same.map(({ text: text3 }) => el("span", { class: "fa-same", title: SAME_TIP }, text3));
-  function copyButton(chart) {
+  function copyButton(chart, xgNow) {
     const LABEL3 = "Copy for the scanner";
     const copy = async () => {
-      const said = await navigator.clipboard.writeText(forScanner(chart)).then(
+      const said = await navigator.clipboard.writeText(forScanner({ ...chart, xg: xgNow() })).then(
         () => "✓ Copied",
         () => "Not allowed to copy"
       );
@@ -4826,7 +4827,7 @@ ${sourceOf(x)}` };
                 same.filter(({ ws }) => ws === c.label),
                 significators(c.rows, (r) => r.planets),
                 `${utcClock(c.utc)} · Ascendant ${signOf(c.chart.asc).glyph} ${signOf(c.chart.asc).text}`,
-                copyButton({ label: c.label, system: "whole sign", rows: c.rows })
+                copyButton({ label: c.label, system: "whole sign", rows: c.rows }, game.xgNow)
               )
             )
           ),
@@ -4870,7 +4871,7 @@ ${sourceOf(x)}` };
             same.filter(({ sp }) => sp === c.label),
             significators(c.rows, (r) => r.planets.map((p) => p.text)),
             `${utcClock(c.utc)} · Ascendant ${signDegree(c.chart.asc)} · MC ${signDegree(c.chart.mc)}`,
-            copyButton({ label: c.label, system: "Sripati", rows: c.rows })
+            copyButton({ label: c.label, system: "Sripati", rows: c.rows }, game.xgNow)
           )
         )
       ),
@@ -5333,7 +5334,7 @@ ${sourceOf(x)}` };
     return { pages, start };
   }
   var fbrefOnly = (game) => kickOffTimes([{ source: "FBref", utc: game.utc }]);
-  function openAstroPanel(kickOffsOf2 = fbrefOnly) {
+  function openAstroPanel(kickOffsOf2 = fbrefOnly, xgOf2 = () => null) {
     if (document.getElementById("fd-astro")) return;
     const table2 = historyTable();
     if (!table2) {
@@ -5349,7 +5350,7 @@ ${sourceOf(x)}` };
     function open(game, page = 0) {
       const other = game === next ? previous : next;
       const swap = other && { label: `${other === next ? "next" : "previous"} game`, go: (from) => open(other, from) };
-      const { pages, start } = gamePages(game, game === next ? kickOffsOf2(game) : fbrefOnly(game), swap);
+      const { pages, start } = gamePages({ ...game, xgNow: () => xgOf2(game) }, game === next ? kickOffsOf2(game) : fbrefOnly(game), swap);
       panel.replaceChildren(close, ...pages);
       void start(page);
     }
@@ -7383,14 +7384,19 @@ ${worldfootballStyles(D, t, g)}
   }
 
   // src/pages/kick-offs.js
+  var xGaurasGame = (game) => keptXgGame({ ...game, utc: game.utc || keptKickOff(game)?.utc });
   function kickOffsOf(game) {
     const odds = keptKickOff(game);
     return kickOffTimes([
       // Its age is told: a match moved since then still has the old time.
       { source: odds ? `odds site (fetched ${ago(odds.at)} ago)` : "", utc: odds && odds.utc },
       { source: "FBref", utc: game.utc },
-      { source: "xGaura", utc: keptXgKickOff({ ...game, utc: game.utc || odds && odds.utc }) }
+      { source: "xGaura", utc: xGaurasGame(game)?.game.t }
     ]);
+  }
+  function xgOf(game) {
+    const found2 = xGaurasGame(game);
+    return found2 && { home: found2.home, away: found2.away };
   }
 
   // src/domain/meetings-summary/over-under.js
@@ -7958,7 +7964,7 @@ ${worldfootballStyles(D, t, g)}
       wrapId: "fd-astro-wrap",
       label: "Astro",
       panelId: "fd-astro",
-      open: () => openAstroPanel(kickOffsOf)
+      open: () => openAstroPanel(kickOffsOf, xgOf)
     });
   }
   function openIfReturning() {
@@ -8140,7 +8146,7 @@ ${worldfootballStyles(D, t, g)}
   }
 
   // src/main.js
-  var VERSION = "3.31.0";
+  var VERSION = "3.32.0";
   var WORLDFOOTBALL_PAGES = { test: (p) => WORLDFOOTBALL_DAY_PAGES.test(p) || WORLDFOOTBALL_H2H_PAGES.test(p) };
   var MODULES = [
     { name: "Daily Match Watchlist", host: "fbref.com", pages: DAILY_PAGES, run: () => runDaily({ version: VERSION }) },

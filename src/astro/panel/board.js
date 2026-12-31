@@ -47,10 +47,11 @@ const SAME_TIP =
     'Whole sign (WS) and Sripati (SP) give the same chart: the same planets, and the same ruler in the same house, in all six houses';
 const marks = same => same.map(({ text }) => el('span', { class: 'fa-same', title: SAME_TIP }, text));
 // Copies a chart for the omen scanner, and says on the button how it went.
-function copyButton(chart) {
+// xgNow(): the game's xG, asked for at the click, as xGaura's list can come after the chart.
+function copyButton(chart, xgNow) {
     const LABEL = 'Copy for the scanner';
     const copy = async () => {
-        const said = await navigator.clipboard.writeText(forScanner(chart)).then(
+        const said = await navigator.clipboard.writeText(forScanner({ ...chart, xg: xgNow() })).then(
             () => '✓ Copied',
             () => 'Not allowed to copy',
         );
@@ -200,7 +201,7 @@ export function showWholeSignBoard(page, { game, utc, according, note = '', lat,
                             same.filter(({ ws }) => ws === c.label),
                             significators(c.rows, r => r.planets),
                             `${utcClock(c.utc)} · Ascendant ${signOf(c.chart.asc).glyph} ${signOf(c.chart.asc).text}`,
-                            copyButton({ label: c.label, system: 'whole sign', rows: c.rows }),
+                            copyButton({ label: c.label, system: 'whole sign', rows: c.rows }, game.xgNow),
                         ),
                     ),
                 ),
@@ -251,7 +252,7 @@ export function showSripatiBoard(page, { game, charts, according, note = '', bac
                     same.filter(({ sp }) => sp === c.label),
                     significators(c.rows, r => r.planets.map(p => p.text)),
                     `${utcClock(c.utc)} · Ascendant ${signDegree(c.chart.asc)} · MC ${signDegree(c.chart.mc)}`,
-                    copyButton({ label: c.label, system: 'Sripati', rows: c.rows }),
+                    copyButton({ label: c.label, system: 'Sripati', rows: c.rows }, game.xgNow),
                 ),
             ),
         ),

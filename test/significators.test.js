@@ -172,3 +172,12 @@ test('a chart as text for the omen scanner', () => {
     ];
     assert.equal(forScanner({ label: 'T90', system: 'whole sign', rows }), 'T90, whole sign\n1\tVenus, 5th\n7\tMarsᴿ, 11th');
 });
+
+test('a chart as text for the omen scanner, with the xG', () => {
+    const rows = [{ house: 1, ruler: { text: 'Venus, 5th' } }];
+    assert.equal(
+        forScanner({ label: 'T', system: 'whole sign', rows, xg: { home: 2.1, away: 0.8 } }),
+        'T, whole sign\nxG 2.10-0.80\n1\tVenus, 5th',
+    );
+    assert.equal(forScanner({ label: 'T', system: 'whole sign', rows, xg: null }), 'T, whole sign\n1\tVenus, 5th');
+});
