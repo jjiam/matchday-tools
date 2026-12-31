@@ -7,16 +7,19 @@ import { askMatchesPageToShow, isViewer } from '../match-browser/index.js';
 import { FORM_CSS, FORM_GAMES, formPart, linksOfPage } from '../domain/form/index.js';
 import { XG_CARD_CSS, showXgCard } from '../domain/xg/index.js';
 import { goalsPick, showSummary } from '../domain/meetings-summary/index.js';
+import { NOTES_CSS } from '../domain/notes/index.js';
 import { STAR_CSS } from '../domain/watchlist/index.js';
 import { MATCH_DAY_CSS, matchDayPart } from '../domain/day-numbers/index.js';
 import { keepPageMeetings, putHomeFirst } from '../domain/past-meetings/index.js';
 import { showVenueRecord } from '../domain/venue-record/index.js';
 import { HOME_TEAM_CSS } from '../shared/index.js';
 import { hideMatchupNames } from './matchup-names.js';
+import { matchupNote } from './matchup-note.js';
 import { matchupStar } from './matchup-star.js';
 
 const FRAME_CSS = `
 #fd-h2h-boxes{position:relative;left:var(--fd-shift,0);display:flex;flex-wrap:wrap;gap:12px;border:1px solid ${COLOR.line};border-top:3px solid var(--fd-accent);border-radius:6px;${LIGHT_PAPER}color:${COLOR.text};padding:6px 12px 8px;margin:10px 0;font-size:13px;max-width:1180px}
+#fd-h2h-boxes .fd-note{margin-top:8px;padding-top:7px;border-top:1px solid ${COLOR.rowLine}}
 `;
 
 // The game this page is about: the one opened from the day's matches (saved links), else the page's next fixture.
@@ -91,7 +94,7 @@ export function showMatchupBox() {
     const game = gameOfPage(links, table);
     if (game) putHomeFirst(table, game);
 
-    addStyles('fd-form-css', FRAME_CSS + HOME_TEAM_CSS + MATCH_DAY_CSS + FORM_CSS + STAR_CSS + XG_CARD_CSS);
+    addStyles('fd-form-css', FRAME_CSS + HOME_TEAM_CSS + MATCH_DAY_CSS + FORM_CSS + STAR_CSS + NOTES_CSS + XG_CARD_CSS);
     const fixtures = fixturesLink(game);
     const form = formPart(links, fixtures);
     const box = el('div', { id: 'fd-h2h-boxes' }, form);
@@ -99,8 +102,10 @@ export function showMatchupBox() {
     alignLeft(box, table.parentElement);
     box.style.setProperty('--fd-accent', readTheme(table).accent); // the line on top, as on the Day Numbers panel
 
+    const star = matchupStar(game, table);
+    const note = matchupNote(game, star);
     try {
-        hideMatchupNames({ game, table, eyeBefore: fixtures });
+        hideMatchupNames({ game, table, eyeBefore: fixtures, onEye: () => note && note.update() });
     } catch (err) {
         console.error('[FBref Tools] Hiding the team names failed:', err); // the box works without it
     }
@@ -111,11 +116,10 @@ export function showMatchupBox() {
     }
     const day = game && game.date ? matchDayPart(table, game.date) : null;
     const pick = game && game.date ? goalsPick(table, game.date) : null;
-    showXgCard(box, game, { star: matchupStar(game, table), pick, below: day }).catch(err =>
-        console.warn('[FBref Tools] xGaura card:', err),
-    );
+    const below = [day, note && note.element].filter(Boolean);
+    showXgCard(box, game, { star: star && star.element, pick, below }).catch(err => console.warn('[FBref Tools] xGaura card:', err));
     showSummary({ box: form, table });
     // ⚙️ xG is off: under the average
     if (pick && !pick.element.isConnected) form.append(pick.element);
-    if (day && !day.isConnected) form.append(day);
+    form.append(...below.filter(part => !part.isConnected));
 }

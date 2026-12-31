@@ -1,6 +1,6 @@
 // Daily fixtures page (/en/matches/YYYY-MM-DD): ☆ stars, the 📋 watchlist, odds and xG columns, ⚡ marks.
 // This file puts the parts together and says what is redrawn when something changes.
-import { DIALOG_CSS, addStyles } from '../infrastructure/dom/index.js';
+import { DIALOG_CSS, addStyles, el, popup } from '../infrastructure/dom/index.js';
 import { onChange } from '../infrastructure/storage/index.js';
 import {
     WATCHLIST_CSS,
@@ -12,7 +12,8 @@ import {
 } from '../domain/watchlist/index.js';
 import { ODDS_CSS, createOddsColumns, isPastDate, oddsStrip, renderHeadingRefresh, toggleSelectedOdd } from '../domain/odds/index.js';
 import { DAILY_PAGES, SPARE_COLUMNS, getPageDate } from '../adapters/fbref/index.js';
-import { HIDDEN_NAMES_CSS, createHiddenRows } from '../domain/hidden-names/index.js';
+import { HIDDEN_NAMES_CSS, createHiddenRows, shownNames } from '../domain/hidden-names/index.js';
+import { createNoteBox } from '../domain/notes/index.js';
 import { captureFormLinks } from '../domain/form/index.js';
 import { XG_COLUMNS_CSS, createXgColumns } from '../domain/xg/index.js';
 import { isViewer, createMatchBrowser, MATCH_BROWSER_CSS } from '../match-browser/index.js';
@@ -42,7 +43,7 @@ export function runDaily({ version }) {
     document.body.classList.toggle('fd-day-ahead', !isPastDate(pageDate));
 
     // ── The parts ──
-    const stars = createStars({ pageDate, onToggle: toggle });
+    const stars = createStars({ pageDate, onToggle: toggle, onNote: openNote });
     const { infoOf } = stars;
     // Head-to-Head links save both teams' links for the recent-form box.
     captureFormLinks({ idOf: tr => (infoOf(tr) || {}).id || null });
@@ -62,6 +63,8 @@ export function runDaily({ version }) {
         update: fn => save(fn(loadWatchlist())),
         onPick: pick,
         onNames: showNames,
+        kickOffOf: id => stars.infos().find(info => info.id === id)?.utc || null,
+        onNote: showNotes,
         matchBrowser,
         strip: () => oddsStrip({ pageDate, status: buying.status(), fetchMissing: buying.fetchMissing, refreshAll: buying.refreshAll }),
         settings: () =>
@@ -83,6 +86,7 @@ export function runDaily({ version }) {
     // Stars, row highlights, the count and (if open) the panel.
     function showList(list = loadWatchlist()) {
         stars.show(new Set(list.map(m => m.id)));
+        stars.showNotes();
         panel.setCount(list.length);
         panel.renderIfOpen(list);
     }
@@ -92,8 +96,13 @@ export function runDaily({ version }) {
         xgColumns.render();
         hiddenRows.render();
     }
+    function showNotes() {
+        stars.showNotes();
+        panel.renderIfOpen();
+    }
     function showNames() {
         showColumns();
+        stars.showNotes();
         panel.renderIfOpen();
     }
     function showHeadings() {
@@ -133,6 +142,11 @@ export function runDaily({ version }) {
         save(list);
         if (added) buying.offerToEnable(info).catch(err => console.warn(`${LOG} Enable a league:`, err));
     }
+    function openNote(info) {
+        const { home, away } = shownNames({ id: info.id, ...info.record });
+        const note = createNoteBox({ id: info.id, kickOff: info.utc, onSaved: showNotes });
+        popup(el('div', { class: 'fd-note-popup' }, el('h3', {}, `${home} vs ${away}`), note.element), 'Your note');
+    }
     function pick(id, label) {
         toggleSelectedOdd(id, label);
         showColumns();
@@ -159,6 +173,7 @@ export function runDaily({ version }) {
 
     // ── Other tabs ──
     onChange('watchlist', remote => remote && showList());
+    onChange('matchNotes', remote => remote && showNotes());
     onChange('selectedOdds', remote => {
         if (!remote) return;
         showColumns();

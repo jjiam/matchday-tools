@@ -47,8 +47,8 @@ function swapsFor(match, shown, table) {
     ];
 }
 
-// eyeBefore: the element in the box that the eye stands before.
-export function hideMatchupNames({ game, table, eyeBefore }) {
+// eyeBefore: the element in the box that the eye stands before. onEye(): it was clicked.
+export function hideMatchupNames({ game, table, eyeBefore, onEye }) {
     const match = matchOf(game, table);
     const title = document.title;
     let cover = null;
@@ -79,6 +79,7 @@ export function hideMatchupNames({ game, table, eyeBefore }) {
     function toggle() {
         toggleNames(match.id);
         update();
+        onEye();
     }
 
     if (isHiding()) update();

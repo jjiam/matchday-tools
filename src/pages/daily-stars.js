@@ -1,5 +1,6 @@
 // The ☆ on every fixture row of the daily page, and what was read from each row.
 import { Odds } from '../domain/odds/index.js';
+import { noteButton, notedIds, showNoteButton } from '../domain/notes/index.js';
 import { fillStar, matchOf, starButton } from '../domain/watchlist/index.js';
 import { scheduleTables, compIdOf, compNameOf, readRow, starCell, isWomenTable, headingOf } from '../adapters/fbref/index.js';
 import { womenBadge } from '../shared/index.js';
@@ -11,8 +12,8 @@ function markWomen(heading) {
     if (heading && !heading.querySelector('.fbt-women')) heading.append(womenBadge());
 }
 
-// onToggle(info): a star was clicked.
-export function createStars({ pageDate, onToggle }) {
+// onToggle(info): a star was clicked. onNote(info): the ✎ beside it was.
+export function createStars({ pageDate, onToggle, onNote }) {
     /** Star button → what we read from its row. @type {WeakMap<Element, any>} */
     const infoOfStar = new WeakMap();
     const stars = () => /** @type {HTMLButtonElement[]} */ ([...document.querySelectorAll('.fd-save-btn')]);
@@ -57,12 +58,28 @@ export function createStars({ pageDate, onToggle }) {
         });
     }
 
+    // The ✎ beside the star of each match that has a note.
+    function showNotes() {
+        const noted = notedIds();
+        stars().forEach(star => {
+            const info = infoOfStar.get(star);
+            const next = star.nextElementSibling;
+            let mark = next && next.classList.contains('fd-note-btn') ? next : null;
+            if (!info || !noted.has(info.id)) return mark && mark.remove();
+            if (!mark) {
+                mark = noteButton(() => onNote(info));
+                star.after(mark);
+            }
+            showNoteButton(mark, info.id);
+        });
+    }
+
     const infos = () =>
         stars()
             .map(star => infoOfStar.get(star))
             .filter(Boolean);
 
-    return { addMissing, show, infoOf, infos };
+    return { addMissing, show, showNotes, infoOf, infos };
 }
 
 // FBref can add tables and rows later: calls fn a moment after it did.
