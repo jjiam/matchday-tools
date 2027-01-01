@@ -185,10 +185,10 @@ test('the board: three Tables of Significators (T, T60, T90); the aspects are fo
     assert.match(await boxes.nth(0).locator('.fa-box-foot').textContent(), /^19:45 UTC · Ascendant .+ 25°30′ LeoCopy for the scanner$/);
     assert.match(await boxes.nth(2).locator('.fa-box-foot').textContent(), /^21:15 UTC · Ascendant /);
     assert.deepEqual(await table(0), [
-        ['1', 'Doncaster Rovers', '—', 'Sun, 5th'],
-        ['7', 'Oxford United', 'Venus', 'Saturn, 9th'],
-        ['2', 'Doncaster Rovers resources', '—', 'Mercury, 5th'],
-        ['8', 'Oxford United resources', '—', 'Jupiterᴿ, 12th'],
+        ['1', 'DON', '—', 'Sun, 5th'],
+        ['7', 'OXF', 'Venus', 'Saturn, 9th'],
+        ['2', 'DON resources', '—', 'Mercury, 5th'],
+        ['8', 'OXF resources', '—', 'Jupiterᴿ, 12th'],
         ['10', 'Referee', 'Moon', 'Venus, 7th'],
         ['4', 'Pitch', '—', 'Mars, 3rd'],
         ['5', 'Bookmaker', 'Sun; Mercury', 'Jupiterᴿ, 12th'],
@@ -687,6 +687,12 @@ test('Aspect graph with team names hidden: no name in the popup either', async (
         window.GM_setValue('fbt_hiddenNames', { on: true, secret: 'test' });
         window.__heard.filter(([key]) => key === 'fbt_hiddenNames').forEach(([key, fn]) => fn(key, null, null, true));
     });
+    // The short names in the tables tell it too: a code in their place, also when pointing at them.
+    const who = await shown
+        .locator('.fa-who')
+        .evaluateAll(all => all.map(e => `${getComputedStyle(e.querySelector('[data-fd-shown]') || e, '::before').content} ${e.title}`));
+    assert.match(who[0], /^"[A-Z2-9]{4}" [A-Z2-9]{4}$/);
+    assert.doesNotMatch(who.join(' '), /Doncaster|Oxford|DON|OXF/);
     await shown.getByRole('button', { name: 'Aspect graph' }).click();
     const names = page.locator('.fa-graph-teams, .fa-graph h3');
     await page.waitForFunction(() => document.querySelector('.fa-graph-teams [data-fd-shown]'));

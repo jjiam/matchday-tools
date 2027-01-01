@@ -59,6 +59,7 @@ export function injectAstroStyles(t) {
         ${A} .fa-nowrap { white-space: nowrap; }
         ${A} .fa-sripati .fa-table th, ${A} .fa-sripati .fa-table td { padding: 4px 5px; }
         ${A} .fa-sripati .fa-num { white-space: nowrap; }
+        ${A} .fa-who:not([title='']) { cursor: help; }
         ${A} .fa-sripati .fa-nowrap { white-space: normal; min-width: 72px; }
         ${A} .fa-sripati { grid-template-columns: repeat(auto-fit, minmax(min(100%, 395px), 1fr)); }
         ${A} .fa-rank { display: block; line-height: 12px; color: ${t.muted}; font-size: 10px; }

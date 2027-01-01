@@ -2,7 +2,7 @@
 import { addStyles, todayISO } from '../infrastructure/dom/index.js';
 import { onChange } from '../infrastructure/storage/index.js';
 import { TEAM_PICTURES, keyFromHref, tellingTexts } from '../adapters/fbref/index.js';
-import { bestSimilarity, withAliases } from '../shared/index.js';
+import { bestSimilarity, shortNames, withAliases } from '../shared/index.js';
 import {
     HIDDEN_NAMES_CSS,
     createCover,
@@ -35,6 +35,8 @@ function swapsFor(match, shown, table) {
         [match.home, ...(match.homeNames || [])],
         [match.away, ...(match.awayNames || [])],
     ].map(withAliases);
+    // Those in the Astro tables tell it too.
+    const shorts = shortNames(match.homeNames || [match.home], match.awayNames || [match.away]);
     const { names, venues } = tellingTexts(table);
     const { saved } = matchHistory(table);
     const others = [...names, ...(saved ? saved.list.teams.map(t => t.name) : [])];
@@ -42,6 +44,8 @@ function swapsFor(match, shown, table) {
     return [
         ...venues.map(venue => [venue, '–']),
         ...others.map(name => [name, codeFor(name)]),
+        [shorts[0], shown.home],
+        [shorts[1], shown.away],
         ...own[0].map(name => [name, shown.home]),
         ...own[1].map(name => [name, shown.away]),
     ];

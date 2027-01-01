@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.36.0 — 2027-01-01
+
+- Astro tables: the teams in **three letters** (MID, PRE, WSW), so that the tables need less space. Pointing at one gives the full name; the title still has
+  it. With team names hidden, these are hidden too.
+- Tests: 446 → 450.
+
 ## 3.35.0 — 2027-01-01
 
 - Astro: **Tropical | Sidereal**, a switch on both boards. Tropical stays the default.

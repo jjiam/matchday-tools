@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         FBref Tools — Daily Watchlist + Day Numbers
 // @namespace    http://tampermonkey.net/
-// @version      3.35.0
+// @version      3.36.0
 // @description  FBref daily pages: match watchlist with odds, xG and power dates. FBref head-to-head pages: Day Numbers (with older meetings from worldfootball.net) and the Astro board.
 // @author       AI Collaborator
 // @homepageURL  https://github.com/jjiam/matchday-tools
@@ -818,6 +818,79 @@
     return oneTeam && one.length === 1 ? pick(one[0]) : null;
   }
   var otherSide = (side) => side === "home" ? "away" : "home";
+
+  // src/shared/short-names.js
+  var CLUB = /* @__PURE__ */ new Set([
+    "FC",
+    "AFC",
+    "CF",
+    "SC",
+    "AC",
+    "SSC",
+    "AS",
+    "CD",
+    "UD",
+    "RCD",
+    "SV",
+    "VFL",
+    "VFB",
+    "TSG",
+    "FK",
+    "SK",
+    "BK",
+    "NK",
+    "SS",
+    "US",
+    "KV",
+    "SD",
+    "CA"
+  ]);
+  var SMALL = /* @__PURE__ */ new Set(["AND", "OF", "THE", "DE", "DEL", "DA", "DO", "LADIES", "WOMEN"]);
+  var COMMON = /* @__PURE__ */ new Set([
+    "MANCHESTER",
+    "SHEFFIELD",
+    "BRISTOL",
+    "WEST",
+    "REAL",
+    "SPORTING",
+    "RACING",
+    "DEPORTIVO",
+    "BORUSSIA",
+    "UNION",
+    "NEW",
+    "RED",
+    "SAN"
+  ]);
+  var LETTERS = { Ø: "O", Ł: "L", Đ: "D", Æ: "AE", Œ: "OE", Þ: "TH" };
+  var fullName = (names, name) => names && names[1] || name;
+  function wordsOf(name) {
+    const plain = name.toUpperCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/[ØŁĐÆŒÞ]/g, (letter) => LETTERS[letter]).replace(/['’.]/g, "");
+    const all = plain.split(/[^\p{L}]+/u).filter(Boolean);
+    const telling = all.filter((word) => !CLUB.has(word) && !SMALL.has(word));
+    return telling.length ? telling : all;
+  }
+  var firstAndNext = ([first, next = ""]) => (first.slice(0, 2) + (next || first.slice(2))).slice(0, 3);
+  function shortOf(words2) {
+    if (words2.length > 2)
+      return words2.map((word) => word[0]).join("").slice(0, 3);
+    return words2[0].length > 2 && !COMMON.has(words2[0]) ? words2[0].slice(0, 3) : firstAndNext(words2);
+  }
+  function byDifference(all, other) {
+    const at = [...all].findIndex((letter, i) => letter !== other[i]);
+    return all.slice(0, 2) + (at < 2 ? all[2] || "" : all[at]);
+  }
+  function tellingWords(names) {
+    const words2 = wordsOf(names[0]);
+    return words2.length === 1 && words2[0].length > 2 ? words2 : wordsOf(fullName(names, names[0]));
+  }
+  function shortNames(home, away) {
+    const teams = [home, away].map(tellingWords);
+    if (teams.some((words2) => !words2.length)) return [home[0], away[0]];
+    const different = ([a, b]) => a !== b;
+    const [first, second] = teams.map((words2) => words2.join(""));
+    const ways = [teams.map(shortOf), teams.map(firstAndNext), [byDifference(first, second), byDifference(second, first)]];
+    return ways.find(different) || [home[0], away[0]];
+  }
 
   // src/shared/team-names.js
   var aliasKey = (n2) => String(n2 || "").trim().toLowerCase();
@@ -4225,6 +4298,7 @@ ${sourceOf(x)}` };
         ${A} .fa-nowrap { white-space: nowrap; }
         ${A} .fa-sripati .fa-table th, ${A} .fa-sripati .fa-table td { padding: 4px 5px; }
         ${A} .fa-sripati .fa-num { white-space: nowrap; }
+        ${A} .fa-who:not([title='']) { cursor: help; }
         ${A} .fa-sripati .fa-nowrap { white-space: normal; min-width: 72px; }
         ${A} .fa-sripati { grid-template-columns: repeat(auto-fit, minmax(min(100%, 395px), 1fr)); }
         ${A} .fa-rank { display: block; line-height: 12px; color: ${t.muted}; font-size: 10px; }
@@ -5294,10 +5368,16 @@ ${sourceOf(x)}` };
 
   // src/astro/panel/board.js
   var num2 = (x, d = 4) => typeof x === "number" && Number.isFinite(x) ? x.toFixed(d) : "—";
-  var teamNames = (game) => ({
-    teamA: game.homeNames && game.homeNames[1] || game.home,
-    teamB: game.awayNames && game.awayNames[1] || game.away
-  });
+  var namesOf = ({ homeNames, awayNames, home, away }) => ({ home: homeNames || [home], away: awayNames || [away] });
+  var teamNames = (game) => {
+    const { home, away } = namesOf(game);
+    return { teamA: fullName(home, home[0]), teamB: fullName(away, away[0]) };
+  };
+  var shortTeams = (game) => {
+    const { home, away } = namesOf(game);
+    const [teamA, teamB] = shortNames(home, away);
+    return { teamA, teamB };
+  };
   var homeFirst = ({ teamA, teamB }) => [el("span", { class: homeClass(true) }, teamA), ` v ${teamB}`];
   var SAME_TIP = "Whole sign (WS) and Sripati (SP) give the same chart: the same planets, and the same ruler in the same house, in the six houses 1, 7, 2, 8, 10, 4";
   var marks = (same) => same.map(({ text: text3 }) => el("span", { class: "fa-same", title: SAME_TIP }, text3));
@@ -5328,11 +5408,12 @@ ${sourceOf(x)}` };
     title: r.ruler.retro ? "ᴿ retrograde" : r.ruler.station ? "ˢ stationary" : ""
   });
   var n = (text3) => number2(text3);
-  var significators = (rows, planets, strengths) => table(
+  var whoText = (house, { teamA, teamB }) => ({ 1: teamA, 2: teamA, 7: teamB, 8: teamB })[house] || "";
+  var significators = (names, rows, planets, strengths) => table(
     ["House", "Designate", "Planets", "Ruler", ...strengths ? STRENGTH_HEADS : []],
     rows.map((r) => [
       n(String(r.house)),
-      r.designate,
+      { text: r.designate, cls: "fa-nowrap fa-who", title: whoText(r.house, names) },
       planets(r).join("; ") || "—",
       rulerCell(r),
       ...strengths ? strengthCells(r, strengths) : []
@@ -5400,7 +5481,7 @@ ${sourceOf(x)}` };
     );
   }
   var kickOffText = (according) => according ? `kick-off according to ${according}` : "kick-off";
-  function chartsInBoth(utc, results, near2, names) {
+  function chartsInBoth(utc, results, near2, short) {
     const chartsIn = ({ chartIn }) => MOMENTS.map(({ label: label2, desc, after }, i) => {
       const chart = chartIn(results[i]);
       return {
@@ -5408,19 +5489,19 @@ ${sourceOf(x)}` };
         desc,
         utc: utc + after,
         chart,
-        rows: significatorTable(chart, names),
-        sripati: sripatiTable(chart, names),
+        rows: significatorTable(chart, short),
+        sripati: sripatiTable(chart, short),
         strengths: strengthsOf(chart, near2[i].map(chartIn))
       };
     });
     return Object.fromEntries(Object.entries(ZODIACS).map(([zodiac, way]) => [zodiac, chartsIn(way)]));
   }
   var NEAR2 = [-5 * MINUTE, 5 * MINUTE];
-  async function calculateCharts({ utc, lat, lon }, names) {
+  async function calculateCharts({ utc, lat, lon }, short) {
     const chartAt = (after) => wholeSignChart({ utc: utc + after, lat, lon });
     const results = await Promise.all(MOMENTS.map(({ after }) => chartAt(after)));
     const near2 = await Promise.all(MOMENTS.map(({ after }) => Promise.all(NEAR2.map((more) => chartAt(after + more)))));
-    return chartsInBoth(utc, results, near2, names);
+    return chartsInBoth(utc, results, near2, short);
   }
   function showWholeSignBoard(page, { game, utc, according, note = "", lat, lon, back, sripati, straightOn = false, swap, view }) {
     const names = teamNames(game);
@@ -5451,7 +5532,7 @@ ${sourceOf(x)}` };
             (c) => box(
               `Table of Significators — ${c.label} (${c.desc})`,
               same.filter(({ ws }) => ws === c.label),
-              significators(c.rows, (r) => r.planets),
+              significators(names, c.rows, (r) => r.planets),
               `${utcClock(c.utc)} · Ascendant ${signOf(c.chart.asc).glyph} ${signOf(c.chart.asc).text}`,
               copyButton({ label: c.label, system: "whole sign", rows: c.rows }, game.xgNow, view.zodiac)
             )
@@ -5467,7 +5548,7 @@ ${sourceOf(x)}` };
       );
       return redraw2;
     }
-    calculateCharts({ utc, lat, lon }, names).then(
+    calculateCharts({ utc, lat, lon }, shortTeams(game)).then(
       (both) => {
         const redraw2 = draw(both);
         if (straightOn) sripati(both, redraw2);
@@ -5501,7 +5582,7 @@ ${sourceOf(x)}` };
           (c) => box(
             `Sripati Table of Significators — ${c.label} (${c.desc})`,
             same.filter(({ sp }) => sp === c.label),
-            significators(c.rows, (r) => r.planets.map((p) => p.text), c.strengths),
+            significators(names, c.rows, (r) => r.planets.map((p) => p.text), c.strengths),
             `${utcClock(c.utc)} · Ascendant ${signDegree(c.chart.asc)} · MC ${signDegree(c.chart.mc)}`,
             copyButton({ label: c.label, system: "Sripati", rows: c.rows }, game.xgNow, view.zodiac)
           )
@@ -8342,10 +8423,10 @@ ${worldfootballStyles(D, t, g)}
   }
 
   // src/domain/venue-record/record.js
-  var wordsOf = (venue) => venue.normalize("NFD").replace(/[\u0300-\u036f.'’`]/g, "").toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  var wordsOf2 = (venue) => venue.normalize("NFD").replace(/[\u0300-\u036f.'’`]/g, "").toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
   var SPARE = new Set("the of de do da del stadium stadion stadio stade estadio estadi".split(" "));
-  var nameOf2 = (venue) => wordsOf(venue).join(" ");
-  var coreOf = (venue) => wordsOf(venue).filter((word) => !SPARE.has(word)).join(" ");
+  var nameOf2 = (venue) => wordsOf2(venue).join(" ");
+  var coreOf = (venue) => wordsOf2(venue).filter((word) => !SPARE.has(word)).join(" ");
   function atVenue(meetings2, venue, host) {
     const [name, core] = [nameOf2(venue), coreOf(venue)];
     const isThere = (m) => nameOf2(m.venue) === name || m.home === host && core !== "" && coreOf(m.venue) === core;
@@ -8453,6 +8534,7 @@ ${worldfootballStyles(D, t, g)}
       [match.home, ...match.homeNames || []],
       [match.away, ...match.awayNames || []]
     ].map(withAliases);
+    const shorts = shortNames(match.homeNames || [match.home], match.awayNames || [match.away]);
     const { names, venues } = tellingTexts(table2);
     const { saved } = matchHistory(table2);
     const others = [...names, ...saved ? saved.list.teams.map((t) => t.name) : []];
@@ -8460,6 +8542,8 @@ ${worldfootballStyles(D, t, g)}
     return [
       ...venues.map((venue) => [venue, "–"]),
       ...others.map((name) => [name, codeFor(name)]),
+      [shorts[0], shown3.home],
+      [shorts[1], shown3.away],
       ...own[0].map((name) => [name, shown3.home]),
       ...own[1].map((name) => [name, shown3.away])
     ];
@@ -8832,7 +8916,7 @@ ${worldfootballStyles(D, t, g)}
   }
 
   // src/main.js
-  var VERSION = "3.35.0";
+  var VERSION = "3.36.0";
   var WORLDFOOTBALL_PAGES = { test: (p) => WORLDFOOTBALL_DAY_PAGES.test(p) || WORLDFOOTBALL_H2H_PAGES.test(p) };
   var MODULES = [
     { name: "Daily Match Watchlist", host: "fbref.com", pages: DAILY_PAGES, run: () => runDaily({ version: VERSION }) },

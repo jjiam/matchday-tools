@@ -165,8 +165,8 @@ coordinates in the boxes and whole-sign houses. Three tables, side by side:
 1. **Table of Significators — T (Inception)**
 2. **Table of Significators — T60 (Inception + 60 minutes)**
 3. **Table of Significators — T90 (Inception + 90 minutes)**
-   Houses 1, 7, 2, 8, 10, 4 and 5. Columns: House, Designate (home team = TeamA, away = TeamB, their resources,
-   Referee, Pitch, Bookmaker), Planets (in that house), Ruler (traditional ruler of the sign on the house, ᴿ retrograde / ˢ stationary,
+   Houses 1, 7, 2, 8, 10, 4 and 5. Columns: House, Designate (the home team and the away team in three letters, e.g. MID, PRE, WSW, QPR, and their
+   resources; pointing at one gives the full name; Referee, Pitch, Bookmaker), Planets (in that house), Ruler (traditional ruler of the sign on the house, ᴿ retrograde / ˢ stationary,
    and the house it is in, e.g. "Sun, 5th").
 
 **Significator Aspects** (folded, below the tables): longitudinal conjunction, sextile, square, trine, opposition between the
