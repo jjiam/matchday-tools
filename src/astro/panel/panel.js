@@ -76,7 +76,8 @@ const changedNote = (was, now) =>
 // Page 1: the game and its place. Page 2: whole-sign board. Page 3: Sripati board.
 // times: [{ utc, sources }], the time to use first. swap: null, or { label, go(page) }: the link to the other game, which opens the
 // page (0, 1, 2) that this one was on.
-function gamePages(game, times, swap) {
+// view: { zodiac }, the one chosen on the boards.
+function gamePages(game, { times, swap, view }) {
     const [first, wholeSign, sripati] = [false, true, true].map(hidden => el('div', { class: 'fa-page', hidden }));
     const pages = [first, wholeSign, sripati];
     const show = page => pages.forEach(p => (p.hidden = p !== page));
@@ -109,11 +110,16 @@ function gamePages(game, times, swap) {
             note: note(),
             ...place,
             back: () => show(first),
-            sripati: charts => {
+            sripati: (both, redraw) => {
+                const backToWholeSign = () => {
+                    show(wholeSign);
+                    redraw();
+                };
                 show(sripati);
-                showSripatiBoard(sripati, { game, charts, according, note: note(), back: () => show(wholeSign), swap: swapLink(2) });
+                showSripatiBoard(sripati, { game, both, according, note: note(), back: backToWholeSign, swap: swapLink(2), view });
             },
             straightOn,
+            view,
             swap: swapLink(1),
         });
     }
@@ -161,6 +167,7 @@ export function openAstroPanel(kickOffsOf = fbrefOnly, xgOf = () => null) {
     const anchor = document.getElementById('fd-dashboard') || panelSpot(table);
     anchor.parentNode.insertBefore(panel, anchor);
 
+    const view = { zodiac: 'tropical' }; // until the panel is closed
     const { next, previous } = gamesAround(table, todayISO());
 
     /** @param {any} game  @param {number} [page] */
@@ -168,7 +175,8 @@ export function openAstroPanel(kickOffsOf = fbrefOnly, xgOf = () => null) {
         const other = game === next ? previous : next;
         const swap = other && { label: `${other === next ? 'next' : 'previous'} game`, go: from => open(other, from) };
         // What other sites say is about the next game: the previous one has the same teams.
-        const { pages, start } = gamePages({ ...game, xgNow: () => xgOf(game) }, game === next ? kickOffsOf(game) : fbrefOnly(game), swap);
+        const times = game === next ? kickOffsOf(game) : fbrefOnly(game);
+        const { pages, start } = gamePages({ ...game, xgNow: () => xgOf(game) }, { times, swap, view });
         panel.replaceChildren(close, ...pages);
         void start(page);
     }
