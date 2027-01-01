@@ -4222,9 +4222,13 @@ ${sourceOf(x)}` };
         ${A} .fa-box-foot { font-size: 11px; color: ${t.muted}; margin: 6px 0 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; }
         ${A} .fa-btn.fa-copy { padding: 3px 8px; font-size: 11px; line-height: 16px; }
         ${A} .fa-box .fa-table { width: 100%; }
-        ${A} .fa-sripati .fa-table th, ${A} .fa-sripati .fa-table td { padding: 4px 6px; }
-        ${A} .fa-strengths { display: flex; flex-wrap: wrap; gap: 0 20px; align-items: flex-start; }
         ${A} .fa-nowrap { white-space: nowrap; }
+        ${A} .fa-sripati .fa-table th, ${A} .fa-sripati .fa-table td { padding: 4px 5px; }
+        ${A} .fa-sripati .fa-num { white-space: nowrap; }
+        ${A} .fa-sripati .fa-nowrap { white-space: normal; min-width: 72px; }
+        ${A} .fa-sripati { grid-template-columns: repeat(auto-fit, minmax(min(100%, 395px), 1fr)); }
+        ${A} .fa-rank { display: block; line-height: 12px; color: ${t.muted}; font-size: 10px; }
+        ${A} .fa-strengths { display: flex; flex-wrap: wrap; gap: 0 20px; align-items: flex-start; }
         ${A} .fa-details { margin: 4px 0 0; }
         ${A} .fa-details summary { cursor: pointer; color: ${g.title}; font-weight: bold; font-size: 12px; }
         ${A} .fa-details .fa-table { margin-bottom: 10px; }
@@ -4495,8 +4499,8 @@ ${sourceOf(x)}` };
   function sripatiTable(chart, { teamA = "TeamA", teamB = "TeamB" } = {}) {
     const DESIGNATE = { 1: teamA, 7: teamB, 2: `${teamA} resources`, 8: `${teamB} resources`, 10: "Referee", 4: "Pitch", 5: "Bookmaker" };
     const frame = sripatiFrame(chart.asc, chart.mc);
-    const placed = chart.planets.filter((p) => TRADITIONAL.includes(p.name)).map((p) => ({ p, at: placeIn(frame, p.lon) })).filter((x) => x.at);
-    const byName = Object.fromEntries(placed.map((x) => [x.p.name, x]));
+    const placed2 = chart.planets.filter((p) => TRADITIONAL.includes(p.name)).map((p) => ({ p, at: placeIn(frame, p.lon) })).filter((x) => x.at);
+    const byName = Object.fromEntries(placed2.map((x) => [x.p.name, x]));
     const rows = HOUSE_ORDER.map((house) => {
       const mid = frame[house - 1].mid;
       const name = RULER[Math.floor(mid / 30)];
@@ -4508,7 +4512,7 @@ ${sourceOf(x)}` };
         house,
         designate: DESIGNATE[house],
         midpoint: signDegree(mid),
-        planets: placed.filter((x) => x.at.house === house).map((x) => ({
+        planets: placed2.filter((x) => x.at.house === house).map((x) => ({
           name: x.p.name,
           strength: x.at.strength,
           text: `${x.p.name} (${pct2(x.at.strength)}${x.at.sandhi ? ", sandhi" : ""})`
@@ -5106,100 +5110,67 @@ ${sourceOf(x)}` };
     });
   }
 
-  // src/astro/balas/usual.js
-  var AT = [0, 1, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 95, 99, 100];
-  var USUAL = {
-    tropical: {
-      1: [263, 365, 410, 434, 465, 486, 504, 521, 538, 556, 578, 607, 631, 681, 872],
-      2: [249, 354, 401, 426, 455, 476, 495, 511, 527, 544, 564, 593, 617, 662, 820],
-      3: [231, 341, 386, 409, 439, 460, 479, 496, 513, 532, 552, 581, 606, 652, 793],
-      4: [210, 329, 371, 395, 425, 445, 463, 481, 498, 516, 538, 569, 597, 643, 780],
-      5: [211, 330, 367, 387, 413, 433, 450, 467, 484, 502, 525, 556, 581, 636, 828],
-      6: [209, 323, 361, 383, 409, 429, 447, 464, 482, 500, 522, 553, 577, 623, 754],
-      7: [201, 317, 360, 383, 412, 433, 452, 468, 485, 504, 525, 558, 587, 636, 774],
-      8: [210, 327, 367, 391, 419, 440, 457, 474, 491, 509, 531, 563, 590, 643, 787],
-      9: [238, 335, 377, 400, 428, 448, 466, 483, 501, 520, 543, 575, 602, 656, 791],
-      10: [229, 335, 378, 403, 433, 454, 472, 489, 507, 526, 549, 582, 611, 663, 907],
-      11: [239, 344, 385, 411, 438, 460, 478, 496, 514, 533, 557, 588, 612, 661, 797],
-      12: [256, 356, 396, 419, 447, 469, 488, 506, 524, 543, 566, 597, 623, 669, 882],
-      Sun: [191, 258, 296, 318, 347, 368, 390, 411, 433, 461, 494, 537, 570, 639, 839],
-      Moon: [154, 250, 299, 325, 357, 379, 398, 416, 435, 454, 477, 506, 530, 577, 702],
-      Mercury: [193, 267, 310, 330, 354, 371, 386, 401, 416, 431, 449, 475, 496, 538, 656],
-      Venus: [201, 254, 289, 310, 336, 355, 372, 386, 400, 417, 434, 460, 481, 527, 695],
-      Mars: [204, 256, 286, 305, 328, 345, 361, 376, 391, 408, 429, 460, 487, 537, 679],
-      Jupiter: [199, 283, 329, 354, 385, 409, 429, 449, 467, 488, 509, 540, 566, 616, 741],
-      Saturn: [176, 269, 310, 334, 364, 385, 404, 421, 439, 457, 480, 511, 534, 574, 671]
-    },
-    sidereal: {
-      1: [239, 351, 398, 423, 455, 479, 499, 517, 535, 554, 577, 608, 633, 683, 813],
-      2: [216, 341, 398, 425, 457, 480, 498, 515, 533, 551, 571, 599, 623, 680, 883],
-      3: [206, 332, 383, 410, 442, 465, 484, 502, 520, 538, 560, 588, 613, 658, 809],
-      4: [212, 325, 369, 395, 426, 448, 467, 484, 502, 522, 545, 578, 603, 650, 770],
-      5: [230, 320, 365, 386, 411, 430, 447, 464, 482, 501, 525, 555, 581, 636, 788],
-      6: [245, 323, 359, 378, 403, 424, 441, 459, 477, 497, 522, 555, 580, 625, 781],
-      7: [216, 317, 357, 379, 407, 428, 447, 466, 485, 504, 527, 558, 585, 635, 811],
-      8: [223, 324, 366, 388, 417, 438, 458, 475, 493, 512, 535, 568, 597, 647, 773],
-      9: [207, 339, 377, 401, 431, 453, 471, 489, 507, 526, 550, 583, 608, 660, 821],
-      10: [241, 339, 383, 407, 437, 458, 477, 495, 513, 533, 558, 592, 620, 674, 913],
-      11: [234, 341, 391, 414, 443, 463, 481, 499, 517, 536, 559, 592, 618, 666, 865],
-      12: [231, 345, 387, 412, 440, 462, 481, 499, 517, 537, 560, 591, 617, 663, 802],
-      Sun: [178, 246, 285, 307, 339, 361, 385, 410, 435, 468, 504, 552, 590, 660, 863],
-      Moon: [159, 254, 302, 327, 358, 379, 399, 416, 434, 453, 476, 505, 530, 576, 719],
-      Mercury: [224, 277, 309, 329, 354, 372, 389, 404, 418, 434, 453, 477, 499, 539, 671],
-      Venus: [155, 249, 284, 307, 332, 352, 368, 385, 400, 417, 435, 462, 485, 531, 685],
-      Mars: [205, 248, 281, 302, 326, 345, 361, 376, 392, 410, 430, 462, 490, 543, 653],
-      Jupiter: [218, 286, 331, 355, 386, 409, 428, 446, 464, 482, 504, 535, 560, 606, 723],
-      Saturn: [177, 265, 317, 343, 373, 395, 414, 430, 448, 467, 488, 515, 538, 580, 680]
-    }
-  };
-
-  // src/astro/balas/usual-share.js
-  function percentOf(zodiac, key, strength) {
-    const values = USUAL[zodiac][key];
-    const next = values.findIndex((value) => strength < value);
-    if (next === 0) return 0;
-    if (next < 0) return 100;
-    const [low, high] = [values[next - 1], values[next]];
-    return AT[next - 1] + (AT[next] - AT[next - 1]) * (strength - low) / (high - low);
+  // src/astro/balas/strength-index.js
+  var WEIGHTS2 = { graha: 0.43, bhava: 0.57 };
+  function indexed(strengths) {
+    const all = Object.values(strengths);
+    const strongest = Math.max(...all);
+    const place2 = (value) => ({ index: 100 * value / strongest, rank: 1 + all.filter((other) => other > value).length });
+    return Object.fromEntries(Object.entries(strengths).map(([key, value]) => [key, place2(value)]));
+  }
+  function strengthIndex({ frame, planets }, houses) {
+    const shares = Object.fromEntries(Object.entries(planets).map(([name, { total, least }]) => [name, total / least]));
+    const graha = indexed(shares);
+    const bhava = indexed(Object.fromEntries(houses.map(({ house, total }) => [house, total])));
+    const ofHouse = ({ house, mid }) => {
+      const ruler = RULER[signNo(mid)];
+      return [house, { ruler, ...bhava[house], strength: WEIGHTS2.graha * graha[ruler].index + WEIGHTS2.bhava * bhava[house].index }];
+    };
+    return {
+      planets: Object.fromEntries(Object.entries(graha).map(([name, place2]) => [name, { share: shares[name], ...place2 }])),
+      houses: Object.fromEntries(frame.map(ofHouse))
+    };
   }
 
   // src/astro/panel/strengths.js
   var whole = (x) => String(Math.round(x));
   var percent = (x) => `${Math.round(x)}%`;
-  function measured(chart) {
-    const zodiac = chart.ayanamsa ? "sidereal" : "tropical";
+  var measured = (chart) => {
     const graha = grahaBalas(chart);
-    const planets = Object.entries(graha.planets).map(([name, of]) => [name, { ...of, percent: percentOf(zodiac, name, of.total) }]);
-    const houses = bhavaBalas(graha).map((of) => ({ ...of, percent: percentOf(zodiac, of.house, of.total) }));
-    return { lords: graha.lords, planets: Object.fromEntries(planets), houses };
-  }
+    const houses = bhavaBalas(graha);
+    return { ...graha, houses, index: strengthIndex(graha, houses) };
+  };
   function strengthsOf(chart, near2) {
-    const firstLeads = ({ houses }) => houses[0].percent > houses[6].percent;
+    const firstLeads = ({ index }) => index.houses[1].strength > index.houses[7].strength;
     const strengths = measured(chart);
     return { ...strengths, unsure: near2.some((other) => firstLeads(measured(other)) !== firstLeads(strengths)) };
   }
   var NOT_KNOWN = "The sun doesn’t rise or set there that day: the lords of the hour, day, month and year are not counted";
-  var SCALE = "50% is ordinary, 90% is stronger than on 9 of 10 past charts";
+  var WEIGHED = `${percent(100 * WEIGHTS2.graha)} Graha and ${percent(100 * WEIGHTS2.bhava)} Bhava`;
   var STRENGTH_HEADS = [
-    { text: "Graha", title: `Graha Bala: how strong the ruler is, for that planet. ${SCALE}` },
+    {
+      text: "Graha",
+      title: "Graha Bala: how strong the ruler is. 100% = the strongest planet of this chart; behind it its place among the 7"
+    },
     {
       text: "Bhava",
-      title: `Bhava Bala: how strong the house is, for that house: its rulers, its direction and the aspects on it. ${SCALE}`
-    }
+      title: "Bhava Bala: how strong the house is. 100% = the strongest house of this chart; behind it its place among the 12"
+    },
+    { text: "Strength", title: `Ruler and house together: ${WEIGHED}, so that both have the same say` }
   ];
-  var UNSURE = "Which of the 1st and 7th is stronger changes within 5 minutes of the kick-off";
-  function strengthCells({ house, ruler }, { planets, houses, lords, unsure }) {
-    const planet = planets[ruler.name];
-    const own = houses[house - 1];
+  var UNSURE = "which of the 1st and 7th is stronger changes within 5 minutes of the kick-off";
+  var placed = ({ index, rank }) => [percent(index), " ", el("small", { class: "fa-rank" }, ordinal(rank))];
+  var needText = ({ total, least }, { share }) => `${whole(total)} of the ${least} it needs, ${percent(100 * share)}: ${share < 1 ? "too weak" : "strong enough"}`;
+  function strengthCells({ house, ruler }, { planets, houses, lords, index, unsure }) {
+    const own = index.houses[house];
     const doubtful = unsure && (house === 1 || house === 7);
     const missing = lords ? "" : ` · ${NOT_KNOWN}`;
-    const text3 = (of) => `${percent(of.percent)}${lords ? "" : "*"}`;
-    const than = (of) => `stronger than on ${percent(of.percent)} of past charts`;
     return [
-      number2(text3(planet), `${ruler.name}: ${than(planet)} · ${whole(planet.total)}, strong from ${planet.least}${missing}`),
+      number2(placed(index.planets[ruler.name]), `${ruler.name}: ${needText(planets[ruler.name], index.planets[ruler.name])}${missing}`),
+      number2(placed(own), `House ${house}: ${whole(houses[house - 1].total)}${missing}`),
       number2(
-        `${doubtful ? "≈ " : ""}${text3(own)}`,
-        `House ${house}: ${than(own)} · ${whole(own.total)}${doubtful ? ` · ${UNSURE}` : ""}${missing}`
+        `${doubtful ? "≈ " : ""}${percent(own.strength)}${lords ? "" : "*"}`,
+        `House ${house}: ${WEIGHED}${doubtful ? ` · ≈ ${UNSURE}` : ""}${missing}`
       )
     ];
   }
@@ -5223,32 +5194,34 @@ ${sourceOf(x)}` };
   var heads = (parts) => parts.map(([, text3, title]) => ({ text: text3, title }));
   var cells3 = (parts, values) => parts.map(([part]) => number2(whole(values[part])));
   var nameCell = (name, war) => war.length ? { text: `${name} ⚔ ${war.join(", ")}`, title: "Within a degree: at war. Not counted, as the books disagree" } : name;
-  function partsOf({ planets, houses, lords }) {
-    const strongestFirst = Object.entries(planets).sort(([, a], [, b]) => b.percent - a.percent);
+  function partsOf({ planets, houses, lords, index }) {
+    const strongestFirst = Object.entries(planets).sort(([a], [b]) => index.planets[a].rank - index.planets[b].rank);
     const lordsText = lords ? `Lords: hour ${lords.hour} · day ${lords.day} · month ${lords.month} · year ${lords.year} · third of the day or night ${lords.third}` : `* ${NOT_KNOWN}.`;
+    const placeOf = ({ index: share, rank }) => [number2(percent(share)), number2(whole(rank))];
     return [
       el(
         "div",
         {},
         table(
-          ["Planet", ...heads(PLANET_PARTS), "Graha Bala", "Strong from", "Graha"],
-          strongestFirst.map(([name, { parts, total, least, war, ...of }]) => [
+          ["Planet", ...heads(PLANET_PARTS), "Graha Bala", "Needs", "Has of it", "Index", "Rank"],
+          strongestFirst.map(([name, { parts, total, least, war }]) => [
             nameCell(name, war),
             ...cells3(PLANET_PARTS, parts),
             number2(whole(total)),
             number2(whole(least)),
-            number2(percent(of.percent))
+            number2(percent(100 * index.planets[name].share)),
+            ...placeOf(index.planets[name])
           ])
         ),
         el("div", { class: "fa-box-sub" }, lordsText)
       ),
       table(
-        ["House", ...heads(HOUSE_PARTS), "Bhava Bala", "Bhava"],
-        houses.map(({ house, parts, total, ...of }) => [
+        ["House", ...heads(HOUSE_PARTS), "Bhava Bala", "Index", "Rank"],
+        houses.map(({ house, parts, total }) => [
           number2(whole(house)),
           ...cells3(HOUSE_PARTS, parts),
           number2(whole(total)),
-          number2(percent(of.percent))
+          ...placeOf(index.houses[house])
         ])
       )
     ];
@@ -5259,7 +5232,7 @@ ${sourceOf(x)}` };
     el(
       "p",
       { class: "fa-muted" },
-      "After the Sripati Paddhati, in shashtiamsas (60 = 1 rupa). The last column of each table, in percent, says how many of 339,456 past charts had that planet or house weaker: 50% is ordinary. Teams with the stronger house did not win reliably more often than their odds said."
+      "After the Sripati Paddhati, in shashtiamsas (60 = 1 rupa). Index: 100% = the strongest planet or house of the chart, by what a planet has of what it needs. The strongest of a weak chart also has 100%. On past matches the team with the stronger house did not win reliably more often than its odds said."
     ),
     ...charts.map(
       ({ label: label2, desc, strengths }) => el(

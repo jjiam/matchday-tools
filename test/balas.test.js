@@ -8,8 +8,7 @@ import { dayClock } from '../src/astro/balas/day-clock.js';
 import { cheshtaBala } from '../src/astro/balas/cheshta.js';
 import { aspectStrength } from '../src/astro/balas/drishti.js';
 import { dignity, divisionLords } from '../src/astro/balas/dignity.js';
-import { percentOf } from '../src/astro/balas/usual-share.js';
-import { USUAL } from '../src/astro/balas/usual.js';
+import { WEIGHTS, indexed, strengthIndex } from '../src/astro/balas/strength-index.js';
 import { ayanamsa, sidereal } from '../src/astro/sidereal.js';
 
 const PLANETS = ['Sun', 'Moon', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn'];
@@ -66,9 +65,15 @@ test('1853: the strengths of the houses as in the Sripati Paddhati', () => {
         near(parts.dig / 60, dig[i], 0.006, `house ${house} dig`);
         near(parts.drik / 60, aspects[i], 0.006, `house ${house} aspects`);
     });
-    // Its second ruler counts too: 1°36½′ of the first house are Jupiter's sign, the other 28°23½′ are Mars'.
-    const { planets } = grahaBalas(born1853, clock1853);
-    near(houses[0].parts.rulers, (1.6083 * planets.Jupiter.total + 28.3917 * planets.Mars.total) / 30, 0.1, 'rulers of the 1st');
+    // The rulers, each for its part. The book has the parts of 30°, ours are of the house's own length; with the book's totals of the planets.
+    const totals = named([9.015, 8.197, 6.209, 7.459, 7.731, 8.613, 3.844]);
+    const planets = Object.fromEntries(PLANETS.map(planet => [planet, { total: totals[planet] }]));
+    const { frame, lons } = grahaBalas(born1853, clock1853);
+    const rulers = [7.781, 6.908, 5.9, 7.789, 9.53, 7.043, 7.392, 7.13, 7.845, 4.822, 4.136, 8.648];
+    bhavaBalas({ frame, lons, planets }).forEach(({ parts, house }, i) => {
+        const length = (frame[i].end - frame[i].start + 360) % 360;
+        near((parts.rulers * length) / 30, rulers[i], 0.006, `house ${house} rulers`);
+    });
 });
 
 // 16 October 1918, 14:06:16 local time, 13° N, 77°35′ E.
@@ -153,16 +158,39 @@ test('the sidereal zodiac: Lahiri, everything moved back by as much, whole signs
     assert.equal(chart.asc, 10);
 });
 
-test('a strength in percent: 50% is ordinary for that planet or house, never under 0% or over 100%', () => {
-    const sun = USUAL.tropical.Sun;
-    assert.equal(percentOf('tropical', 'Sun', sun[7]), 50);
-    assert.equal(percentOf('tropical', 'Sun', (sun[7] + sun[8]) / 2), 55);
-    assert.equal(percentOf('tropical', 'Sun', 0), 0);
-    assert.equal(percentOf('tropical', 'Sun', sun.at(-1)), 100);
-    assert.equal(percentOf('sidereal', 12, 5000), 100);
-    // For every planet and house, more strength is more percent.
-    for (const zodiac of ['tropical', 'sidereal']) {
-        assert.equal(Object.keys(USUAL[zodiac]).length, 19);
-        for (const values of Object.values(USUAL[zodiac])) values.slice(1).forEach((value, i) => assert.ok(value > values[i]));
-    }
+test('the index: 100% is the strongest, the others their share of it; the ranks are Raman’s', () => {
+    assert.deepEqual(indexed({ a: 2, b: 4, c: 1, d: 2 }), {
+        a: { index: 50, rank: 2 },
+        b: { index: 100, rank: 1 },
+        c: { index: 25, rank: 4 },
+        d: { index: 50, rank: 2 },
+    });
+    // 1918, in rupas over what each needs there: I Sun, II Saturn, III Mercury, IV Venus, V Jupiter, VI Moon, VII Mars.
+    const raman = indexed({
+        Sun: 7.08 / 5,
+        Moon: 6.5 / 6,
+        Mars: 4.97 / 5,
+        Mercury: 8.95 / 7,
+        Jupiter: 7.23 / 6.5,
+        Venus: 6.27 / 5.5,
+        Saturn: 6.49 / 5,
+    });
+    assert.deepEqual(
+        Object.keys(raman).sort((a, b) => raman[a].rank - raman[b].rank),
+        ['Sun', 'Saturn', 'Mercury', 'Venus', 'Jupiter', 'Moon', 'Mars'],
+    );
+});
+
+test('1853: planets by what they have of what they need, houses by their total, and both weighed into one Strength', () => {
+    const graha = grahaBalas(born1853, clock1853);
+    const bhava = bhavaBalas(graha);
+    const { planets, houses } = strengthIndex(graha, bhava);
+    near(planets.Sun.share, 541 / 390, 0.01, 'the Sun’s share');
+    const most = Math.max(...PLANETS.map(planet => graha.planets[planet].total / graha.planets[planet].least));
+    for (const planet of PLANETS) near(planets[planet].index, (100 * planets[planet].share) / most, 1e-9, planet);
+    const strongest = bhava.reduce((a, b) => (b.total > a.total ? b : a));
+    assert.deepEqual([houses[strongest.house].index, houses[strongest.house].rank], [100, 1]);
+    assert.equal(houses[1].ruler, 'Mars');
+    assert.equal(WEIGHTS.graha + WEIGHTS.bhava, 1);
+    near(houses[1].strength, 0.43 * planets.Mars.index + 0.57 * houses[1].index, 1e-9, 'Strength of the 1st');
 });

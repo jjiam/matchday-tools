@@ -3,10 +3,10 @@
 ## 3.35.0 — 2027-01-01
 
 - Astro: **Tropical | Sidereal**, a switch on both boards. Tropical stays the default.
-- Sripati tables: **Graha** and **Bhava**, how strong the ruler and the house are, after the Sripati Paddhati, on the same 0–100% scale
-  as the strength in the house (50% is ordinary); **Strengths** (folded) shows what they are
-  made of. ≈ marks houses 1 and 7 when the stronger one changes within 5 minutes of the kick-off.
-- Tests: 432 → 445.
+- Sripati tables: **Graha** and **Bhava**, how strong the ruler and the house are, after the Sripati Paddhati: 100% is the strongest planet or house of the
+  chart, with its place under it. **Strength** weighs the two (43% and 57%). **Strengths** (folded) shows what they are made of. ≈ marks houses 1 and 7
+  when the stronger one changes within 5 minutes of the kick-off.
+- Tests: 432 → 446.
 
 ## 3.34.0 — 2026-12-31
 

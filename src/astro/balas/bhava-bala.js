@@ -19,6 +19,8 @@ function kindOf(lon) {
 }
 
 // A house from junction to junction lies in two or three signs: each sign's ruler counts for its part.
+// The edition's example divides the parts by 30°, as its houses at 10° N are about that long. At 50° N they are 15–45° long, and their size would
+// decide: here they are divided by the house's length, so that a house is as strong as its rulers, as Sripati's verse says.
 function rulersStrength({ start, end }, planets) {
     const length = norm360(end - start);
     let strength = 0;

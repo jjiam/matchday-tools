@@ -252,6 +252,7 @@ test('Sripati →: the same charts with houses rebuilt from ASC and MC; Back ret
         'Ruler',
         'Graha',
         'Bhava',
+        'Strength',
     ]);
     const srRows = await cellsOf(sr.locator('.fa-board > .fa-box').first().locator('tbody tr'));
     assert.deepEqual(
@@ -259,8 +260,9 @@ test('Sripati →: the same charts with houses rebuilt from ASC and MC; Back ret
         ['1', '7', '2', '8', '10', '4', '5'],
     );
     assert.match(srRows[0][3], /^\w+[ᴿˢ]?, \d+(st|nd|rd|th) \(\d+%\)$/);
-    assert.match(srRows[0][4], /^\d+%$/);
-    assert.match(srRows[0][5], /^(≈ )?\d+%$/);
+    assert.match(srRows[0][4], /^\d+% [1-7](st|nd|rd|th)$/);
+    assert.match(srRows[0][5], /^\d+% \d+(st|nd|rd|th)$/);
+    assert.match(srRows[0][6], /^(≈ )?\d+%$/);
     // Positions (folded): the twelve house frames; midpoints of houses 1 and 10 are the Ascendant and the MC.
     assert.equal(await sr.locator('details.fa-details summary').last().textContent(), 'Positions');
     const frame = await cellsOf(sr.locator('details.fa-details').last().locator('table').first().locator('tbody tr'));
@@ -753,11 +755,19 @@ test('Strengths, folded on the Sripati board: what the two columns are made of',
     const houses = await cellsOf(part.locator('table').nth(1).locator('tbody tr'));
     assert.equal(planets.length, 7);
     assert.equal(houses.length, 12);
-    for (const [house, , , ruler, graha, bhava] of table) {
+    const placed = row => `${row.at(-2)} ${row.at(-1)}`; // index and rank
+    for (const [house, , , ruler, graha, bhava, strength] of table) {
         const planet = planets.find(([name]) => ruler.startsWith(name.split(' ')[0]));
-        assert.equal(graha, planet.at(-1), `ruler of ${house}`);
-        assert.equal(bhava.replace('≈ ', ''), houses[house - 1].at(-1), `house ${house}`);
+        assert.equal(graha.replace(/\D+$/, ''), placed(planet), `ruler of ${house}`);
+        assert.equal(bhava.replace(/\D+$/, ''), placed(houses[house - 1]), `house ${house}`);
+        const weighed = 0.43 * Number.parseInt(graha) + 0.57 * Number.parseInt(bhava);
+        assert.ok(Math.abs(Number(strength.replace(/\D/g, '')) - weighed) <= 1, `strength of ${house}`);
     }
+    assert.deepEqual(
+        planets.map(row => row.at(-1)),
+        ['1', '2', '3', '4', '5', '6', '7'],
+    );
+    assert.equal(planets[0].at(-2), '100%');
     // The parts make up the whole, within rounding.
     for (const row of planets)
         assert.ok(Math.abs(row.slice(1, 7).reduce((sum, x) => sum + Number(x), 0) - Number(row[7])) <= 3, row.join());
