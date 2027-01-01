@@ -51,7 +51,7 @@ export function numbersText({ label, utc, lat, lon, chart, frame }) {
     return [
         `${label}, ${frame ? 'Sripati' : 'whole sign'}`,
         `${new Date(utc).toISOString().slice(0, 16).replace('T', ' ')} UTC · ${lat.toFixed(4)}, ${lon.toFixed(4)}`,
-        `Julian day ${chart.jd.toFixed(6)} · tropical zodiac · ${chart.ephemeris}`,
+        `Julian day ${chart.jd.toFixed(6)} · ${chart.ayanamsa ? 'sidereal' : 'tropical'} zodiac · ${chart.ephemeris}`,
         '',
         ...columns([
             ['Ascendant', ...both(chart.asc)],

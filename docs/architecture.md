@@ -18,7 +18,7 @@ holds no logic. Files inside a module import each other directly.
 | see who won at the venue of the match, and lately (Venue Record) | `domain/venue-record/record.js` | `domain/venue-record/box.js` |
 | add older meetings from worldfootball | `domain/past-meetings/history-merge.js` | `pages/worldfootball.js`, `domain/past-meetings/worldfootball-ui/line.js` |
 | compare the teams' goals over their meetings | `domain/meetings-summary/tally.js` | `domain/meetings-summary/average.js`, `domain/meetings-summary/scorebox.js` |
-| draw the chart of the next game | `astro/significators.js`, `astro/sripati.js`, `astro/geo.js` | `astro/panel/board.js` |
+| draw the chart of the next game | `astro/significators.js`, `astro/sripati.js`, `astro/balas/graha-bala.js`, `astro/balas/bhava-bala.js`, `astro/geo.js` | `astro/panel/board.js` |
 | open head-to-heads in a second tab | `match-browser/session.js` | `match-browser/ui/opener.js` |
 | back up, restore or purge what is saved | `pages/backup.js` | `pages/backup-section.js` |
 

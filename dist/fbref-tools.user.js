@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         FBref Tools — Daily Watchlist + Day Numbers
 // @namespace    http://tampermonkey.net/
-// @version      3.34.0
+// @version      3.35.0
 // @description  FBref daily pages: match watchlist with odds, xG and power dates. FBref head-to-head pages: Day Numbers (with older meetings from worldfootball.net) and the Astro board.
 // @author       AI Collaborator
 // @homepageURL  https://github.com/jjiam/matchday-tools
@@ -1912,18 +1912,18 @@
   function createHiddenRows({ infoOf: infoOf2, onToggle }) {
     function mark(row4, info) {
       const { hidden, home, away, notes } = shownNames({ id: info.id, ...info.record });
-      const cells3 = nameCells(row4);
+      const cells4 = nameCells(row4);
       const codes = [
-        [cells3.home, home],
-        [cells3.away, away],
-        [cells3.venue, "–"]
+        [cells4.home, home],
+        [cells4.away, away],
+        [cells4.venue, "–"]
       ];
       for (const [cell, code] of codes) {
         if (!cell) continue;
         if (hidden) cell.setAttribute(MARK, code);
         else cell.removeAttribute(MARK);
       }
-      cells3.star.classList.toggle("fd-hidden-note", hidden && notes !== info.record.notes);
+      cells4.star.classList.toggle("fd-hidden-note", hidden && notes !== info.record.notes);
       const eye = row4.querySelector(".fd-eye");
       if (eye) eye.remove();
       if (!isHiding()) return;
@@ -1931,7 +1931,7 @@
         toggleNames(info.id);
         onToggle();
       };
-      cells3.star.append(eyeButton(hidden, toggle));
+      cells4.star.append(eyeButton(hidden, toggle));
     }
     function render() {
       for (const table2 of scheduleTables())
@@ -2695,10 +2695,10 @@ ${whenText(note)}`;
         el("span", { class: "fd-pill-v" }, fmt(v))
       );
     };
-    const cells3 = [];
-    if (o.h2h) cells3.push(box2("1", o.h2h.home), box2("X", o.h2h.draw), box2("2", o.h2h.away));
-    if (o.dc) cells3.push(box2("1X", o.dc.homeDraw, true), box2("12", o.dc.homeAway, true), box2("X2", o.dc.drawAway, true));
-    return cells3.length ? el("div", { class: "fd-odds-grid", title: oddsTitle(o) }, cells3) : null;
+    const cells4 = [];
+    if (o.h2h) cells4.push(box2("1", o.h2h.home), box2("X", o.h2h.draw), box2("2", o.h2h.away));
+    if (o.dc) cells4.push(box2("1X", o.dc.homeDraw, true), box2("12", o.dc.homeAway, true), box2("X2", o.dc.drawAway, true));
+    return cells4.length ? el("div", { class: "fd-odds-grid", title: oddsTitle(o) }, cells4) : null;
   }
 
   // src/domain/odds/odds-ui/targets.js
@@ -2753,10 +2753,10 @@ ${whenText(note)}`;
         }
         t.querySelectorAll("thead tr").forEach((tr) => place2(tr, true));
         t.querySelectorAll("tbody tr").forEach((tr) => {
-          const cells3 = place2(tr, false);
+          const cells4 = place2(tr, false);
           const info = infoOf2(tr);
           const odds = info ? oddsForInfo(info) : null;
-          cells3.forEach((c, i) => {
+          cells4.forEach((c, i) => {
             const v = odds ? OUTCOMES[i].get(odds) : null;
             const has = !!v;
             c.setAttribute("data-v", has ? v.toFixed(2) : "");
@@ -3496,7 +3496,7 @@ ${whenText(note)}`;
   function formScore(results) {
     const last = results.slice(-WEIGHTS.length);
     if (last.length < WEIGHTS.length) return null;
-    const score = last.reduce((sum, result, i) => sum + VALUE[result] * WEIGHTS[i], 0);
+    const score = last.reduce((sum2, result, i) => sum2 + VALUE[result] * WEIGHTS[i], 0);
     return Math.round(score * 100) / 100;
   }
   function scoreLevel(score) {
@@ -3814,8 +3814,8 @@ ${XG_ORIGIN}${x.game.path}`;
       ["level", "level"],
       ["home", `advantage ${info.homeNames[0]} (home)`]
     ][Math.sign(d) + 1];
-    const sum = `xGdiff = HxG − AxG = ${x.home.toFixed(2)} − ${x.away.toFixed(2)} = ${fmtDiff(d)}`;
-    return { v: fmtDiff(d), sign, title: `${sum} · ${who}
+    const sum2 = `xGdiff = HxG − AxG = ${x.home.toFixed(2)} − ${x.away.toFixed(2)} = ${fmtDiff(d)}`;
+    return { v: fmtDiff(d), sign, title: `${sum2} · ${who}
 ${sourceOf(x)}` };
   }
   function createXgColumns({ infoOf: infoOf2, pageDate }) {
@@ -3827,9 +3827,9 @@ ${sourceOf(x)}` };
     const paired = /* @__PURE__ */ new Map();
     function place2(row4, heading2, columns) {
       const onNew = (cell, { label: label2 }) => cell.setAttribute("data-col", label2);
-      const cells3 = extraCells(row4, { cls: "fd-xg-col", columns, heading: heading2, onNew });
-      row4.append(...cells3);
-      return cells3;
+      const cells4 = extraCells(row4, { cls: "fd-xg-col", columns, heading: heading2, onNew });
+      row4.append(...cells4);
+      return cells4;
     }
     function pairing(info) {
       if (!paired.has(info.id)) paired.set(info.id, xgFor(info, pageDate, games));
@@ -3863,10 +3863,10 @@ ${sourceOf(x)}` };
       scheduleTables().forEach((t) => {
         t.querySelectorAll("thead tr").forEach((tr) => place2(tr, true, cols));
         t.querySelectorAll("tbody tr").forEach((tr) => {
-          const cells3 = place2(tr, false, cols);
+          const cells4 = place2(tr, false, cols);
           const info = infoOf2(tr);
           const x = info ? pairing(info) : null;
-          cells3.forEach((c, i) => fill2(c, content(cols[i].label, x, info)));
+          cells4.forEach((c, i) => fill2(c, content(cols[i].label, x, info)));
         });
       });
     }
@@ -4203,6 +4203,13 @@ ${sourceOf(x)}` };
         ${A} .fa-msg { display: block; margin-top: 6px; font-size: 12px; min-height: 1em; }
         ${A} .fa-next { margin-left: auto; padding: 8px 22px; line-height: 1.5; }
         ${A} .fa-page[hidden] { display: none; }
+        ${A} .fa-zodiac { display: inline-flex; margin: 4px 0 8px; }
+        ${A} .fa-zodiac button { padding: 4px 14px; font: inherit; font-size: 12px; line-height: 18px; cursor: pointer; ${button2.soft} border-radius: 0; }
+        ${A} .fa-zodiac button:first-child { border-radius: 4px 0 0 4px; }
+        ${A} .fa-zodiac button:last-child { border-radius: 0 4px 4px 0; }
+        ${A} .fa-zodiac button[aria-pressed="true"] { ${button2.solid} border-radius: 0; }
+        ${A} .fa-zodiac button[aria-pressed="true"]:first-child { border-radius: 4px 0 0 4px; }
+        ${A} .fa-zodiac button[aria-pressed="true"]:last-child { border-radius: 0 4px 4px 0; }
         ${A} .fa-status { margin: 10px 0; }
         ${A} .fa-actions { margin-top: 14px; display: flex; gap: 8px; align-items: center; }
         ${A} .fa-board { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; margin: 6px 0 12px; align-items: start; }
@@ -4215,6 +4222,8 @@ ${sourceOf(x)}` };
         ${A} .fa-box-foot { font-size: 11px; color: ${t.muted}; margin: 6px 0 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; }
         ${A} .fa-btn.fa-copy { padding: 3px 8px; font-size: 11px; line-height: 16px; }
         ${A} .fa-box .fa-table { width: 100%; }
+        ${A} .fa-sripati .fa-table th, ${A} .fa-sripati .fa-table td { padding: 4px 6px; }
+        ${A} .fa-strengths { display: flex; flex-wrap: wrap; gap: 0 20px; align-items: flex-start; }
         ${A} .fa-nowrap { white-space: nowrap; }
         ${A} .fa-details { margin: 4px 0 0; }
         ${A} .fa-details summary { cursor: pointer; color: ${g.title}; font-weight: bold; font-size: 12px; }
@@ -4333,7 +4342,7 @@ ${sourceOf(x)}` };
     });
     const used = planets.length ? planetsFlags[0] : 0;
     const ephemeris = used & F.SwissEphemeris ? "Swiss Ephemeris files (JPL-based)" : used & F.JPLEphemeris ? "JPL" : "Moshier";
-    return { jd, asc: h.ascendant, mc: h.mc, cusps: h.cusps, ephemeris, planets };
+    return { jd, utc, place: { lat, lon }, asc: h.ascendant, mc: h.mc, cusps: h.cusps, ephemeris, planets };
   }
 
   // src/astro/significators.js
@@ -4618,16 +4627,16 @@ ${sourceOf(x)}` };
   var cross = ([a, b], [c, d]) => turn(a, b, c) !== turn(a, b, d) && turn(c, d, a) !== turn(c, d, b);
   function trouble(nodes, links) {
     const lines = links.map(({ a, b }) => [nodes.get(a), nodes.get(b)]);
-    let sum = 0;
+    let sum2 = 0;
     lines.forEach((line2, i) => {
       for (const node of nodes.values()) {
         if (line2.includes(node)) continue;
-        if (distance(node, ...line2) < RADIUS + 6) sum += 10;
-        if (distance({ x: node.x, y: node.textY + 3 }, ...line2) < TEXT.height / 2 + 4) sum += 3;
+        if (distance(node, ...line2) < RADIUS + 6) sum2 += 10;
+        if (distance({ x: node.x, y: node.textY + 3 }, ...line2) < TEXT.height / 2 + 4) sum2 += 3;
       }
-      for (const other of lines.slice(i + 1)) if (!line2.some((end) => other.includes(end)) && cross(line2, other)) sum += 2;
+      for (const other of lines.slice(i + 1)) if (!line2.some((end) => other.includes(end)) && cross(line2, other)) sum2 += 2;
     });
-    return sum;
+    return sum2;
   }
   var orders = (list2) => list2.length < 2 ? [list2] : list2.flatMap((first) => orders(list2.filter((other) => other !== first)).map((rest) => [first, ...rest]));
   var waysOf = (planets) => planets.length === 1 ? [0.5, 1, 0].map((alone) => ({ planets, alone })) : orders(planets).map((order) => ({ planets: order, alone: 0 }));
@@ -4655,7 +4664,7 @@ ${sourceOf(x)}` };
       const places = [0.5, 0.42, 0.58, 0.34, 0.66, 0.27, 0.73].map((t) => {
         const [x, y] = [from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t];
         const box2 = around(x, y, LABEL);
-        return { x, y, box: box2, covered: taken.reduce((sum, other) => sum + overlap(box2, other), 0) };
+        return { x, y, box: box2, covered: taken.reduce((sum2, other) => sum2 + overlap(box2, other), 0) };
       });
       const least = Math.min(...places.map(({ covered }) => covered));
       const best = places.find(({ covered }) => covered === least);
@@ -4818,15 +4827,9 @@ ${sourceOf(x)}` };
     popup(body, "Aspect graph");
   }
 
-  // src/astro/panel/board.js
-  var num2 = (x, d = 4) => typeof x === "number" && Number.isFinite(x) ? x.toFixed(d) : "—";
-  var teamNames = (game) => ({
-    teamA: game.homeNames && game.homeNames[1] || game.home,
-    teamB: game.awayNames && game.awayNames[1] || game.away
-  });
-  var homeFirst = ({ teamA, teamB }) => [el("span", { class: homeClass(true) }, teamA), ` v ${teamB}`];
+  // src/astro/panel/table.js
   function table(headers, rows) {
-    const cell = (c) => c && typeof c === "object" ? el("td", { class: c.cls || "", title: c.title || "" }, c.text) : el("td", {}, c);
+    const cell = (tag, c) => c && typeof c === "object" ? el(tag, { class: c.cls || "", title: c.title || "" }, c.text) : el(tag, {}, c);
     return el(
       "table",
       { class: "fa-table" },
@@ -4836,19 +4839,430 @@ ${sourceOf(x)}` };
         el(
           "tr",
           {},
-          headers.map((h) => el("th", {}, h))
+          headers.map((h) => cell("th", h))
         )
       ),
       el(
         "tbody",
         {},
-        rows.map((r) => el("tr", {}, r.map(cell)))
+        rows.map(
+          (r) => el(
+            "tr",
+            {},
+            r.map((c) => cell("td", c))
+          )
+        )
       )
     );
   }
+  var number2 = (text3, title) => ({ text: text3, cls: "fa-num", title });
+  var folded = (title, tip, ...content) => el("details", { class: "fa-details" }, el("summary", { title: tip }, title), ...content);
+
+  // src/astro/balas/day-clock.js
+  var RAD = Math.PI / 180;
+  var OBLIQUITY = 23.44;
+  var SUNRISE = -0.833;
+  var DAY3 = 864e5;
+  var HOURS = ["Saturn", "Jupiter", "Mars", "Sun", "Venus", "Mercury", "Moon"];
+  var WEEKDAYS = ["Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn"];
+  var THIRDS = { day: ["Mercury", "Sun", "Saturn"], night: ["Moon", "Venus", "Mars"] };
+  var AHARGANA_1970 = 714404148750;
+  var rightAscension = (lon) => norm360(Math.atan2(Math.sin(lon * RAD) * Math.cos(OBLIQUITY * RAD), Math.cos(lon * RAD)) / RAD);
+  var starts = (day2, length) => WEEKDAYS[Math.floor((AHARGANA_1970 + day2) / length) * (length % 7) % 7];
+  function halfDay(sun, lat) {
+    const height = Math.sin(OBLIQUITY * RAD) * Math.sin(sun * RAD);
+    const cos = (Math.sin(SUNRISE * RAD) - Math.sin(lat * RAD) * height) / (Math.cos(lat * RAD) * Math.sqrt(1 - height * height));
+    return Math.abs(cos) < 1 ? Math.acos(cos) / RAD : null;
+  }
+  function dayClock({ sun, mc, utc, lat, lon }) {
+    const fromNoon = norm360(rightAscension(mc) - rightAscension(sun));
+    const fromMidnight = Math.abs(180 - fromNoon);
+    const half = halfDay(sun, lat);
+    if (half === null) return { fromMidnight, lords: null };
+    const since = norm360(fromNoon + half);
+    const light = 2 * half;
+    const third = since < light ? THIRDS.day[Math.floor(3 * since / light)] : THIRDS.night[Math.floor(3 * (since - light) / (360 - light))];
+    const day2 = Math.floor(utc / DAY3 + (lon - since) / 360);
+    const weekday = WEEKDAYS[((day2 + 4) % 7 + 7) % 7];
+    return {
+      fromMidnight,
+      lords: {
+        third,
+        hour: HOURS[(HOURS.indexOf(weekday) + Math.floor(since / 15)) % 7],
+        day: weekday,
+        month: starts(day2, 30),
+        year: starts(day2, 360)
+      }
+    };
+  }
+
+  // src/astro/balas/dignity.js
+  var MOOLATRIKONA = { Sun: 4, Moon: 1, Mars: 0, Mercury: 5, Jupiter: 8, Venus: 6, Saturn: 10 };
+  var FRIENDS = {
+    Sun: ["Moon", "Mars", "Jupiter"],
+    Moon: ["Sun", "Mercury"],
+    Mars: ["Sun", "Moon", "Jupiter"],
+    Mercury: ["Sun", "Venus"],
+    Jupiter: ["Sun", "Moon", "Mars"],
+    Venus: ["Mercury", "Saturn"],
+    Saturn: ["Mercury", "Venus"]
+  };
+  var ENEMIES = {
+    Sun: ["Venus", "Saturn"],
+    Moon: [],
+    Mars: ["Mercury"],
+    Mercury: ["Moon"],
+    Jupiter: ["Mercury", "Venus"],
+    Venus: ["Sun", "Moon"],
+    Saturn: ["Sun", "Moon", "Mars"]
+  };
+  var NEAR = [1, 2, 3, 9, 10, 11];
+  var WORTH = { 2: 22.5, 1: 15, 0: 7.5, "-1": 3.75, "-2": 1.875 };
+  var OWN = 30;
+  var BEST = 45;
+  var FIFTHS = [
+    { to: 5, lord: "Mars" },
+    { to: 10, lord: "Saturn" },
+    { to: 18, lord: "Jupiter" },
+    { to: 25, lord: "Mercury" },
+    { to: 30, lord: "Venus" }
+  ];
+  var signNo = (lon) => Math.floor(norm360(lon) / 30);
+  var isOdd = (sign) => sign % 2 === 0;
+  var ninthOf = (lon) => Math.floor(norm360(lon) / (30 / 9)) % 12;
+  function divisionLords(lon) {
+    const sign = signNo(lon);
+    const at = norm360(lon) % 30;
+    const odd = isOdd(sign);
+    const lordOf = (further) => RULER[(sign + further) % 12];
+    return [
+      lordOf(0),
+      at < 15 === odd ? "Sun" : "Moon",
+      lordOf(4 * Math.floor(at / 10)),
+      lordOf((odd ? 0 : 6) + Math.floor(at / (30 / 7))),
+      RULER[ninthOf(lon)],
+      lordOf(Math.floor(at / 2.5)),
+      FIFTHS.find(({ to }) => odd ? at < to : 30 - at <= to).lord
+    ];
+  }
+  function friendship(planet, other, lons) {
+    const natural = Number(FRIENDS[planet].includes(other)) - Number(ENEMIES[planet].includes(other));
+    const further = (signNo(lons[other]) - signNo(lons[planet]) + 12) % 12;
+    return natural + (NEAR.includes(further) ? 1 : -1);
+  }
+  function dignity(planet, lons) {
+    const [sign, ...parts] = divisionLords(lons[planet]);
+    const worth = (lord) => lord === planet ? OWN : WORTH[friendship(planet, lord, lons)];
+    const inSign = signNo(lons[planet]) === MOOLATRIKONA[planet] ? BEST : worth(sign);
+    return parts.reduce((sum2, lord) => sum2 + worth(lord), inSign);
+  }
+
+  // src/astro/balas/drishti.js
+  var CURVE = [
+    [0, 0],
+    [30, 0],
+    [60, 15],
+    [90, 45],
+    [120, 30],
+    [150, 0],
+    [180, 60],
+    [300, 0],
+    [360, 0]
+  ];
+  var SPECIAL = { Saturn: { at: [60, 270], more: 45 }, Jupiter: { at: [120, 240], more: 30 }, Mars: { at: [90, 210], more: 15 } };
+  var isBenefic = (planet) => !["Sun", "Mars", "Saturn"].includes(planet);
+  function aspectStrength(planet, ahead) {
+    const distance2 = norm360(ahead);
+    const next = CURVE.findIndex(([at2]) => distance2 < at2);
+    const [[from, low], [to, high]] = [CURVE[next - 1], CURVE[next]];
+    const plain = low + (high - low) * (distance2 - from) / (to - from);
+    const { at, more } = SPECIAL[planet] || { at: [], more: 0 };
+    return at.reduce((sum2, place2) => sum2 + more * Math.max(0, 1 - Math.abs(distance2 - place2) / 30), plain);
+  }
+  function aspectsOn(lon, lons, weight) {
+    return Object.keys(lons).reduce((sum2, planet) => {
+      const strength = aspectStrength(planet, lon - lons[planet]) * weight(planet);
+      return sum2 + (isBenefic(planet) ? strength : -strength);
+    }, 0);
+  }
+
+  // src/astro/balas/cheshta.js
+  var J2000 = 2451545;
+  var CENTURY = 36525;
+  var MEAN = {
+    Sun: [280.46646, 36000.76983],
+    Mercury: [252.250906, 149474.0722491],
+    Venus: [181.979801, 58519.2130302],
+    Mars: [355.433, 19141.6964471],
+    Jupiter: [34.351519, 3036.3027748],
+    Saturn: [50.077444, 1223.5110686]
+  };
+  var INNER = ["Mercury", "Venus"];
+  function cheshtaBala(planet, lon, jd) {
+    if (planet === "Sun" || planet === "Moon") return 0;
+    const meanOf = (name) => MEAN[name][0] + MEAN[name][1] * (jd - J2000) / CENTURY;
+    const [mean, fast] = INNER.includes(planet) ? [meanOf("Sun"), meanOf(planet)] : [meanOf(planet), meanOf("Sun")];
+    const ahead = norm360(lon - mean + 180) - 180;
+    return Math.abs(norm360(fast - mean - ahead / 2 + 180) - 180) / 3;
+  }
+
+  // src/astro/balas/graha-bala.js
+  var RAD2 = Math.PI / 180;
+  var PLANETS = {
+    Sun: { fall: 190, weakIn: 4, third: 0, nature: 7, least: 390, north: true },
+    Moon: { fall: 213, weakIn: 10, third: 2, nature: 6, least: 360, north: false },
+    Mercury: { fall: 345, weakIn: 7, third: 1, nature: 3, least: 420, north: null },
+    Venus: { fall: 177, weakIn: 10, third: 2, nature: 5, least: 330, north: true },
+    Mars: { fall: 118, weakIn: 4, third: 0, nature: 2, least: 300, north: true },
+    Jupiter: { fall: 275, weakIn: 7, third: 0, nature: 4, least: 390, north: true },
+    Saturn: { fall: 20, weakIn: 1, third: 1, nature: 1, least: 300, north: false }
+  };
+  var LORDS = { year: 15, month: 30, day: 45, hour: 60 };
+  var TROPIC = 24;
+  var AT_WAR = ["Mercury", "Venus", "Mars", "Jupiter", "Saturn"];
+  var apart = (a, b) => Math.abs(norm360(a - b + 180) - 180);
+  var sum = (parts) => Object.values(parts).reduce((total, part) => total + part, 0);
+  function sthana(planet, lons, frame) {
+    const lon = lons[planet];
+    const likesEven = planet === "Moon" || planet === "Venus";
+    const halves = [signNo(lon), ninthOf(lon)].filter((sign) => isOdd(sign) !== likesEven).length;
+    const { fall, third } = PLANETS[planet];
+    return apart(lon, fall) / 3 + dignity(planet, lons) + 15 * halves + [60, 30, 15][(placeIn(frame, lon).house - 1) % 3] + (Math.floor(norm360(lon) % 30 / 10) === third ? 15 : 0);
+  }
+  function ayana(planet, tropical) {
+    const north = Math.asin(Math.sin(TROPIC * RAD2) * Math.sin(tropical * RAD2)) / RAD2;
+    const { north: likesNorth } = PLANETS[planet];
+    const good = likesNorth === null ? Math.abs(north) : likesNorth ? north : -north;
+    return (TROPIC + good) / (2 * TROPIC) * 60 * (planet === "Sun" ? 2 : 1);
+  }
+  function byLight(planet, fromMidnight) {
+    if (planet === "Mercury") return 60;
+    return ["Sun", "Jupiter", "Venus"].includes(planet) ? fromMidnight / 3 : 60 - fromMidnight / 3;
+  }
+  function byMonth(planet, fromSun) {
+    if (planet === "Moon") return 2 * fromSun / 3;
+    return isBenefic(planet) ? fromSun / 3 : 60 - fromSun / 3;
+  }
+  function byLords(planet, lords) {
+    const third = planet === "Jupiter" || lords && lords.third === planet ? 60 : 0;
+    return third + Object.keys(LORDS).reduce((total, what) => total + (lords && lords[what] === planet ? LORDS[what] : 0), 0);
+  }
+  var warOf = (planet, lons) => AT_WAR.includes(planet) ? AT_WAR.filter((other) => other !== planet && apart(lons[other], lons[planet]) < 1) : [];
+  function grahaBalas(chart, clock) {
+    const { asc, mc, jd, utc, place: place2, ayanamsa: ayanamsa2 = 0 } = chart;
+    const frame = sripatiFrame(asc, mc);
+    const lons = Object.fromEntries(chart.planets.filter(({ name }) => PLANETS[name]).map(({ name, lon }) => [name, lon]));
+    const { fromMidnight, lords } = clock || dayClock({ sun: lons.Sun + ayanamsa2, mc: mc + ayanamsa2, utc, ...place2 });
+    const fromSun = apart(lons.Moon, lons.Sun);
+    const strengthOf2 = (planet) => {
+      const { weakIn, nature, least } = PLANETS[planet];
+      const lon = lons[planet];
+      const tropical = lon + ayanamsa2;
+      const parts = {
+        sthana: sthana(planet, lons, frame),
+        dig: apart(lon, frame[weakIn - 1].mid) / 3,
+        kala: byLight(planet, fromMidnight) + byMonth(planet, fromSun) + byLords(planet, lords) + ayana(planet, tropical),
+        cheshta: cheshtaBala(planet, tropical, jd),
+        naisargika: 60 * nature / 7,
+        drik: aspectsOn(lon, lons, () => 0.25)
+      };
+      const total = sum(parts);
+      return { parts, total, least, share: total / least, war: warOf(planet, lons) };
+    };
+    return { frame, lons, lords, planets: Object.fromEntries(Object.keys(lons).map((planet) => [planet, strengthOf2(planet)])) };
+  }
+
+  // src/astro/balas/bhava-bala.js
+  var WEAK_IN = { human: 7, fourFooted: 4, reptile: 1, watery: 10 };
+  var HUMAN = [2, 5, 6, 10];
+  var [CANCER, SCORPIO, SAGITTARIUS, CAPRICORN, PISCES] = [3, 7, 8, 9, 11];
+  function kindOf2(lon) {
+    const sign = signNo(lon);
+    const firstHalf = norm360(lon) % 30 < 15;
+    if (HUMAN.includes(sign) || sign === SAGITTARIUS && firstHalf) return "human";
+    if (sign === CANCER || sign === PISCES || sign === CAPRICORN && !firstHalf) return "watery";
+    return sign === SCORPIO ? "reptile" : "fourFooted";
+  }
+  function rulersStrength({ start, end }, planets) {
+    const length = norm360(end - start);
+    let strength = 0;
+    for (let sign = signNo(start), from = 0; from < length; sign++) {
+      const to = Math.min(length, norm360(30 * (signNo(start) + 1) - start) + 30 * (sign - signNo(start)));
+      strength += planets[RULER[sign % 12]].total * (to - from) / length;
+      from = to;
+    }
+    return strength;
+  }
+  function bhavaBalas({ frame, lons, planets }) {
+    const houses = frame.map((house) => {
+      const weakest = frame[WEAK_IN[kindOf2(house.mid)] - 1].mid;
+      const parts = {
+        rulers: rulersStrength(house, planets),
+        dig: Math.abs(norm360(house.mid - weakest + 180) - 180) / 3,
+        // A quarter of every aspect, and those of Jupiter and Mercury whole besides.
+        drik: aspectsOn(house.mid, lons, (planet) => planet === "Jupiter" || planet === "Mercury" ? 1.25 : 0.25)
+      };
+      return { house: house.house, parts, total: parts.rulers + parts.dig + parts.drik };
+    });
+    return houses.map((house) => ({ ...house, rank: 1 + houses.filter(({ total }) => total > house.total).length }));
+  }
+
+  // src/astro/panel/strengths.js
+  var whole = (x) => String(Math.round(x));
+  var percent = (share) => `${Math.round(share * 100)}%`;
+  function strengthsOf(chart, near2) {
+    const graha = grahaBalas(chart);
+    const houses = bhavaBalas(graha);
+    const firstLeads = (all) => all[0].total > all[6].total;
+    const unsure = near2.some((other) => firstLeads(bhavaBalas(grahaBalas(other))) !== firstLeads(houses));
+    return { ...graha, houses, unsure };
+  }
+  var NOT_KNOWN = "The sun doesn’t rise or set there that day: the lords of the hour, day, month and year are not counted";
+  var STRENGTH_HEADS = [
+    { text: "Graha", title: "Graha Bala: the ruler’s strength, as a share of what that planet needs to be strong. 100% or more is strong" },
+    { text: "Bhava", title: "Bhava Bala: the strength of the house: its rulers, its direction and the aspects on it. 60 = 1 rupa" }
+  ];
+  var UNSURE = "Which of the 1st and 7th is stronger changes within 5 minutes of the kick-off";
+  function strengthCells({ house, ruler }, { planets, houses, lords, unsure }) {
+    const { total, least, share } = planets[ruler.name];
+    const { total: strength, rank } = houses[house - 1];
+    const doubtful = unsure && (house === 1 || house === 7);
+    const missing = lords ? "" : ` · ${NOT_KNOWN}`;
+    return [
+      number2(`${percent(share)}${lords ? "" : "*"}`, `${ruler.name}: ${whole(total)} of the ${least} it needs${missing}`),
+      number2(
+        `${doubtful ? "≈ " : ""}${whole(strength)}${lords ? "" : "*"}`,
+        `${rank === 1 ? "The strongest" : `${ordinal(rank)} strongest`} of the 12 houses${doubtful ? ` · ${UNSURE}` : ""}${missing}`
+      )
+    ];
+  }
+  var PLANET_PARTS = [
+    ["sthana", "Position", "Sthana Bala: exaltation, whose signs it stands in, odd or even sign, house, third of the sign"],
+    [
+      "dig",
+      "Direction",
+      "Dig Bala: Jupiter and Mercury are strong at the 1st house, the Sun and Mars at the 10th, Saturn at the 7th, Venus and the Moon at the 4th"
+    ],
+    ["kala", "Time", "Kala Bala: day or night, the moon, the season, and the lords of the hour, day, month and year"],
+    ["cheshta", "Motion", "Cheshta Bala: most when it is near the earth and retrograde. The Sun’s and the Moon’s is in Time"],
+    ["naisargika", "Nature", "Naisargika Bala: always the same"],
+    ["drik", "Aspects", "Drik Bala: the aspects of the others on it, good minus bad"]
+  ];
+  var HOUSE_PARTS = [
+    ["rulers", "Rulers", "The Graha Bala of the rulers of its signs, each for its part of the house"],
+    ["dig", "Direction", "Bhava Dig Bala: by the kind of sign on its midpoint"],
+    ["drik", "Aspects", "Bhava Drishti Bala: the aspects on its midpoint, good minus bad"]
+  ];
+  var heads = (parts) => parts.map(([, text3, title]) => ({ text: text3, title }));
+  var cells3 = (parts, values) => parts.map(([part]) => number2(whole(values[part])));
+  var nameCell = (name, war) => war.length ? { text: `${name} ⚔ ${war.join(", ")}`, title: "Within a degree: at war. Not counted, as the books disagree" } : name;
+  function partsOf({ planets, houses, lords }) {
+    const byShare = Object.entries(planets).sort(([, a], [, b]) => b.share - a.share);
+    const lordsText = lords ? `Lords: hour ${lords.hour} · day ${lords.day} · month ${lords.month} · year ${lords.year} · third of the day or night ${lords.third}` : `* ${NOT_KNOWN}.`;
+    return [
+      el(
+        "div",
+        {},
+        table(
+          ["Planet", ...heads(PLANET_PARTS), "Graha Bala", "Needs", "Share"],
+          byShare.map(([name, { parts, total, least, share, war }]) => [
+            nameCell(name, war),
+            ...cells3(PLANET_PARTS, parts),
+            number2(whole(total)),
+            number2(whole(least)),
+            number2(percent(share))
+          ])
+        ),
+        el("div", { class: "fa-box-sub" }, lordsText)
+      ),
+      table(
+        ["House", ...heads(HOUSE_PARTS), "Bhava Bala", "Rank"],
+        houses.map(({ house, parts, total, rank }) => [
+          number2(whole(house)),
+          ...cells3(HOUSE_PARTS, parts),
+          number2(whole(total)),
+          number2(whole(rank))
+        ])
+      )
+    ];
+  }
+  var strengthsPart = (charts) => folded(
+    "Strengths",
+    "What Graha Bala and Bhava Bala are made of",
+    el(
+      "p",
+      { class: "fa-muted" },
+      "After the Sripati Paddhati, in shashtiamsas (60 = 1 rupa). Some planets are strong more often than others, so a stronger ruler alone says little. On 105,518 past matches the stronger house did not win reliably more often than the odds said."
+    ),
+    ...charts.map(
+      ({ label: label2, desc, strengths }) => el(
+        "div",
+        {},
+        el("div", { class: "fa-box-sub" }, `${label2} (${desc})`),
+        el("div", { class: "fa-strengths" }, ...partsOf(strengths))
+      )
+    )
+  );
+
+  // src/astro/sidereal.js
+  var J20002 = 2451545;
+  var CENTURY2 = 36525;
+  function ayanamsa(jd) {
+    const t = (jd - J20002) / CENTURY2;
+    return 23.85675 + 1.3969713 * t + 309e-6 * t * t;
+  }
+  function sidereal(chart) {
+    const shift = ayanamsa(chart.jd);
+    const back = (lon) => norm360(lon - shift);
+    const asc = back(chart.asc);
+    const rising = Math.floor(asc / 30) * 30;
+    const cusps = [0, ...Array.from({ length: 12 }, (_, i) => norm360(rising + i * 30))];
+    const planets = chart.planets.map((planet) => {
+      const lon = back(planet.lon);
+      return { ...planet, lon, sign: signOf(lon), house: houseFromCusps(lon, cusps) };
+    });
+    return { ...chart, asc, mc: back(chart.mc), cusps, planets, ayanamsa: shift };
+  }
+
+  // src/astro/panel/zodiac-view.js
+  var ZODIACS = {
+    tropical: { name: "Tropical", tip: "The signs start at the spring equinox", chartIn: (chart) => chart },
+    sidereal: { name: "Sidereal", tip: "The signs are measured from the stars (Lahiri), as in the Sripati Paddhati", chartIn: sidereal }
+  };
+  var degrees2 = (x) => `${Math.floor(x)}°${String(Math.floor(x % 1 * 60)).padStart(2, "0")}′`;
+  var zodiacText = (zodiac, jd) => zodiac === "sidereal" ? `sidereal zodiac (Lahiri, ${degrees2(ayanamsa(jd))})` : "tropical zodiac";
+  function zodiacSwitch(view, redraw2) {
+    const choose2 = (zodiac) => {
+      if (zodiac === view.zodiac) return;
+      view.zodiac = zodiac;
+      redraw2();
+    };
+    return el(
+      "div",
+      { class: "fa-zodiac", role: "group", "aria-label": "Zodiac" },
+      Object.entries(ZODIACS).map(
+        ([zodiac, { name, tip }]) => button(name, () => choose2(zodiac), { title: tip, "aria-pressed": String(zodiac === view.zodiac), "data-zodiac": zodiac })
+      )
+    );
+  }
+  function drawAgain(page, draw) {
+    const open = [...page.querySelectorAll("details")].map((part) => part.open);
+    draw();
+    page.querySelectorAll("details").forEach((part, i) => part.open = Boolean(open[i]));
+    page.querySelector('.fa-zodiac [aria-pressed="true"]')?.focus({ preventScroll: true });
+  }
+
+  // src/astro/panel/board.js
+  var num2 = (x, d = 4) => typeof x === "number" && Number.isFinite(x) ? x.toFixed(d) : "—";
+  var teamNames = (game) => ({
+    teamA: game.homeNames && game.homeNames[1] || game.home,
+    teamB: game.awayNames && game.awayNames[1] || game.away
+  });
+  var homeFirst = ({ teamA, teamB }) => [el("span", { class: homeClass(true) }, teamA), ` v ${teamB}`];
   var SAME_TIP = "Whole sign (WS) and Sripati (SP) give the same chart: the same planets, and the same ruler in the same house, in the six houses 1, 7, 2, 8, 10, 4";
   var marks = (same) => same.map(({ text: text3 }) => el("span", { class: "fa-same", title: SAME_TIP }, text3));
-  function copyButton(chart, xgNow) {
+  function copyButton(chart, xgNow, zodiac) {
+    if (zodiac !== "tropical") return null;
     const LABEL3 = "Copy for the scanner";
     const copy = async () => {
       const said = await navigator.clipboard.writeText(forScanner({ ...chart, xg: xgNow() })).then(
@@ -4868,16 +5282,21 @@ ${sourceOf(x)}` };
     content,
     el("div", { class: "fa-box-foot" }, ...foot)
   );
-  var folded = (title, tip, ...content) => el("details", { class: "fa-details" }, el("summary", { title: tip }, title), ...content);
   var rulerCell = (r) => ({
     text: r.ruler.text,
     cls: "fa-nowrap",
     title: r.ruler.retro ? "ᴿ retrograde" : r.ruler.station ? "ˢ stationary" : ""
   });
-  var n = (text3) => ({ text: text3, cls: "fa-num" });
-  var significators = (rows, planets) => table(
-    ["House", "Designate", "Planets", "Ruler"],
-    rows.map((r) => [n(String(r.house)), r.designate, planets(r).join("; ") || "—", rulerCell(r)])
+  var n = (text3) => number2(text3);
+  var significators = (rows, planets, strengths) => table(
+    ["House", "Designate", "Planets", "Ruler", ...strengths ? STRENGTH_HEADS : []],
+    rows.map((r) => [
+      n(String(r.house)),
+      r.designate,
+      planets(r).join("; ") || "—",
+      rulerCell(r),
+      ...strengths ? strengthCells(r, strengths) : []
+    ])
   );
   function aspectsPart(charts) {
     const merged2 = mergeAspects(charts);
@@ -4898,6 +5317,7 @@ ${sourceOf(x)}` };
     const rest = later.map(({ label: label2, after }) => ` · ${label2} = ${utcClock(utc + after)}`).join("");
     return `${first.label} = ${utcStamp(utc)} (${kickOffText(according)})${rest}`;
   };
+  var inZodiac = ({ zodiac }) => zodiac === "tropical" ? "" : `, ${zodiac}`;
   var actions = (...buttons) => el("div", { class: "fa-actions" }, ...buttons);
   var backButton = (back) => button("← Back", back, { class: "fa-btn" });
   var graphButton = (what) => button("Aspect graph", () => openAspectGraph(what), { class: "fa-btn", title: "Which planets help or hinder each team" });
@@ -4940,91 +5360,114 @@ ${sourceOf(x)}` };
     );
   }
   var kickOffText = (according) => according ? `kick-off according to ${according}` : "kick-off";
-  function showWholeSignBoard(page, { game, utc, according, note = "", lat, lon, back, sripati, straightOn = false, swap }) {
+  function chartsInBoth(utc, results, near2, names) {
+    const chartsIn = ({ chartIn }) => MOMENTS.map(({ label: label2, desc, after }, i) => {
+      const chart = chartIn(results[i]);
+      return {
+        label: label2,
+        desc,
+        utc: utc + after,
+        chart,
+        rows: significatorTable(chart, names),
+        sripati: sripatiTable(chart, names),
+        strengths: strengthsOf(chart, near2[i].map(chartIn))
+      };
+    });
+    return Object.fromEntries(Object.entries(ZODIACS).map(([zodiac, way]) => [zodiac, chartsIn(way)]));
+  }
+  var NEAR2 = [-5 * MINUTE, 5 * MINUTE];
+  async function calculateCharts({ utc, lat, lon }, names) {
+    const chartAt = (after) => wholeSignChart({ utc: utc + after, lat, lon });
+    const results = await Promise.all(MOMENTS.map(({ after }) => chartAt(after)));
+    const near2 = await Promise.all(MOMENTS.map(({ after }) => Promise.all(NEAR2.map((more) => chartAt(after + more)))));
+    return chartsInBoth(utc, results, near2, names);
+  }
+  function showWholeSignBoard(page, { game, utc, according, note = "", lat, lon, back, sripati, straightOn = false, swap, view }) {
     const names = teamNames(game);
+    const about = el("span", { class: "fa-eph" });
+    const drawn = el("div", {}, el("div", { class: "fa-status" }, "Loading the Swiss Ephemeris…"), actions(backButton(back)));
     page.replaceChildren(
       el("h3", { class: "fd-title" }, "Astro — ", ...homeFirst(names), game.women ? womenBadge() : null, swap),
       el(
         "p",
         { class: "fa-muted" },
         `${momentsText(utc, according)} · ${lat.toFixed(4)}, ${lon.toFixed(4)} · whole-sign houses · @swisseph/browser ${SWE_VERSION}`,
-        el("span", { class: "fa-eph" })
+        about
       ),
       note,
-      el("div", { class: "fa-status" }, "Loading the Swiss Ephemeris…"),
-      actions(backButton(back))
+      drawn
     );
-    const status = page.querySelector(".fa-status");
-    Promise.all(MOMENTS.map(({ after }) => wholeSignChart({ utc: utc + after, lat, lon }))).then(
-      (results) => {
-        const charts = MOMENTS.map(({ label: label2, desc, after }, i) => ({
-          label: label2,
-          desc,
-          utc: utc + after,
-          chart: results[i],
-          rows: significatorTable(results[i], names),
-          sripati: sripatiTable(results[i], names)
-        }));
-        const same = sameCharts(charts);
-        page.querySelector(".fa-eph").textContent = ` · ${results[0].ephemeris}`;
-        status.replaceWith(
-          el(
-            "div",
-            { class: "fa-board" },
-            ...charts.map(
-              (c) => box(
-                `Table of Significators — ${c.label} (${c.desc})`,
-                same.filter(({ ws }) => ws === c.label),
-                significators(c.rows, (r) => r.planets),
-                `${utcClock(c.utc)} · Ascendant ${signOf(c.chart.asc).glyph} ${signOf(c.chart.asc).text}`,
-                copyButton({ label: c.label, system: "whole sign", rows: c.rows }, game.xgNow)
-              )
+    function draw(both) {
+      const charts = both[view.zodiac];
+      const same = sameCharts(charts);
+      const redraw2 = () => drawAgain(drawn, () => draw(both));
+      about.textContent = ` · ${zodiacText(view.zodiac, charts[0].chart.jd)} · ${charts[0].chart.ephemeris}`;
+      drawn.replaceChildren(
+        zodiacSwitch(view, redraw2),
+        el(
+          "div",
+          { class: "fa-board" },
+          ...charts.map(
+            (c) => box(
+              `Table of Significators — ${c.label} (${c.desc})`,
+              same.filter(({ ws }) => ws === c.label),
+              significators(c.rows, (r) => r.planets),
+              `${utcClock(c.utc)} · Ascendant ${signOf(c.chart.asc).glyph} ${signOf(c.chart.asc).text}`,
+              copyButton({ label: c.label, system: "whole sign", rows: c.rows }, game.xgNow, view.zodiac)
             )
-          ),
-          aspectsPart(charts),
-          positionsBox(charts)
-        );
-        page.querySelector(".fa-actions").replaceWith(
-          actions(
-            backButton(back),
-            graphButton({ charts, names, system: "Whole sign" }),
-            button("Sripati →", () => sripati(charts), { class: "fa-btn fa-solid fa-next" })
           )
-        );
-        page.append(page.querySelector(".fa-actions"));
-        if (straightOn) sripati(charts);
+        ),
+        aspectsPart(charts),
+        positionsBox(charts),
+        actions(
+          backButton(back),
+          graphButton({ charts, names, system: `Whole sign${inZodiac(view)}` }),
+          button("Sripati →", () => sripati(both, redraw2), { class: "fa-btn fa-solid fa-next" })
+        )
+      );
+      return redraw2;
+    }
+    calculateCharts({ utc, lat, lon }, names).then(
+      (both) => {
+        const redraw2 = draw(both);
+        if (straightOn) sripati(both, redraw2);
       },
       (e) => {
+        const status = page.querySelector(".fa-status");
         status.className = "fa-status fa-err";
         status.textContent = `⚠ Couldn't load or run the Swiss Ephemeris: ${e && e.message ? e.message : e}. It is loaded from cdn.jsdelivr.net; the page or a blocker may be stopping it.`;
       }
     );
   }
-  function showSripatiBoard(page, { game, charts, according, note = "", back, swap }) {
+  function showSripatiBoard(page, { game, both, according, note = "", back, swap, view }) {
     const names = teamNames(game);
+    const charts = both[view.zodiac];
     const same = sameCharts(charts);
     const sr = charts.map((c) => ({ ...c, ...c.sripati }));
+    const redraw2 = () => drawAgain(page, () => showSripatiBoard(page, { game, both, according, note, back, swap, view }));
     page.replaceChildren(
       el("h3", { class: "fd-title" }, "Astro — Sripati — ", ...homeFirst(names), game.women ? womenBadge() : null, swap),
       el(
         "p",
         { class: "fa-muted" },
-        `${momentsText(charts[0].utc, according)} · Sripati houses, rebuilt from the Ascendant and MC · a planet under 5% strength is at the sandhi (house junction) and gives no effect`
+        `${momentsText(charts[0].utc, according)} · Sripati houses, rebuilt from the Ascendant and MC · a planet under 5% strength is at the sandhi (house junction) and gives no effect · ${zodiacText(view.zodiac, charts[0].chart.jd)}`
       ),
       note,
+      zodiacSwitch(view, redraw2),
       el(
         "div",
-        { class: "fa-board" },
+        { class: "fa-board fa-sripati" },
         ...sr.map(
           (c) => box(
             `Sripati Table of Significators — ${c.label} (${c.desc})`,
             same.filter(({ sp }) => sp === c.label),
-            significators(c.rows, (r) => r.planets.map((p) => p.text)),
+            significators(c.rows, (r) => r.planets.map((p) => p.text), c.strengths),
             `${utcClock(c.utc)} · Ascendant ${signDegree(c.chart.asc)} · MC ${signDegree(c.chart.mc)}`,
-            copyButton({ label: c.label, system: "Sripati", rows: c.rows }, game.xgNow)
+            copyButton({ label: c.label, system: "Sripati", rows: c.rows }, game.xgNow, view.zodiac)
           )
         )
       ),
+      strengthsPart(sr),
       aspectsPart(sr),
       folded(
         "Positions",
@@ -5041,7 +5484,7 @@ ${sourceOf(x)}` };
           )
         )
       ),
-      actions(backButton(back), graphButton({ charts: sr, names, system: "Sripati" }))
+      actions(backButton(back), graphButton({ charts: sr, names, system: `Sripati${inZodiac(view)}` }))
     );
   }
 
@@ -5424,7 +5867,7 @@ ${sourceOf(x)}` };
     { class: "fa-warn" },
     was.chosen ? `⚠ No site says your kick-off, ${localClock(was.utc)}, any more: ${localClock(now.utc)} is used (your time).` : `⚠ The kick-off was ${localClock(was.utc)} when you last made this chart, now it is ${localClock(now.utc)} (your time).`
   );
-  function gamePages(game, times, swap) {
+  function gamePages(game, { times, swap, view }) {
     const [first, wholeSign, sripati] = [false, true, true].map((hidden) => el("div", { class: "fa-page", hidden }));
     const pages = [first, wholeSign, sripati];
     const show = (page) => pages.forEach((p) => p.hidden = p !== page);
@@ -5455,11 +5898,16 @@ ${sourceOf(x)}` };
         note: note(),
         ...place2,
         back: () => show(first),
-        sripati: (charts) => {
+        sripati: (both, redraw2) => {
+          const backToWholeSign = () => {
+            show(wholeSign);
+            redraw2();
+          };
           show(sripati);
-          showSripatiBoard(sripati, { game, charts, according, note: note(), back: () => show(wholeSign), swap: swapLink(2) });
+          showSripatiBoard(sripati, { game, both, according, note: note(), back: backToWholeSign, swap: swapLink(2), view });
         },
         straightOn,
+        view,
         swap: swapLink(1)
       });
     }
@@ -5496,11 +5944,13 @@ ${sourceOf(x)}` };
     const close = button("✕", () => panel.remove(), { class: "fa-close", title: "Close" });
     const anchor = document.getElementById("fd-dashboard") || panelSpot(table2);
     anchor.parentNode.insertBefore(panel, anchor);
+    const view = { zodiac: "tropical" };
     const { next, previous } = gamesAround(table2, todayISO());
     function open(game, page = 0) {
       const other = game === next ? previous : next;
       const swap = other && { label: `${other === next ? "next" : "previous"} game`, go: (from) => open(other, from) };
-      const { pages, start } = gamePages({ ...game, xgNow: () => xgOf2(game) }, game === next ? kickOffsOf2(game) : fbrefOnly(game), swap);
+      const times = game === next ? kickOffsOf2(game) : fbrefOnly(game);
+      const { pages, start } = gamePages({ ...game, xgNow: () => xgOf2(game) }, { times, swap, view });
       panel.replaceChildren(close, ...pages);
       void start(page);
     }
@@ -6730,7 +7180,7 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
       el("span", {}, onDate.length ? "" : "–")
     ];
   }
-  function partsOf(table2, date) {
+  function partsOf2(table2, date) {
     const history2 = savedMeetings()(keyFromHref(location.pathname));
     if (!history2) return [notRead(date)];
     if (!history2.ok)
@@ -6739,7 +7189,7 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
   }
   function matchDayPart(table2, date) {
     const part = el("div", { id: "fd-day" });
-    const draw = () => part.replaceChildren(...partsOf(table2, date));
+    const draw = () => part.replaceChildren(...partsOf2(table2, date));
     draw();
     onHistoryChange(draw);
     return part;
@@ -6757,10 +7207,10 @@ This replaces what is saved now. Fetched odds are added to yours; the newer pric
   }
   var count2 = (n2, one, many = `${one}s`) => `${n2} ${n2 === 1 ? one : many}`;
   var matches = (n2) => count2(n2, "match", "matches");
-  var badgeText = ({ sum, root }) => sum > 9 ? `[DD:${sum}→${root}]` : `[DD:${root}]`;
-  function sumText({ dd, sum, root }) {
+  var badgeText = ({ sum: sum2, root }) => sum2 > 9 ? `[DD:${sum2}→${root}]` : `[DD:${root}]`;
+  function sumText({ dd, sum: sum2, root }) {
     const digits = String(dd).split("").join("+");
-    return sum > 9 ? `${digits} = ${sum} → ${root}` : `${digits} = ${sum}`;
+    return sum2 > 9 ? `${digits} = ${sum2} → ${root}` : `${digits} = ${sum2}`;
   }
   var recordsText = ({ mode, day: day2 }) => mode === "exact" ? `Records on exact day ${day2.dd} — ` : `Records with reduced DD sum ${day2.root} — `;
   var historyText = ({ mode, day: day2 }) => `Chronological match history (${mode === "exact" ? `exact DD ${day2.dd}` : `reduced DD sum ${day2.root}`})`;
@@ -7018,13 +7468,13 @@ ${worldfootballStyles(D, t, g)}
   function addBadges(table2) {
     for (const { cell, dateStr } of historyDates(table2)) {
       const dd = dateStr.split(/[-/]/).pop();
-      const sum = digitSum(dd);
-      if (sum === null || cell.querySelector(".fd-badge")) continue;
-      const root = reduceToRoot(sum);
+      const sum2 = digitSum(dd);
+      if (sum2 === null || cell.querySelector(".fd-badge")) continue;
+      const root = reduceToRoot(sum2);
       const badge = document.createElement("span");
       badge.className = "fd-badge";
-      badge.innerText = badgeText({ sum, root });
-      badge.title = `${dateStr} → DD: ${dd} → ${sum} → root ${root}`;
+      badge.innerText = badgeText({ sum: sum2, root });
+      badge.title = `${dateStr} → DD: ${dd} → ${sum2} → root ${root}`;
       cell.appendChild(badge);
     }
   }
@@ -7595,11 +8045,11 @@ ${worldfootballStyles(D, t, g)}
     const totals = meetings2.filter((m) => m.goals && m.dateStr < date).map(({ goals: [home, away] }) => home + away);
     const games = totals.length;
     if (!games) return null;
-    const sum = totals.reduce((a, b) => a + b, 0);
-    const expected = (sum + PULL * ORDINARY) / (games + PULL);
+    const sum2 = totals.reduce((a, b) => a + b, 0);
+    const expected = (sum2 + PULL * ORDINARY) / (games + PULL);
     const over = Object.fromEntries([1.5, 2.5, 3.5].map((line2) => [line2, chanceOver(line2, expected)]));
     const pick = over[2.5] >= CLEAR2 ? "over" : 1 - over[2.5] >= CLEAR2 ? "under" : null;
-    return { games, average: sum / games, expected, over, pick };
+    return { games, average: sum2 / games, expected, over, pick };
   }
 
   // src/domain/meetings-summary/goals-pick.js
@@ -7608,12 +8058,12 @@ ${worldfootballStyles(D, t, g)}
 .fd-goals-pick small{display:block;color:${COLOR.quiet};text-transform:uppercase;letter-spacing:.04em;font-size:11px}
 #fd-form .fd-goals-pick{width:fit-content;margin-top:8px}
 `;
-  var percent = (chance) => `${Math.round(chance * 100)}%`;
+  var percent2 = (chance) => `${Math.round(chance * 100)}%`;
   function hint2({ games, average, expected, over }) {
     return [
       `Average of ${games} earlier ${games === 1 ? "meeting" : "meetings"}: ${average.toFixed(2)} goals`,
       `Pulled towards an ordinary match (2.69): ${expected.toFixed(2)}; the fewer meetings, the more`,
-      `Over 1.5: ${percent(over[1.5])} · over 2.5: ${percent(over[2.5])} · over 3.5: ${percent(over[3.5])}`,
+      `Over 1.5: ${percent2(over[1.5])} · over 2.5: ${percent2(over[2.5])} · over 3.5: ${percent2(over[3.5])}`,
       "A second opinion: on past matches such a pick was right about as often as the odds said, not more."
     ].join("\n");
   }
@@ -7634,9 +8084,9 @@ ${worldfootballStyles(D, t, g)}
       element.title = hint2(found2);
       element.replaceChildren(
         el("small", {}, verdict2(pick)),
-        ...pick === "over" ? [el("b", {}, "Over 2.5"), ` ${percent(over[2.5])}`] : [],
-        ...pick === "under" ? [el("b", {}, "Under 2.5"), ` ${percent(1 - over[2.5])}`] : [],
-        ...pick ? [] : [`No clear pick (over 2.5: ${percent(over[2.5])})`]
+        ...pick === "over" ? [el("b", {}, "Over 2.5"), ` ${percent2(over[2.5])}`] : [],
+        ...pick === "under" ? [el("b", {}, "Under 2.5"), ` ${percent2(1 - over[2.5])}`] : [],
+        ...pick ? [] : [`No clear pick (over 2.5: ${percent2(over[2.5])})`]
       );
     }
     draw();
@@ -7870,9 +8320,9 @@ ${worldfootballStyles(D, t, g)}
   function recordOf(meetings2, teams) {
     const newestFirst = [...meetings2].sort((a, b) => b.time - a.time);
     const weights = newestFirst.map((_, i) => weightOf(i, newestFirst.length));
-    const sum = (numbers) => numbers.reduce((a, b) => a + b, 0);
+    const sum2 = (numbers) => numbers.reduce((a, b) => a + b, 0);
     const wonBy = (winner) => meetings2.filter((m) => m.winner === winner).length;
-    const share = (winner) => Math.round(100 * sum(weights.filter((_, i) => newestFirst[i].winner === winner)) / sum(weights));
+    const share = (winner) => Math.round(100 * sum2(weights.filter((_, i) => newestFirst[i].winner === winner)) / sum2(weights));
     return {
       count: meetings2.length,
       wins: teams.map(wonBy),
@@ -8342,7 +8792,7 @@ ${worldfootballStyles(D, t, g)}
   }
 
   // src/main.js
-  var VERSION = "3.34.0";
+  var VERSION = "3.35.0";
   var WORLDFOOTBALL_PAGES = { test: (p) => WORLDFOOTBALL_DAY_PAGES.test(p) || WORLDFOOTBALL_H2H_PAGES.test(p) };
   var MODULES = [
     { name: "Daily Match Watchlist", host: "fbref.com", pages: DAILY_PAGES, run: () => runDaily({ version: VERSION }) },

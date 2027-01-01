@@ -215,6 +215,27 @@ used; the houses are rebuilt from the Ascendant and MC:
 - Under each table: time, Ascendant and MC. **Positions** (folded): all twelve houses with opening junction,
   midpoint and closing junction. **← Back** returns to the whole-sign board.
 
+**Tropical | Sidereal**, at the top of both boards, shows the same charts in the other zodiac: signs, whole-sign houses, rulers, strengths, marks and
+the aspect graph. Tropical (from the spring equinox) is what you get whenever the panel is opened; sidereal is measured from the stars, with Lahiri's
+ayanamsa (24°13′ in 2026), as in the Sripati Paddhati. The switch holds for both boards and for the previous game. Sripati houses, the planets'
+strengths in them and the aspects between planets are the same in both; the rulers mostly aren't. *Copy for the scanner* is only there in Tropical: the
+scanner's past charts are tropical.
+
+**Graha** and **Bhava**, the last two columns of the Sripati tables (pointing at a number explains it):
+
+- *Graha* (Graha Bala): how strong the ruler is, as a share of what that planet needs to be strong. 100% or more is strong.
+- *Bhava* (Bhava Bala): how strong the house is, in shashtiamsas (60 = 1 rupa); pointing at it gives its rank among the twelve. Most of it is the Graha Bala
+  of the house's rulers, so the two are not independent.
+- **≈** beside houses 1 and 7: which of them is stronger is another one 5 minutes earlier or later.
+- An asterisk: the sun doesn't rise or set there that day, so the lords of the hour, day, month and year are not counted.
+- **Strengths** (folded) lists the parts: for a planet position, direction, time, motion, nature and aspects; for a house its rulers, direction and
+  aspects. ⚔ = two planets within a degree (at war): told, not counted, as the books disagree.
+
+Both follow the English *Sripati Paddhati* (V. Subrahmanya Sastri, 1937); its worked horoscope and the one in B. V. Raman's *Graha and Bhava
+Balas* are the tests. Where the two differ, Sripati is followed: aspects fade instead of jumping, a house counts all rulers of the signs it lies in, the
+Sun needs 390 and not 300. The motion part uses modern mean longitudes. It shows a strength, not a tip: on 105,518 matches (2002–2025) home teams with the
+stronger house beat their odds by 0.6 points more than the others in the tropical zodiac and by 0.2 less in the sidereal one, both within luck (±0.6).
+
 What comes from the package: the Julian day (`dateToJulianDay`, UTC), planet positions and speeds (`calculatePosition`),
 Ascendant, MC and the twelve cusps (`calculateHouses`, whole signs). The package has no aspects, house placement,
 sign text, significator rules or Sripati houses, so those are ours (`src/astro/significators.js`,
@@ -398,10 +419,13 @@ src/
     aspect-links.js       the aspect graph: which planets are linked, how strongly, whom they speak for
     same-charts.js        which whole-sign charts are the same as which Sripati charts
     sripati.js            Sripati houses
+    sidereal.js           a chart in the sidereal zodiac
+    balas/                graha-bala.js, bhava-bala.js: the strengths of planets and houses; their parts: dignity.js, drishti.js (aspects),
+                          cheshta.js (motion), day-clock.js (lords of the hour, day, month and year)
     zodiac.js             signs, degrees, houses
     geo.js                where a match was played: look-up order
     place-store.js        your fixes and the places found
-    panel/                Astro tab: next game, kick-off, UTC offset; place-form.js: location and its fix; the board; graph.js, graph-layout.js: the aspect graph;
+    panel/                Astro tab: next game, kick-off, UTC offset; place-form.js: location and its fix; the board; graph.js, graph-layout.js: the aspect graph; zodiac-view.js: Tropical | Sidereal; strengths.js: Graha and Bhava;
                           Places settings
   match-browser/        ⇆ Match browser: channel name, allowed pages, split check
     session.js            what the matches page knows of the second tab, and what follows from it

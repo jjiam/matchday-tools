@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.35.0 — 2027-01-01
+
+- Astro: **Tropical | Sidereal**, a switch on both boards. Tropical stays the default.
+- Sripati tables: **Graha** and **Bhava**, how strong the ruler and the house are, after the Sripati Paddhati; **Strengths** (folded) shows what they are
+  made of. ≈ marks houses 1 and 7 when the stronger one changes within 5 minutes of the kick-off.
+- Tests: 432 → 444.
+
 ## 3.34.0 — 2026-12-31
 
 - **A note on a match**, up to 140 characters: **✎ Add a note** under the xG card of a head-to-head page. A new note stars the match. In the

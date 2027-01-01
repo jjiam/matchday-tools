@@ -151,19 +151,20 @@ test('Continue: what the ephemeris is asked for', async () => {
     // What was sent: T, T60 and T90 as UTC dates (the package's dateToJulianDay), the coordinates in the boxes, whole signs.
     const swe = await page.evaluate(() => window.__swe);
     assert.equal(swe.wasmPath, SWE + 'swisseph.wasm');
-    assert.deepEqual(swe.jd, ['2026-12-15T19:45:00.000Z', '2026-12-15T20:45:00.000Z', '2026-12-15T21:15:00.000Z']);
+    // Then each 5 minutes earlier and later, to tell what changes soon.
+    assert.deepEqual(swe.jd.slice(0, 3), ['2026-12-15T19:45:00.000Z', '2026-12-15T20:45:00.000Z', '2026-12-15T21:15:00.000Z']);
     assert.deepEqual(
-        swe.houses.map(h => h.slice(1)),
-        [
-            [53.5096, -1.1139, 'W'],
-            [53.5096, -1.1139, 'W'],
-            [53.5096, -1.1139, 'W'],
-        ],
+        swe.jd.slice(3).map(utc => utc.slice(11, 16)),
+        ['19:40', '19:50', '20:40', '20:50', '21:10', '21:20'],
     );
+    assert.deepEqual([...new Set(swe.houses.map(h => h.slice(1).join()))], ['53.5096,-1.1139,W']);
     // The Swiss Ephemeris data files are loaded and used (SwissEphemeris | Speed), and the page says so.
     assert.equal(swe.files, true);
     assert.equal(swe.flags, 2 | 256);
-    assert.match(await shown.locator('> .fa-muted').textContent(), /@swisseph\/browser 1\.6\.0 · Swiss Ephemeris files \(JPL-based\)$/);
+    assert.match(
+        await shown.locator('> .fa-muted').textContent(),
+        /@swisseph\/browser 1\.6\.0 · tropical zodiac · Swiss Ephemeris files \(JPL-based\)$/,
+    );
 
     assert.deepEqual(errors, []);
     await ctx.close();
@@ -249,6 +250,8 @@ test('Sripati →: the same charts with houses rebuilt from ASC and MC; Back ret
         'Designate',
         'Planets',
         'Ruler',
+        'Graha',
+        'Bhava',
     ]);
     const srRows = await cellsOf(sr.locator('.fa-board > .fa-box').first().locator('tbody tr'));
     assert.deepEqual(
@@ -256,6 +259,8 @@ test('Sripati →: the same charts with houses rebuilt from ASC and MC; Back ret
         ['1', '7', '2', '8', '10', '4', '5'],
     );
     assert.match(srRows[0][3], /^\w+[ᴿˢ]?, \d+(st|nd|rd|th) \(\d+%\)$/);
+    assert.match(srRows[0][4], /^\d+%$/);
+    assert.match(srRows[0][5], /^(≈ )?\d+$/);
     // Positions (folded): the twelve house frames; midpoints of houses 1 and 10 are the Ascendant and the MC.
     assert.equal(await sr.locator('details.fa-details summary').last().textContent(), 'Positions');
     const frame = await cellsOf(sr.locator('details.fa-details').last().locator('table').first().locator('tbody tr'));
@@ -322,7 +327,7 @@ const chartOf = async page => {
     await page.waitForSelector('#fd-astro .fa-page:not([hidden]) .fa-board');
     const text = await page.locator('#fd-astro .fa-page:not([hidden]) > .fa-muted').innerText();
     await page.click('#fd-astro .fa-page:not([hidden]) button:text("← Back")');
-    return [text, (await page.evaluate(() => window.__swe.jd)).slice(-3, -1)];
+    return [text, (await page.evaluate(() => window.__swe.jd)).slice(-9, -7)];
 };
 const openAstro = async (path, seed) => {
     const routes = { ...ROUTES, [FOREST]: 'matchup-sunderland-forest.html', [SWE + 'swisseph-browser.js']: 'fake-swisseph-browser.js' };
@@ -525,7 +530,7 @@ test('previous game from a board: its chart is drawn in place, on the same kind 
         page.waitForFunction(t => document.querySelector('#fd-astro .fa-page:not([hidden]) .fd-title')?.textContent.includes(t), text);
     await drawn('Astro — Oxford United v Doncaster');
     await page.waitForSelector('#fd-astro .fa-page:not([hidden]) .fa-board');
-    const swe = () => page.evaluate(() => [window.__swe.jd.at(-3), window.__swe.houses.at(-3).slice(1)]);
+    const swe = () => page.evaluate(() => [window.__swe.jd.at(-9), window.__swe.houses.at(-9).slice(1)]);
     assert.deepEqual(await swe(), ['2022-04-30T11:30:00.000Z', [51.7164, -1.208, 'W']]);
 
     await page.click('#fd-astro .fa-page:not([hidden]) button:text("Sripati →")');
@@ -587,7 +592,12 @@ test('charts that are the same in whole sign and Sripati are marked on both boar
         shown.locator('.fa-board > .fa-box').evaluateAll(boxes =>
             boxes.map(box => ({
                 rows: [...box.querySelectorAll('tbody tr')]
-                    .map(row => [...row.cells].map(cell => cell.textContent.replace(/ \(\d+%(, sandhi)?\)/g, '')).join('|'))
+                    .map(row =>
+                        [...row.cells]
+                            .slice(0, 4)
+                            .map(cell => cell.textContent.replace(/ \(\d+%(, sandhi)?\)/g, ''))
+                            .join('|'),
+                    )
                     .join(),
                 marks: [...box.querySelectorAll('.fa-same')].map(mark => mark.textContent),
             })),
@@ -687,6 +697,72 @@ test('Aspect graph with team names hidden: no name in the popup either', async (
             }),
     );
     assert.doesNotMatch(seen.join(' '), /Doncaster|Oxford/);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+});
+
+test('Tropical or Sidereal: the switch turns both boards, and the other game’s; tropical again when the panel is opened anew', async () => {
+    const { ctx, page, errors, shown } = await board();
+    const pressed = () => shown.locator('.fa-zodiac [aria-pressed="true"]').textContent();
+    const asc = async () => (await shown.locator('.fa-box-foot').first().innerText()).match(/Ascendant .*?(\d+°\d+′ \w+|\w+ \d+°\d+′)/)[1];
+    const copies = () => shown.locator('button:text("Copy for the scanner")').count();
+    assert.equal(await pressed(), 'Tropical');
+    assert.equal(await asc(), '25°30′ Leo');
+    assert.equal(await copies(), 3);
+
+    await shown.locator('summary:text("Positions")').click();
+    await shown.locator('.fa-zodiac button:text("Sidereal")').click();
+    assert.equal(await pressed(), 'Sidereal');
+    assert.equal(await asc(), '1°16′ Leo', '24°13′ back');
+    assert.match(await shown.locator('> .fa-muted').textContent(), /sidereal zodiac \(Lahiri, 24°13′\)/);
+    assert.equal(await copies(), 0, 'the scanner has tropical charts only');
+    assert.equal(await shown.locator('details[open] summary').textContent(), 'Positions', 'still unfolded');
+
+    await shown.locator('button:text("Sripati →")').click();
+    assert.equal(await pressed(), 'Sidereal');
+    assert.equal(await asc(), 'Leo 1°16′');
+    await shown.locator('button:text("Aspect graph")').click();
+    assert.match(await page.locator('[role="dialog"]').innerText(), /Sripati, sidereal/);
+    await page.keyboard.press('Escape');
+
+    // Changed here, it is changed on the whole-sign board too.
+    await shown.locator('.fa-zodiac button:text("Tropical")').click();
+    assert.equal(await asc(), 'Leo 25°30′');
+    await shown.locator('button:text("← Back")').click();
+    assert.equal(await pressed(), 'Tropical');
+    assert.equal(await asc(), '25°30′ Leo');
+
+    await shown.locator('.fa-zodiac button:text("Sidereal")').click();
+    await page.click('#fd-astro .fa-close');
+    await page.click('#fd-astro-btn');
+    await page.waitForSelector('#fd-astro .fa-place strong');
+    await page.click('#fd-astro button:text("Continue →")');
+    await shown.locator('.fa-zodiac').waitFor();
+    assert.equal(await pressed(), 'Tropical');
+    assert.deepEqual(errors, []);
+    await ctx.close();
+});
+
+test('Strengths, folded on the Sripati board: what the two columns are made of', async () => {
+    const { ctx, page, errors, shown } = await board();
+    await page.click('#fd-astro button:text("Sripati →")');
+    const table = await cellsOf(shown.locator('.fa-board > .fa-box').first().locator('tbody tr'));
+    const part = shown.locator('details:has(summary:text("Strengths"))');
+    await part.locator('summary').click();
+    const planets = await cellsOf(part.locator('table').nth(0).locator('tbody tr'));
+    const houses = await cellsOf(part.locator('table').nth(1).locator('tbody tr'));
+    assert.equal(planets.length, 7);
+    assert.equal(houses.length, 12);
+    for (const [house, , , ruler, graha, bhava] of table) {
+        const planet = planets.find(([name]) => ruler.startsWith(name.split(' ')[0]));
+        assert.equal(graha, planet.at(-1), `ruler of ${house}`);
+        assert.equal(bhava.replace('≈ ', ''), houses[house - 1].at(-2), `house ${house}`);
+    }
+    // The parts make up the whole, within rounding.
+    for (const row of planets)
+        assert.ok(Math.abs(row.slice(1, 7).reduce((sum, x) => sum + Number(x), 0) - Number(row[7])) <= 3, row.join());
+    for (const row of houses) assert.ok(Math.abs(row.slice(1, 4).reduce((sum, x) => sum + Number(x), 0) - Number(row[4])) <= 2, row.join());
+    assert.match(await part.innerText(), /Lords: hour \w+ · day Mars/);
     assert.deepEqual(errors, []);
     await ctx.close();
 });

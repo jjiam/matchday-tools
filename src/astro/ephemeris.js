@@ -46,7 +46,7 @@ function loadEphemeris(importer = url => import(/* webpackIgnore: true */ url)) 
 }
 
 // { utc (ms), lat, lon } → chart with whole-sign houses.
-// { jd, asc, mc, cusps, ephemeris, planets: [{ name, lon, lat, dist, speed, retro, sign, house }] }
+// { jd, utc, place, asc, mc, cusps, ephemeris, planets: [{ name, lon, lat, dist, speed, retro, sign, house }] }
 // From the package: Julian day (dateToJulianDay, UTC), positions, Ascendant, MC and the 12 cusps.
 // Ours: sign/degree text and the house each planet falls in (read from the cusps).
 export async function wholeSignChart({ utc, lat, lon }, importer) {
@@ -73,5 +73,5 @@ export async function wholeSignChart({ utc, lat, lon }, importer) {
     // Which ephemeris was really used, from the flags the package returns.
     const used = planets.length ? planetsFlags[0] : 0;
     const ephemeris = used & F.SwissEphemeris ? 'Swiss Ephemeris files (JPL-based)' : used & F.JPLEphemeris ? 'JPL' : 'Moshier';
-    return { jd, asc: h.ascendant, mc: h.mc, cusps: h.cusps, ephemeris, planets };
+    return { jd, utc, place: { lat, lon }, asc: h.ascendant, mc: h.mc, cusps: h.cusps, ephemeris, planets };
 }
