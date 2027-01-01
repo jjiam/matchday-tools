@@ -113,6 +113,7 @@
     pageFont: settings({ font: ["default", oneOf("default", "inter", "droid")] }),
     worldfootballSettings: settings({ include: [true, flag] }),
     placeSettings: settings({ osm: [true, flag] }),
+    astroView: settings({ detail: ["simple", oneOf("simple", "advanced")] }),
     matchBrowser: settings({ on: [false, flag] }),
     // Team names hidden; the secret makes this browser's codes its own
     hiddenNames: settings({ on: [false, flag], secret: ["", text] }),
@@ -4276,13 +4277,14 @@ ${sourceOf(x)}` };
         ${A} .fa-msg { display: block; margin-top: 6px; font-size: 12px; min-height: 1em; }
         ${A} .fa-next { margin-left: auto; padding: 8px 22px; line-height: 1.5; }
         ${A} .fa-page[hidden] { display: none; }
-        ${A} .fa-zodiac { display: inline-flex; margin: 4px 0 8px; }
-        ${A} .fa-zodiac button { padding: 4px 14px; font: inherit; font-size: 12px; line-height: 18px; cursor: pointer; ${button2.soft} border-radius: 0; }
-        ${A} .fa-zodiac button:first-child { border-radius: 4px 0 0 4px; }
-        ${A} .fa-zodiac button:last-child { border-radius: 0 4px 4px 0; }
-        ${A} .fa-zodiac button[aria-pressed="true"] { ${button2.solid} border-radius: 0; }
-        ${A} .fa-zodiac button[aria-pressed="true"]:first-child { border-radius: 4px 0 0 4px; }
-        ${A} .fa-zodiac button[aria-pressed="true"]:last-child { border-radius: 0 4px 4px 0; }
+        ${A} .fa-switches { display: flex; flex-wrap: wrap; gap: 0 16px; }
+        ${A} .fa-switch { display: inline-flex; margin: 4px 0 8px; }
+        ${A} .fa-switch button { padding: 4px 14px; font: inherit; font-size: 12px; line-height: 18px; cursor: pointer; ${button2.soft} border-radius: 0; }
+        ${A} .fa-switch button:first-child { border-radius: 4px 0 0 4px; }
+        ${A} .fa-switch button:last-child { border-radius: 0 4px 4px 0; }
+        ${A} .fa-switch button[aria-pressed="true"] { ${button2.solid} border-radius: 0; }
+        ${A} .fa-switch button[aria-pressed="true"]:first-child { border-radius: 4px 0 0 4px; }
+        ${A} .fa-switch button[aria-pressed="true"]:last-child { border-radius: 0 4px 4px 0; }
         ${A} .fa-status { margin: 10px 0; }
         ${A} .fa-actions { margin-top: 14px; display: flex; gap: 8px; align-items: center; }
         ${A} .fa-board { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; margin: 6px 0 12px; align-items: start; }
@@ -4296,11 +4298,11 @@ ${sourceOf(x)}` };
         ${A} .fa-btn.fa-copy { padding: 3px 8px; font-size: 11px; line-height: 16px; }
         ${A} .fa-box .fa-table { width: 100%; }
         ${A} .fa-nowrap { white-space: nowrap; }
-        ${A} .fa-sripati .fa-table th, ${A} .fa-sripati .fa-table td { padding: 4px 5px; }
-        ${A} .fa-sripati .fa-num { white-space: nowrap; }
+        ${A} .fa-advanced .fa-table th, ${A} .fa-advanced .fa-table td { padding: 4px 5px; }
+        ${A} .fa-advanced .fa-num { white-space: nowrap; }
         ${A} .fa-who:not([title='']) { cursor: help; }
-        ${A} .fa-sripati .fa-nowrap { white-space: normal; min-width: 72px; }
-        ${A} .fa-sripati { grid-template-columns: repeat(auto-fit, minmax(min(100%, 395px), 1fr)); }
+        ${A} .fa-advanced .fa-nowrap { white-space: normal; min-width: 72px; }
+        ${A} .fa-advanced { grid-template-columns: repeat(auto-fit, minmax(min(100%, 395px), 1fr)); }
         ${A} .fa-rank { display: block; line-height: 12px; color: ${t.muted}; font-size: 10px; }
         ${A} .fa-strengths { display: flex; flex-wrap: wrap; gap: 0 20px; align-items: flex-start; }
         ${A} .fa-details { margin: 4px 0 0; }
@@ -5318,6 +5320,10 @@ ${sourceOf(x)}` };
     )
   );
 
+  // src/astro/view-store.js
+  var detailShown = () => read("astroView").detail;
+  var saveDetail = (detail) => write("astroView", { detail });
+
   // src/astro/sidereal.js
   var J20002 = 2451545;
   var CENTURY2 = 36525;
@@ -5338,32 +5344,39 @@ ${sourceOf(x)}` };
     return { ...chart, asc, mc: back(chart.mc), cusps, planets, ayanamsa: shift };
   }
 
-  // src/astro/panel/zodiac-view.js
+  // src/astro/panel/views.js
   var ZODIACS = {
     tropical: { name: "Tropical", tip: "The signs start at the spring equinox", chartIn: (chart) => chart },
     sidereal: { name: "Sidereal", tip: "The signs are measured from the stars (Lahiri), as in the Sripati Paddhati", chartIn: sidereal }
   };
   var degrees2 = (x) => `${Math.floor(x)}°${String(Math.floor(x % 1 * 60)).padStart(2, "0")}′`;
   var zodiacText = (zodiac, jd) => zodiac === "sidereal" ? `sidereal zodiac (Lahiri, ${degrees2(ayanamsa(jd))})` : "tropical zodiac";
-  function zodiacSwitch(view, redraw2) {
-    const choose2 = (zodiac) => {
-      if (zodiac === view.zodiac) return;
-      view.zodiac = zodiac;
-      redraw2();
-    };
-    return el(
-      "div",
-      { class: "fa-zodiac", role: "group", "aria-label": "Zodiac" },
-      Object.entries(ZODIACS).map(
-        ([zodiac, { name, tip }]) => button(name, () => choose2(zodiac), { title: tip, "aria-pressed": String(zodiac === view.zodiac), "data-zodiac": zodiac })
-      )
-    );
-  }
+  var DETAILS = {
+    simple: { name: "Simple", tip: "House, designate, planets and ruler" },
+    advanced: { name: "Advanced", tip: "Also Graha, Bhava and Strength: how strong the ruler and the house are" }
+  };
+  var viewSwitch = (label2, options, chosen2, pick) => el(
+    "div",
+    { class: "fa-switch", role: "group", "aria-label": label2 },
+    Object.entries(options).map(
+      ([key, { name, tip }]) => button(name, () => key !== chosen2 && pick(key), { title: tip, "aria-pressed": String(key === chosen2) })
+    )
+  );
+  var zodiacSwitch = (view, redraw2) => viewSwitch("Zodiac", ZODIACS, view.zodiac, (zodiac) => {
+    view.zodiac = zodiac;
+    redraw2();
+  });
+  var detailSwitch = (redraw2) => viewSwitch("Columns", DETAILS, detailShown(), (detail) => {
+    saveDetail(detail);
+    redraw2();
+  });
+  var titleOf = (part) => part.querySelector("summary").textContent;
   function drawAgain(page, draw) {
-    const open = [...page.querySelectorAll("details")].map((part) => part.open);
+    const open = [...page.querySelectorAll("details[open]")].map(titleOf);
+    const used = document.activeElement?.closest(".fa-switch")?.getAttribute("aria-label");
     draw();
-    page.querySelectorAll("details").forEach((part, i) => part.open = Boolean(open[i]));
-    page.querySelector('.fa-zodiac [aria-pressed="true"]')?.focus({ preventScroll: true });
+    page.querySelectorAll("details").forEach((part) => part.open = open.includes(titleOf(part)));
+    if (used) page.querySelector(`.fa-switch[aria-label="${used}"] [aria-pressed="true"]`)?.focus({ preventScroll: true });
   }
 
   // src/astro/panel/board.js
@@ -5565,6 +5578,7 @@ ${sourceOf(x)}` };
     const charts = both[view.zodiac];
     const same = sameCharts(charts);
     const sr = charts.map((c) => ({ ...c, ...c.sripati }));
+    const advanced = detailShown() === "advanced";
     const redraw2 = () => drawAgain(page, () => showSripatiBoard(page, { game, both, according, note, back, swap, view }));
     page.replaceChildren(
       el("h3", { class: "fd-title" }, "Astro — Sripati — ", ...homeFirst(names), game.women ? womenBadge() : null, swap),
@@ -5574,21 +5588,21 @@ ${sourceOf(x)}` };
         `${momentsText(charts[0].utc, according)} · Sripati houses, rebuilt from the Ascendant and MC · a planet under 5% strength is at the sandhi (house junction) and gives no effect · ${zodiacText(view.zodiac, charts[0].chart.jd)}`
       ),
       note,
-      zodiacSwitch(view, redraw2),
+      el("div", { class: "fa-switches" }, zodiacSwitch(view, redraw2), detailSwitch(redraw2)),
       el(
         "div",
-        { class: "fa-board fa-sripati" },
+        { class: advanced ? "fa-board fa-advanced" : "fa-board" },
         ...sr.map(
           (c) => box(
             `Sripati Table of Significators — ${c.label} (${c.desc})`,
             same.filter(({ sp }) => sp === c.label),
-            significators(names, c.rows, (r) => r.planets.map((p) => p.text), c.strengths),
+            significators(names, c.rows, (r) => r.planets.map((p) => p.text), advanced && c.strengths),
             `${utcClock(c.utc)} · Ascendant ${signDegree(c.chart.asc)} · MC ${signDegree(c.chart.mc)}`,
             copyButton({ label: c.label, system: "Sripati", rows: c.rows }, game.xgNow, view.zodiac)
           )
         )
       ),
-      strengthsPart(sr),
+      advanced ? strengthsPart(sr) : "",
       aspectsPart(sr),
       folded(
         "Positions",
@@ -6136,6 +6150,7 @@ ${sourceOf(x)}` };
     "worldfootballLists",
     "teamNames",
     "placeSettings",
+    "astroView",
     "venueFixes",
     "matchNotes"
   ];

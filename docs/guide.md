@@ -221,7 +221,10 @@ ayanamsa (24°13′ in 2026), as in the Sripati Paddhati. The switch holds for b
 strengths in them and the aspects between planets are the same in both; the rulers mostly aren't. *Copy for the scanner* is only there in Tropical: the
 scanner's past charts are tropical.
 
-**Graha**, **Bhava** and **Strength**, the last three columns of the Sripati tables (pointing at a number explains it):
+**Simple | Advanced**, on the Sripati board: *Advanced* adds the columns Graha, Bhava and Strength and the folded *Strengths*; *Simple* leaves them out.
+Your choice is remembered.
+
+**Graha**, **Bhava** and **Strength**, the last three columns of the Sripati tables in *Advanced* (pointing at a number explains it):
 
 - *Graha* (Graha Bala): how strong the ruler is. Each planet's points are divided by what the Sripati Paddhati says it needs (Sun 390, Moon 360, Mars 300,
   Mercury 420, Jupiter 390, Venus 330, Saturn 300); the planet that has most of its need is 100%, the others are their share of that. Under it: its
@@ -432,7 +435,7 @@ src/
     zodiac.js             signs, degrees, houses
     geo.js                where a match was played: look-up order
     place-store.js        your fixes and the places found
-    panel/                Astro tab: next game, kick-off, UTC offset; place-form.js: location and its fix; the board; graph.js, graph-layout.js: the aspect graph; zodiac-view.js: Tropical | Sidereal; strengths.js: Graha and Bhava;
+    panel/                Astro tab: next game, kick-off, UTC offset; place-form.js: location and its fix; the board; graph.js, graph-layout.js: the aspect graph; views.js: Tropical | Sidereal, Simple | Advanced; strengths.js: Graha and Bhava;
                           Places settings
   match-browser/        ⇆ Match browser: channel name, allowed pages, split check
     session.js            what the matches page knows of the second tab, and what follows from it
@@ -580,6 +583,7 @@ the new file).
 | `fbt_teamNames` | team names learned from your picks ("Braga" = "S.C. Braga") | always | yes | `shared/team-names.js` |
 | `fbt_oddsSettings` | odds options, API keys, exceptions | always | yes | `domain/odds/odds-settings.js` |
 | `fbt_xgSettings` | which xG columns are shown (all three, HxG · AxG, xGdiff, or off) | always | yes | `domain/xg/xg-store.js` |
+| `fbt_astroView` | Astro: simple or advanced Sripati tables | always | yes | `astro/view-store.js` |
 | `fbt_pageFont` | the font chosen in ⚙️ | always | yes | `pages/page-font.js` |
 | `fbt_hiddenNames` | team names hidden or not, and the secret number behind the codes | always | no | `domain/hidden-names/hidden-names-store.js` |
 | `fbt_revealedNames` | matches whose names you chose to see | 5 days after the match | no | `domain/hidden-names/hidden-names-store.js` |

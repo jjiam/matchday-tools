@@ -11,7 +11,8 @@ import { forScanner } from '../for-scanner.js';
 import { openAspectGraph } from './graph.js';
 import { folded, number, table } from './table.js';
 import { STRENGTH_HEADS, strengthCells, strengthsOf, strengthsPart } from './strengths.js';
-import { ZODIACS, drawAgain, zodiacSwitch, zodiacText } from './zodiac-view.js';
+import { detailShown } from '../view-store.js';
+import { ZODIACS, detailSwitch, drawAgain, zodiacSwitch, zodiacText } from './views.js';
 import { MINUTE, fullName, homeClass, shortNames, womenBadge } from '../../shared/index.js';
 
 const num = (x, d = 4) => (typeof x === 'number' && Number.isFinite(x) ? x.toFixed(d) : '—');
@@ -254,6 +255,7 @@ export function showSripatiBoard(page, { game, both, according, note = '', back,
     const charts = both[view.zodiac];
     const same = sameCharts(charts);
     const sr = charts.map(c => ({ ...c, ...c.sripati }));
+    const advanced = detailShown() === 'advanced';
     const redraw = () => drawAgain(page, () => showSripatiBoard(page, { game, both, according, note, back, swap, view }));
     page.replaceChildren(
         el('h3', { class: 'fd-title' }, 'Astro — Sripati — ', ...homeFirst(names), game.women ? womenBadge() : null, swap),
@@ -264,21 +266,21 @@ export function showSripatiBoard(page, { game, both, according, note = '', back,
                 `a planet under 5% strength is at the sandhi (house junction) and gives no effect · ${zodiacText(view.zodiac, charts[0].chart.jd)}`,
         ),
         note,
-        zodiacSwitch(view, redraw),
+        el('div', { class: 'fa-switches' }, zodiacSwitch(view, redraw), detailSwitch(redraw)),
         el(
             'div',
-            { class: 'fa-board fa-sripati' },
+            { class: advanced ? 'fa-board fa-advanced' : 'fa-board' },
             ...sr.map(c =>
                 box(
                     `Sripati Table of Significators — ${c.label} (${c.desc})`,
                     same.filter(({ sp }) => sp === c.label),
-                    significators(names, c.rows, r => r.planets.map(p => p.text), c.strengths),
+                    significators(names, c.rows, r => r.planets.map(p => p.text), advanced && c.strengths),
                     `${utcClock(c.utc)} · Ascendant ${signDegree(c.chart.asc)} · MC ${signDegree(c.chart.mc)}`,
                     copyButton({ label: c.label, system: 'Sripati', rows: c.rows }, game.xgNow, view.zodiac),
                 ),
             ),
         ),
-        strengthsPart(sr),
+        advanced ? strengthsPart(sr) : '',
         aspectsPart(sr),
         folded(
             'Positions',

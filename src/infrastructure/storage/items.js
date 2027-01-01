@@ -107,6 +107,7 @@ export const ITEMS = {
     pageFont: settings({ font: ['default', oneOf('default', 'inter', 'droid')] }),
     worldfootballSettings: settings({ include: [true, flag] }),
     placeSettings: settings({ osm: [true, flag] }),
+    astroView: settings({ detail: ['simple', oneOf('simple', 'advanced')] }),
     matchBrowser: settings({ on: [false, flag] }),
     // Team names hidden; the secret makes this browser's codes its own
     hiddenNames: settings({ on: [false, flag], secret: ['', text] }),

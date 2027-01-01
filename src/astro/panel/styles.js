@@ -37,13 +37,14 @@ export function injectAstroStyles(t) {
         ${A} .fa-msg { display: block; margin-top: 6px; font-size: 12px; min-height: 1em; }
         ${A} .fa-next { margin-left: auto; padding: 8px 22px; line-height: 1.5; }
         ${A} .fa-page[hidden] { display: none; }
-        ${A} .fa-zodiac { display: inline-flex; margin: 4px 0 8px; }
-        ${A} .fa-zodiac button { padding: 4px 14px; font: inherit; font-size: 12px; line-height: 18px; cursor: pointer; ${button.soft} border-radius: 0; }
-        ${A} .fa-zodiac button:first-child { border-radius: 4px 0 0 4px; }
-        ${A} .fa-zodiac button:last-child { border-radius: 0 4px 4px 0; }
-        ${A} .fa-zodiac button[aria-pressed="true"] { ${button.solid} border-radius: 0; }
-        ${A} .fa-zodiac button[aria-pressed="true"]:first-child { border-radius: 4px 0 0 4px; }
-        ${A} .fa-zodiac button[aria-pressed="true"]:last-child { border-radius: 0 4px 4px 0; }
+        ${A} .fa-switches { display: flex; flex-wrap: wrap; gap: 0 16px; }
+        ${A} .fa-switch { display: inline-flex; margin: 4px 0 8px; }
+        ${A} .fa-switch button { padding: 4px 14px; font: inherit; font-size: 12px; line-height: 18px; cursor: pointer; ${button.soft} border-radius: 0; }
+        ${A} .fa-switch button:first-child { border-radius: 4px 0 0 4px; }
+        ${A} .fa-switch button:last-child { border-radius: 0 4px 4px 0; }
+        ${A} .fa-switch button[aria-pressed="true"] { ${button.solid} border-radius: 0; }
+        ${A} .fa-switch button[aria-pressed="true"]:first-child { border-radius: 4px 0 0 4px; }
+        ${A} .fa-switch button[aria-pressed="true"]:last-child { border-radius: 0 4px 4px 0; }
         ${A} .fa-status { margin: 10px 0; }
         ${A} .fa-actions { margin-top: 14px; display: flex; gap: 8px; align-items: center; }
         ${A} .fa-board { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; margin: 6px 0 12px; align-items: start; }
@@ -57,11 +58,11 @@ export function injectAstroStyles(t) {
         ${A} .fa-btn.fa-copy { padding: 3px 8px; font-size: 11px; line-height: 16px; }
         ${A} .fa-box .fa-table { width: 100%; }
         ${A} .fa-nowrap { white-space: nowrap; }
-        ${A} .fa-sripati .fa-table th, ${A} .fa-sripati .fa-table td { padding: 4px 5px; }
-        ${A} .fa-sripati .fa-num { white-space: nowrap; }
+        ${A} .fa-advanced .fa-table th, ${A} .fa-advanced .fa-table td { padding: 4px 5px; }
+        ${A} .fa-advanced .fa-num { white-space: nowrap; }
         ${A} .fa-who:not([title='']) { cursor: help; }
-        ${A} .fa-sripati .fa-nowrap { white-space: normal; min-width: 72px; }
-        ${A} .fa-sripati { grid-template-columns: repeat(auto-fit, minmax(min(100%, 395px), 1fr)); }
+        ${A} .fa-advanced .fa-nowrap { white-space: normal; min-width: 72px; }
+        ${A} .fa-advanced { grid-template-columns: repeat(auto-fit, minmax(min(100%, 395px), 1fr)); }
         ${A} .fa-rank { display: block; line-height: 12px; color: ${t.muted}; font-size: 10px; }
         ${A} .fa-strengths { display: flex; flex-wrap: wrap; gap: 0 20px; align-items: flex-start; }
         ${A} .fa-details { margin: 4px 0 0; }

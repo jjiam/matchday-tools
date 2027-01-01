@@ -245,6 +245,7 @@ test('Sripati →: the same charts with houses rebuilt from ASC and MC; Back ret
         'Sripati Table of Significators — T60 (Inception + 60 minutes)',
         'Sripati Table of Significators — T90 (Inception + 90 minutes)',
     ]);
+    await sr.locator('button:text("Advanced")').click();
     assert.deepEqual(await sr.locator('.fa-board > .fa-box').first().locator('th').allTextContents(), [
         'House',
         'Designate',
@@ -711,7 +712,7 @@ test('Aspect graph with team names hidden: no name in the popup either', async (
 
 test('Tropical or Sidereal: the switch turns both boards, and the other game’s; tropical again when the panel is opened anew', async () => {
     const { ctx, page, errors, shown } = await board();
-    const pressed = () => shown.locator('.fa-zodiac [aria-pressed="true"]').textContent();
+    const pressed = () => shown.locator('[aria-label="Zodiac"] [aria-pressed="true"]').textContent();
     const asc = async () => (await shown.locator('.fa-box-foot').first().innerText()).match(/Ascendant .*?(\d+°\d+′ \w+|\w+ \d+°\d+′)/)[1];
     const copies = () => shown.locator('button:text("Copy for the scanner")').count();
     assert.equal(await pressed(), 'Tropical');
@@ -719,7 +720,7 @@ test('Tropical or Sidereal: the switch turns both boards, and the other game’s
     assert.equal(await copies(), 3);
 
     await shown.locator('summary:text("Positions")').click();
-    await shown.locator('.fa-zodiac button:text("Sidereal")').click();
+    await shown.locator('.fa-switch button:text("Sidereal")').click();
     assert.equal(await pressed(), 'Sidereal');
     assert.equal(await asc(), '1°16′ Leo', '24°13′ back');
     assert.match(await shown.locator('> .fa-muted').textContent(), /sidereal zodiac \(Lahiri, 24°13′\)/);
@@ -734,18 +735,18 @@ test('Tropical or Sidereal: the switch turns both boards, and the other game’s
     await page.keyboard.press('Escape');
 
     // Changed here, it is changed on the whole-sign board too.
-    await shown.locator('.fa-zodiac button:text("Tropical")').click();
+    await shown.locator('.fa-switch button:text("Tropical")').click();
     assert.equal(await asc(), 'Leo 25°30′');
     await shown.locator('button:text("← Back")').click();
     assert.equal(await pressed(), 'Tropical');
     assert.equal(await asc(), '25°30′ Leo');
 
-    await shown.locator('.fa-zodiac button:text("Sidereal")').click();
+    await shown.locator('.fa-switch button:text("Sidereal")').click();
     await page.click('#fd-astro .fa-close');
     await page.click('#fd-astro-btn');
     await page.waitForSelector('#fd-astro .fa-place strong');
     await page.click('#fd-astro button:text("Continue →")');
-    await shown.locator('.fa-zodiac').waitFor();
+    await shown.locator('.fa-switch').waitFor();
     assert.equal(await pressed(), 'Tropical');
     assert.deepEqual(errors, []);
     await ctx.close();
@@ -754,6 +755,7 @@ test('Tropical or Sidereal: the switch turns both boards, and the other game’s
 test('Strengths, folded on the Sripati board: what the two columns are made of', async () => {
     const { ctx, page, errors, shown } = await board();
     await page.click('#fd-astro button:text("Sripati →")');
+    await shown.locator('button:text("Advanced")').click();
     const table = await cellsOf(shown.locator('.fa-board > .fa-box').first().locator('tbody tr'));
     const part = shown.locator('details:has(summary:text("Strengths"))');
     await part.locator('summary').click();
@@ -779,6 +781,36 @@ test('Strengths, folded on the Sripati board: what the two columns are made of',
         assert.ok(Math.abs(row.slice(1, 7).reduce((sum, x) => sum + Number(x), 0) - Number(row[7])) <= 3, row.join());
     for (const row of houses) assert.ok(Math.abs(row.slice(1, 4).reduce((sum, x) => sum + Number(x), 0) - Number(row[4])) <= 2, row.join());
     assert.match(await part.innerText(), /Lords: hour \w+ · day Mars/);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+});
+
+test('Simple or Advanced on the Sripati board: with or without the strengths; remembered', async () => {
+    const { ctx, page, errors, shown } = await board();
+    assert.equal(await shown.locator('[aria-label="Columns"]').count(), 0, 'the whole-sign board has no strengths');
+    await page.click('#fd-astro button:text("Sripati →")');
+    const heads = () => shown.locator('.fa-board > .fa-box').first().locator('th').allTextContents();
+    const parts = () => shown.locator('details summary').allTextContents();
+    const simple = ['House', 'Designate', 'Planets', 'Ruler'];
+    assert.deepEqual(await heads(), simple);
+    assert.deepEqual(await parts(), ['Significator Aspects', 'Positions']);
+
+    await shown.locator('summary:text("Positions")').click();
+    await shown.locator('button:text("Advanced")').click();
+    assert.deepEqual(await heads(), [...simple, 'Graha', 'Bhava', 'Strength']);
+    assert.deepEqual(await parts(), ['Strengths', 'Significator Aspects', 'Positions']);
+    assert.deepEqual(await shown.locator('details[open] summary').allTextContents(), ['Positions'], 'still unfolded, and only that');
+    assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Advanced', 'the switch keeps the keyboard');
+    assert.deepEqual(await gmGet(page, 'fbt_astroView'), { detail: 'advanced' });
+
+    await page.click('#fd-astro .fa-close');
+    await page.click('#fd-astro-btn');
+    await page.waitForSelector('#fd-astro .fa-place strong');
+    await page.click('#fd-astro button:text("Continue →")');
+    await shown.locator('button:text("Sripati →")').click();
+    assert.equal((await heads()).length, 7);
+    await shown.locator('button:text("Simple")').click();
+    assert.deepEqual(await heads(), simple);
     assert.deepEqual(errors, []);
     await ctx.close();
 });

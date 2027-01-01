@@ -16,6 +16,7 @@ export const BACKED_UP = [
     'worldfootballLists',
     'teamNames',
     'placeSettings',
+    'astroView',
     'venueFixes',
     'matchNotes',
 ];
