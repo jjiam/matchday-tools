@@ -17,6 +17,7 @@ const SAVED = {
     worldfootballDetour: worldfootballTrip, // renamed in 3.3.0
     hiddenNames: { on: true, secret: 'secret' }, // new in 3.6.0
     pageFont: { font: 'inter' }, // new in 3.29.0
+    astroView: { detail: 'advanced' }, // new in 3.36.0
     matchNotes: {
         '2026-12-26|Premier League|Crystal Palace|Manchester Utd': {
             text: 'Scalp',
@@ -238,9 +239,9 @@ test('purge: the keys are safe when it stops halfway', () => {
 });
 
 // ── Backup ──
-test('backup: the file is the one version 3.0.0 made, with the font and the notes that came later', () => {
+test('backup: the file is the one version 3.0.0 made, with the font, the Astro view and the notes that came later', () => {
     items(SAVED);
-    const data = { ...BACKUP.data, pageFont: SAVED.pageFont, matchNotes: SAVED.matchNotes };
+    const data = { ...BACKUP.data, pageFont: SAVED.pageFont, astroView: SAVED.astroView, matchNotes: SAVED.matchNotes };
     assert.deepEqual(JSON.parse(JSON.stringify(exportData('3.0.0'))), { ...BACKUP, data, exportedAt: new Date(NOW).toISOString() });
 });
 

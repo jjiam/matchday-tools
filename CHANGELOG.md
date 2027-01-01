@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.36.0 — 2027-01-01
+
+- Astro tables: the teams in **three letters** (MID, PRE, WSW), so that the tables need less space. Pointing at one gives the full name; the title still has
+  it. With team names hidden, these are hidden too.
+- Astro, Sripati: **Simple | Advanced**. *Advanced* shows Graha, Bhava, Strength and the folded *Strengths*; *Simple*, the default, leaves them out. Your
+  choice is remembered, and in the backup.
+- Astro: pointing at a **house's number** highlights that house in all three charts. **Aspect graph** moved to the top, beside the switches.
+- Tests: 446 → 452.
+
 ## 3.35.0 — 2027-01-01
 
 - Astro: **Tropical | Sidereal**, a switch on both boards. Tropical stays the default.

@@ -165,8 +165,8 @@ coordinates in the boxes and whole-sign houses. Three tables, side by side:
 1. **Table of Significators — T (Inception)**
 2. **Table of Significators — T60 (Inception + 60 minutes)**
 3. **Table of Significators — T90 (Inception + 90 minutes)**
-   Houses 1, 7, 2, 8, 10, 4 and 5. Columns: House, Designate (home team = TeamA, away = TeamB, their resources,
-   Referee, Pitch, Bookmaker), Planets (in that house), Ruler (traditional ruler of the sign on the house, ᴿ retrograde / ˢ stationary,
+   Houses 1, 7, 2, 8, 10, 4 and 5. Columns: House, Designate (the home team and the away team in three letters, e.g. MID, PRE, WSW, QPR, and their
+   resources; pointing at one gives the full name; Referee, Pitch, Bookmaker), Planets (in that house), Ruler (traditional ruler of the sign on the house, ᴿ retrograde / ˢ stationary,
    and the house it is in, e.g. "Sun, 5th").
 
 **Significator Aspects** (folded, below the tables): longitudinal conjunction, sextile, square, trine, opposition between the
@@ -174,12 +174,14 @@ coordinates in the boxes and whole-sign houses. Three tables, side by side:
    in the Ruler column (or the only one involved); merged across T, T60 and T90 by pair, type and (A)/(S); orbs as
    degrees.minutes (0.11 = 0°11′); sorted Moon, Sun, Mercury, Venus, Mars, Jupiter, Saturn, then by aspect.
 
+Pointing at a house's number highlights that house in all three charts, on both boards.
+
 Under each table: the chart's time (UTC) and Ascendant. Only the title sits above each table.
 
 **Positions** (folded) lists each chart's planets and the four angles — ASC, MC, DSC (ASC + 180°), IC (MC + 180°) —
 with their whole-sign house. **← Back** returns to the first page.
 
-**Aspect graph** (beside *← Back*, on both boards) opens a popup with the linked planets of T, T60 and T90, side by side. **Helping** shows
+**Aspect graph** (above the tables, on both boards) opens a popup with the linked planets of T, T60 and T90, side by side. **Helping** shows
 conjunctions, sextiles and trines in green, **Hard** squares and oppositions in red, orb ≤ 5°.
 
 - *Linked:* an occupant with a ruler, or two rulers, of the houses in the table. Two planets that only stand in them are not.
@@ -221,7 +223,10 @@ ayanamsa (24°13′ in 2026), as in the Sripati Paddhati. The switch holds for b
 strengths in them and the aspects between planets are the same in both; the rulers mostly aren't. *Copy for the scanner* is only there in Tropical: the
 scanner's past charts are tropical.
 
-**Graha**, **Bhava** and **Strength**, the last three columns of the Sripati tables (pointing at a number explains it):
+**Simple | Advanced**, on the Sripati board: *Advanced* adds the columns Graha, Bhava and Strength and the folded *Strengths*; *Simple* leaves them out.
+Your choice is remembered.
+
+**Graha**, **Bhava** and **Strength**, the last three columns of the Sripati tables in *Advanced* (pointing at a number explains it):
 
 - *Graha* (Graha Bala): how strong the ruler is. Each planet's points are divided by what the Sripati Paddhati says it needs (Sun 390, Moon 360, Mars 300,
   Mercury 420, Jupiter 390, Venus 330, Saturn 300); the planet that has most of its need is 100%, the others are their share of that. Under it: its
@@ -432,7 +437,7 @@ src/
     zodiac.js             signs, degrees, houses
     geo.js                where a match was played: look-up order
     place-store.js        your fixes and the places found
-    panel/                Astro tab: next game, kick-off, UTC offset; place-form.js: location and its fix; the board; graph.js, graph-layout.js: the aspect graph; zodiac-view.js: Tropical | Sidereal; strengths.js: Graha and Bhava;
+    panel/                Astro tab: next game, kick-off, UTC offset; place-form.js: location and its fix; the board; graph.js, graph-layout.js: the aspect graph; views.js: Tropical | Sidereal, Simple | Advanced; strengths.js: Graha and Bhava;
                           Places settings
   match-browser/        ⇆ Match browser: channel name, allowed pages, split check
     session.js            what the matches page knows of the second tab, and what follows from it
@@ -580,6 +585,7 @@ the new file).
 | `fbt_teamNames` | team names learned from your picks ("Braga" = "S.C. Braga") | always | yes | `shared/team-names.js` |
 | `fbt_oddsSettings` | odds options, API keys, exceptions | always | yes | `domain/odds/odds-settings.js` |
 | `fbt_xgSettings` | which xG columns are shown (all three, HxG · AxG, xGdiff, or off) | always | yes | `domain/xg/xg-store.js` |
+| `fbt_astroView` | Astro: simple or advanced Sripati tables | always | yes | `astro/view-store.js` |
 | `fbt_pageFont` | the font chosen in ⚙️ | always | yes | `pages/page-font.js` |
 | `fbt_hiddenNames` | team names hidden or not, and the secret number behind the codes | always | no | `domain/hidden-names/hidden-names-store.js` |
 | `fbt_revealedNames` | matches whose names you chose to see | 5 days after the match | no | `domain/hidden-names/hidden-names-store.js` |

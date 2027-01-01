@@ -185,10 +185,10 @@ test('the board: three Tables of Significators (T, T60, T90); the aspects are fo
     assert.match(await boxes.nth(0).locator('.fa-box-foot').textContent(), /^19:45 UTC · Ascendant .+ 25°30′ LeoCopy for the scanner$/);
     assert.match(await boxes.nth(2).locator('.fa-box-foot').textContent(), /^21:15 UTC · Ascendant /);
     assert.deepEqual(await table(0), [
-        ['1', 'Doncaster Rovers', '—', 'Sun, 5th'],
-        ['7', 'Oxford United', 'Venus', 'Saturn, 9th'],
-        ['2', 'Doncaster Rovers resources', '—', 'Mercury, 5th'],
-        ['8', 'Oxford United resources', '—', 'Jupiterᴿ, 12th'],
+        ['1', 'DON', '—', 'Sun, 5th'],
+        ['7', 'OXF', 'Venus', 'Saturn, 9th'],
+        ['2', 'DON resources', '—', 'Mercury, 5th'],
+        ['8', 'OXF resources', '—', 'Jupiterᴿ, 12th'],
         ['10', 'Referee', 'Moon', 'Venus, 7th'],
         ['4', 'Pitch', '—', 'Mars, 3rd'],
         ['5', 'Bookmaker', 'Sun; Mercury', 'Jupiterᴿ, 12th'],
@@ -245,6 +245,7 @@ test('Sripati →: the same charts with houses rebuilt from ASC and MC; Back ret
         'Sripati Table of Significators — T60 (Inception + 60 minutes)',
         'Sripati Table of Significators — T90 (Inception + 90 minutes)',
     ]);
+    await sr.locator('button:text("Advanced")').click();
     assert.deepEqual(await sr.locator('.fa-board > .fa-box').first().locator('th').allTextContents(), [
         'House',
         'Designate',
@@ -687,6 +688,12 @@ test('Aspect graph with team names hidden: no name in the popup either', async (
         window.GM_setValue('fbt_hiddenNames', { on: true, secret: 'test' });
         window.__heard.filter(([key]) => key === 'fbt_hiddenNames').forEach(([key, fn]) => fn(key, null, null, true));
     });
+    // The short names in the tables tell it too: a code in their place, also when pointing at them.
+    const who = await shown
+        .locator('.fa-who')
+        .evaluateAll(all => all.map(e => `${getComputedStyle(e.querySelector('[data-fd-shown]') || e, '::before').content} ${e.title}`));
+    assert.match(who[0], /^"[A-Z2-9]{4}" [A-Z2-9]{4}$/);
+    assert.doesNotMatch(who.join(' '), /Doncaster|Oxford|DON|OXF/);
     await shown.getByRole('button', { name: 'Aspect graph' }).click();
     const names = page.locator('.fa-graph-teams, .fa-graph h3');
     await page.waitForFunction(() => document.querySelector('.fa-graph-teams [data-fd-shown]'));
@@ -705,7 +712,7 @@ test('Aspect graph with team names hidden: no name in the popup either', async (
 
 test('Tropical or Sidereal: the switch turns both boards, and the other game’s; tropical again when the panel is opened anew', async () => {
     const { ctx, page, errors, shown } = await board();
-    const pressed = () => shown.locator('.fa-zodiac [aria-pressed="true"]').textContent();
+    const pressed = () => shown.locator('[aria-label="Zodiac"] [aria-pressed="true"]').textContent();
     const asc = async () => (await shown.locator('.fa-box-foot').first().innerText()).match(/Ascendant .*?(\d+°\d+′ \w+|\w+ \d+°\d+′)/)[1];
     const copies = () => shown.locator('button:text("Copy for the scanner")').count();
     assert.equal(await pressed(), 'Tropical');
@@ -713,7 +720,7 @@ test('Tropical or Sidereal: the switch turns both boards, and the other game’s
     assert.equal(await copies(), 3);
 
     await shown.locator('summary:text("Positions")').click();
-    await shown.locator('.fa-zodiac button:text("Sidereal")').click();
+    await shown.locator('.fa-switch button:text("Sidereal")').click();
     assert.equal(await pressed(), 'Sidereal');
     assert.equal(await asc(), '1°16′ Leo', '24°13′ back');
     assert.match(await shown.locator('> .fa-muted').textContent(), /sidereal zodiac \(Lahiri, 24°13′\)/);
@@ -728,18 +735,18 @@ test('Tropical or Sidereal: the switch turns both boards, and the other game’s
     await page.keyboard.press('Escape');
 
     // Changed here, it is changed on the whole-sign board too.
-    await shown.locator('.fa-zodiac button:text("Tropical")').click();
+    await shown.locator('.fa-switch button:text("Tropical")').click();
     assert.equal(await asc(), 'Leo 25°30′');
     await shown.locator('button:text("← Back")').click();
     assert.equal(await pressed(), 'Tropical');
     assert.equal(await asc(), '25°30′ Leo');
 
-    await shown.locator('.fa-zodiac button:text("Sidereal")').click();
+    await shown.locator('.fa-switch button:text("Sidereal")').click();
     await page.click('#fd-astro .fa-close');
     await page.click('#fd-astro-btn');
     await page.waitForSelector('#fd-astro .fa-place strong');
     await page.click('#fd-astro button:text("Continue →")');
-    await shown.locator('.fa-zodiac').waitFor();
+    await shown.locator('.fa-switch').waitFor();
     assert.equal(await pressed(), 'Tropical');
     assert.deepEqual(errors, []);
     await ctx.close();
@@ -748,6 +755,7 @@ test('Tropical or Sidereal: the switch turns both boards, and the other game’s
 test('Strengths, folded on the Sripati board: what the two columns are made of', async () => {
     const { ctx, page, errors, shown } = await board();
     await page.click('#fd-astro button:text("Sripati →")');
+    await shown.locator('button:text("Advanced")').click();
     const table = await cellsOf(shown.locator('.fa-board > .fa-box').first().locator('tbody tr'));
     const part = shown.locator('details:has(summary:text("Strengths"))');
     await part.locator('summary').click();
@@ -773,6 +781,66 @@ test('Strengths, folded on the Sripati board: what the two columns are made of',
         assert.ok(Math.abs(row.slice(1, 7).reduce((sum, x) => sum + Number(x), 0) - Number(row[7])) <= 3, row.join());
     for (const row of houses) assert.ok(Math.abs(row.slice(1, 4).reduce((sum, x) => sum + Number(x), 0) - Number(row[4])) <= 2, row.join());
     assert.match(await part.innerText(), /Lords: hour \w+ · day Mars/);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+});
+
+test('Simple or Advanced on the Sripati board: with or without the strengths; remembered', async () => {
+    const { ctx, page, errors, shown } = await board();
+    assert.equal(await shown.locator('[aria-label="Columns"]').count(), 0, 'the whole-sign board has no strengths');
+    await page.click('#fd-astro button:text("Sripati →")');
+    const heads = () => shown.locator('.fa-board > .fa-box').first().locator('th').allTextContents();
+    const parts = () => shown.locator('details summary').allTextContents();
+    const simple = ['House', 'Designate', 'Planets', 'Ruler'];
+    assert.deepEqual(await heads(), simple);
+    assert.deepEqual(await parts(), ['Significator Aspects', 'Positions']);
+
+    await shown.locator('summary:text("Positions")').click();
+    await shown.locator('button:text("Advanced")').click();
+    assert.deepEqual(await heads(), [...simple, 'Graha', 'Bhava', 'Strength']);
+    assert.deepEqual(await parts(), ['Strengths', 'Significator Aspects', 'Positions']);
+    assert.deepEqual(await shown.locator('details[open] summary').allTextContents(), ['Positions'], 'still unfolded, and only that');
+    assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Advanced', 'the switch keeps the keyboard');
+    assert.deepEqual(await gmGet(page, 'fbt_astroView'), { detail: 'advanced' });
+
+    await page.click('#fd-astro .fa-close');
+    await page.click('#fd-astro-btn');
+    await page.waitForSelector('#fd-astro .fa-place strong');
+    await page.click('#fd-astro button:text("Continue →")');
+    await shown.locator('button:text("Sripati →")').click();
+    assert.equal((await heads()).length, 7);
+    await shown.locator('button:text("Simple")').click();
+    assert.deepEqual(await heads(), simple);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+});
+
+test('pointing at a house’s number marks that house in every chart, pointing elsewhere in the row does not', async () => {
+    const { ctx, page, errors, shown } = await board();
+    // The marked rows of each chart: those with another background than the row at the end.
+    const marked = () =>
+        shown.locator('.fa-board > .fa-box').evaluateAll(boxes =>
+            boxes.map(box => {
+                const rows = [...box.querySelectorAll('tbody tr')].map(row =>
+                    [...row.cells].map(cell => getComputedStyle(cell).backgroundColor),
+                );
+                const plain = rows.at(-1)[0];
+                return [...box.querySelectorAll('tbody tr')]
+                    .filter((_, i) => rows[i].every(colour => colour !== plain))
+                    .map(row => row.cells[0].textContent);
+            }),
+        );
+    const row7 = shown.locator('.fa-board > .fa-box').nth(1).locator('tbody tr').nth(1);
+    for (const system of ['whole sign', 'Sripati']) {
+        if (system === 'Sripati') await page.click('#fd-astro button:text("Sripati →")');
+        await row7.locator('td').nth(0).hover();
+        assert.deepEqual(await marked(), [['7'], ['7'], ['7']], system);
+        await row7.locator('td').nth(3).hover();
+        assert.deepEqual(await marked(), [[], [], []], system);
+        // The graph is above the tables.
+        const [graph, tables] = [shown.getByRole('button', { name: 'Aspect graph' }), shown.locator('.fa-board')];
+        assert.ok((await graph.boundingBox()).y < (await tables.boundingBox()).y);
+    }
     assert.deepEqual(errors, []);
     await ctx.close();
 });

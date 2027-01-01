@@ -11,14 +11,21 @@ import { forScanner } from '../for-scanner.js';
 import { openAspectGraph } from './graph.js';
 import { folded, number, table } from './table.js';
 import { STRENGTH_HEADS, strengthCells, strengthsOf, strengthsPart } from './strengths.js';
-import { ZODIACS, drawAgain, zodiacSwitch, zodiacText } from './zodiac-view.js';
-import { MINUTE, homeClass, womenBadge } from '../../shared/index.js';
+import { detailShown } from '../view-store.js';
+import { ZODIACS, detailSwitch, drawAgain, zodiacSwitch, zodiacText } from './views.js';
+import { MINUTE, fullName, homeClass, shortNames, womenBadge } from '../../shared/index.js';
 
 const num = (x, d = 4) => (typeof x === 'number' && Number.isFinite(x) ? x.toFixed(d) : '—');
-const teamNames = game => ({
-    teamA: (game.homeNames && game.homeNames[1]) || game.home,
-    teamB: (game.awayNames && game.awayNames[1]) || game.away,
-});
+const namesOf = ({ homeNames, awayNames, home, away }) => ({ home: homeNames || [home], away: awayNames || [away] });
+const teamNames = game => {
+    const { home, away } = namesOf(game);
+    return { teamA: fullName(home, home[0]), teamB: fullName(away, away[0]) };
+};
+const shortTeams = game => {
+    const { home, away } = namesOf(game);
+    const [teamA, teamB] = shortNames(home, away);
+    return { teamA, teamB };
+};
 
 const homeFirst = ({ teamA, teamB }) => [el('span', { class: homeClass(true) }, teamA), ` v ${teamB}`];
 
@@ -59,13 +66,15 @@ const rulerCell = r => ({
 });
 const n = text => number(text);
 
-// A Table of Significators; planets: a row's planets as text; strengths: for the two columns more on the Sripati board.
-const significators = (rows, planets, strengths) =>
+// Whom a short name in the table stands for.
+const whoText = (house, { teamA, teamB }) => ({ 1: teamA, 2: teamA, 7: teamB, 8: teamB })[house] || '';
+// A Table of Significators; names: of the teams, in full; planets: a row's planets as text; strengths: for the two columns more on the Sripati board.
+const significators = (names, rows, planets, strengths) =>
     table(
         ['House', 'Designate', 'Planets', 'Ruler', ...(strengths ? STRENGTH_HEADS : [])],
         rows.map(r => [
             n(String(r.house)),
-            r.designate,
+            { text: r.designate, cls: 'fa-nowrap fa-who', title: whoText(r.house, names) },
             planets(r).join('; ') || '—',
             rulerCell(r),
             ...(strengths ? strengthCells(r, strengths) : []),
@@ -99,9 +108,11 @@ const momentsText = (utc, according) => {
 
 const inZodiac = ({ zodiac }) => (zodiac === 'tropical' ? '' : `, ${zodiac}`);
 const actions = (...buttons) => el('div', { class: 'fa-actions' }, ...buttons);
+// Above the tables: what they show, and the graph.
+const topRow = (...buttons) => el('div', { class: 'fa-top' }, ...buttons);
 const backButton = back => button('← Back', back, { class: 'fa-btn' });
 const graphButton = what =>
-    button('Aspect graph', () => openAspectGraph(what), { class: 'fa-btn', title: 'Which planets help or hinder each team' });
+    button('Aspect graph', () => openAspectGraph(what), { class: 'fa-btn fa-graph-btn', title: 'Which planets help or hinder each team' });
 
 // ── Page 2: whole signs ──
 
@@ -150,7 +161,8 @@ const kickOffText = according => (according ? `kick-off according to ${according
 
 // The charts of all moments in both zodiacs: { tropical: [{ label, desc, utc, chart, rows, sripati, strengths }], sidereal: […] }.
 // near: for each moment, the charts a little earlier and later.
-function chartsInBoth(utc, results, near, names) {
+// short: the teams' short names.
+function chartsInBoth(utc, results, near, short) {
     const chartsIn = ({ chartIn }) =>
         MOMENTS.map(({ label, desc, after }, i) => {
             const chart = chartIn(results[i]);
@@ -159,19 +171,19 @@ function chartsInBoth(utc, results, near, names) {
                 desc,
                 utc: utc + after,
                 chart,
-                rows: significatorTable(chart, names),
-                sripati: sripatiTable(chart, names),
+                rows: significatorTable(chart, short),
+                sripati: sripatiTable(chart, short),
                 strengths: strengthsOf(chart, near[i].map(chartIn)),
             };
         });
     return Object.fromEntries(Object.entries(ZODIACS).map(([zodiac, way]) => [zodiac, chartsIn(way)]));
 }
 const NEAR = [-5 * MINUTE, 5 * MINUTE]; // a kick-off is seldom to the minute
-async function calculateCharts({ utc, lat, lon }, names) {
+async function calculateCharts({ utc, lat, lon }, short) {
     const chartAt = after => wholeSignChart({ utc: utc + after, lat, lon });
     const results = await Promise.all(MOMENTS.map(({ after }) => chartAt(after)));
     const near = await Promise.all(MOMENTS.map(({ after }) => Promise.all(NEAR.map(more => chartAt(after + more)))));
-    return chartsInBoth(utc, results, near, names);
+    return chartsInBoth(utc, results, near, short);
 }
 
 // view: { zodiac }. sripati(both, redraw) opens page 3 with the same charts; redraw(): this page again, in the zodiac chosen by then.
@@ -198,7 +210,7 @@ export function showWholeSignBoard(page, { game, utc, according, note = '', lat,
         const redraw = () => drawAgain(drawn, () => draw(both));
         about.textContent = ` · ${zodiacText(view.zodiac, charts[0].chart.jd)} · ${charts[0].chart.ephemeris}`;
         drawn.replaceChildren(
-            zodiacSwitch(view, redraw),
+            topRow(zodiacSwitch(view, redraw), graphButton({ charts, names, system: `Whole sign${inZodiac(view)}` })),
             el(
                 'div',
                 { class: 'fa-board' },
@@ -206,7 +218,7 @@ export function showWholeSignBoard(page, { game, utc, according, note = '', lat,
                     box(
                         `Table of Significators — ${c.label} (${c.desc})`,
                         same.filter(({ ws }) => ws === c.label),
-                        significators(c.rows, r => r.planets),
+                        significators(names, c.rows, r => r.planets),
                         `${utcClock(c.utc)} · Ascendant ${signOf(c.chart.asc).glyph} ${signOf(c.chart.asc).text}`,
                         copyButton({ label: c.label, system: 'whole sign', rows: c.rows }, game.xgNow, view.zodiac),
                     ),
@@ -216,13 +228,12 @@ export function showWholeSignBoard(page, { game, utc, according, note = '', lat,
             positionsBox(charts),
             actions(
                 backButton(back),
-                graphButton({ charts, names, system: `Whole sign${inZodiac(view)}` }),
                 button('Sripati →', () => sripati(both, redraw), { class: 'fa-btn fa-solid fa-next' }),
             ),
         );
         return redraw;
     }
-    calculateCharts({ utc, lat, lon }, names).then(
+    calculateCharts({ utc, lat, lon }, shortTeams(game)).then(
         both => {
             const redraw = draw(both);
             if (straightOn) sripati(both, redraw);
@@ -245,6 +256,7 @@ export function showSripatiBoard(page, { game, both, according, note = '', back,
     const charts = both[view.zodiac];
     const same = sameCharts(charts);
     const sr = charts.map(c => ({ ...c, ...c.sripati }));
+    const advanced = detailShown() === 'advanced';
     const redraw = () => drawAgain(page, () => showSripatiBoard(page, { game, both, according, note, back, swap, view }));
     page.replaceChildren(
         el('h3', { class: 'fd-title' }, 'Astro — Sripati — ', ...homeFirst(names), game.women ? womenBadge() : null, swap),
@@ -255,21 +267,21 @@ export function showSripatiBoard(page, { game, both, according, note = '', back,
                 `a planet under 5% strength is at the sandhi (house junction) and gives no effect · ${zodiacText(view.zodiac, charts[0].chart.jd)}`,
         ),
         note,
-        zodiacSwitch(view, redraw),
+        topRow(zodiacSwitch(view, redraw), detailSwitch(redraw), graphButton({ charts: sr, names, system: `Sripati${inZodiac(view)}` })),
         el(
             'div',
-            { class: 'fa-board fa-sripati' },
+            { class: advanced ? 'fa-board fa-advanced' : 'fa-board' },
             ...sr.map(c =>
                 box(
                     `Sripati Table of Significators — ${c.label} (${c.desc})`,
                     same.filter(({ sp }) => sp === c.label),
-                    significators(c.rows, r => r.planets.map(p => p.text), c.strengths),
+                    significators(names, c.rows, r => r.planets.map(p => p.text), advanced && c.strengths),
                     `${utcClock(c.utc)} · Ascendant ${signDegree(c.chart.asc)} · MC ${signDegree(c.chart.mc)}`,
                     copyButton({ label: c.label, system: 'Sripati', rows: c.rows }, game.xgNow, view.zodiac),
                 ),
             ),
         ),
-        strengthsPart(sr),
+        advanced ? strengthsPart(sr) : '',
         aspectsPart(sr),
         folded(
             'Positions',
@@ -286,6 +298,6 @@ export function showSripatiBoard(page, { game, both, according, note = '', back,
                 ),
             ),
         ),
-        actions(backButton(back), graphButton({ charts: sr, names, system: `Sripati${inZodiac(view)}` })),
+        actions(backButton(back)),
     );
 }
