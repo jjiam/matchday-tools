@@ -174,12 +174,14 @@ coordinates in the boxes and whole-sign houses. Three tables, side by side:
    in the Ruler column (or the only one involved); merged across T, T60 and T90 by pair, type and (A)/(S); orbs as
    degrees.minutes (0.11 = 0°11′); sorted Moon, Sun, Mercury, Venus, Mars, Jupiter, Saturn, then by aspect.
 
+Pointing at a house's number highlights that house in all three charts, on both boards.
+
 Under each table: the chart's time (UTC) and Ascendant. Only the title sits above each table.
 
 **Positions** (folded) lists each chart's planets and the four angles — ASC, MC, DSC (ASC + 180°), IC (MC + 180°) —
 with their whole-sign house. **← Back** returns to the first page.
 
-**Aspect graph** (beside *← Back*, on both boards) opens a popup with the linked planets of T, T60 and T90, side by side. **Helping** shows
+**Aspect graph** (above the tables, on both boards) opens a popup with the linked planets of T, T60 and T90, side by side. **Helping** shows
 conjunctions, sextiles and trines in green, **Hard** squares and oppositions in red, orb ≤ 5°.
 
 - *Linked:* an occupant with a ruler, or two rulers, of the houses in the table. Two planets that only stand in them are not.

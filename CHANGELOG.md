@@ -6,7 +6,8 @@
   it. With team names hidden, these are hidden too.
 - Astro, Sripati: **Simple | Advanced**. *Advanced* shows Graha, Bhava, Strength and the folded *Strengths*; *Simple*, the default, leaves them out. Your
   choice is remembered, and in the backup.
-- Tests: 446 → 451.
+- Astro: pointing at a **house's number** highlights that house in all three charts. **Aspect graph** moved to the top, beside the switches.
+- Tests: 446 → 452.
 
 ## 3.35.0 — 2027-01-01
 

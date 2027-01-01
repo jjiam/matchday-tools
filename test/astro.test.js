@@ -814,3 +814,33 @@ test('Simple or Advanced on the Sripati board: with or without the strengths; re
     assert.deepEqual(errors, []);
     await ctx.close();
 });
+
+test('pointing at a house’s number marks that house in every chart, pointing elsewhere in the row does not', async () => {
+    const { ctx, page, errors, shown } = await board();
+    // The marked rows of each chart: those with another background than the row at the end.
+    const marked = () =>
+        shown.locator('.fa-board > .fa-box').evaluateAll(boxes =>
+            boxes.map(box => {
+                const rows = [...box.querySelectorAll('tbody tr')].map(row =>
+                    [...row.cells].map(cell => getComputedStyle(cell).backgroundColor),
+                );
+                const plain = rows.at(-1)[0];
+                return [...box.querySelectorAll('tbody tr')]
+                    .filter((_, i) => rows[i].every(colour => colour !== plain))
+                    .map(row => row.cells[0].textContent);
+            }),
+        );
+    const row7 = shown.locator('.fa-board > .fa-box').nth(1).locator('tbody tr').nth(1);
+    for (const system of ['whole sign', 'Sripati']) {
+        if (system === 'Sripati') await page.click('#fd-astro button:text("Sripati →")');
+        await row7.locator('td').nth(0).hover();
+        assert.deepEqual(await marked(), [['7'], ['7'], ['7']], system);
+        await row7.locator('td').nth(3).hover();
+        assert.deepEqual(await marked(), [[], [], []], system);
+        // The graph is above the tables.
+        const [graph, tables] = [shown.getByRole('button', { name: 'Aspect graph' }), shown.locator('.fa-board')];
+        assert.ok((await graph.boundingBox()).y < (await tables.boundingBox()).y);
+    }
+    assert.deepEqual(errors, []);
+    await ctx.close();
+});

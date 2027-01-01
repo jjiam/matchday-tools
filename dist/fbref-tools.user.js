@@ -4240,82 +4240,6 @@ ${sourceOf(x)}` };
     return { time, was: last && time && !same(time) ? last : null };
   }
 
-  // src/astro/panel/styles.js
-  function injectAstroStyles(t) {
-    const A = "#fd-astro";
-    const g = panelGreens(t.dark);
-    const button2 = buttonLook(g);
-    addStyles(
-      "fa-style",
-      `${paperPanel(A, t)}
-        ${A} { position: relative; }
-        ${A} .fa-close { position: absolute; top: 8px; right: 10px; border: 0; background: none; color: ${t.muted}; font-size: 15px; cursor: pointer; }
-        ${A} .fa-swap { margin-left: 16px; padding: 0; border: 0; background: none; color: ${g.title}; font: inherit; font-size: 14px;
-               font-weight: normal; text-decoration: underline; cursor: pointer; }
-        ${A} .fa-grid { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 6px 16px; margin: 0 0 14px; }
-        ${A} .fa-grid dt { color: ${t.muted}; font-weight: normal; margin: 0; }
-        ${A} .fa-grid dd { margin: 0; }
-        ${A} .fa-grid a { color: ${g.title}; }
-        ${A} .fa-note, ${A} .fa-muted { color: ${t.muted}; font-size: 12px; }
-        ${A} .fa-level { display: inline-block; padding: 0 6px; border-radius: 3px; font-size: 11px; font-weight: bold; }
-        ${A} .fa-high { background: ${g.soft}; color: ${g.softText}; }
-        ${A} .fa-medium, ${A} .fa-low { background: ${t.drawBg}; color: ${g.warn}; }
-        ${A} .fa-none { background: ${t.lossBg}; color: ${t.loss}; }
-        ${A} .fa-warn, ${A} .fa-err { color: ${t.loss}; font-size: 12px; }
-        ${A} .fa-ok { color: ${g.title}; }
-        ${A} .fa-kick-off { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0 0 14px; padding: 8px 10px; border: 1px solid ${t.border}; border-radius: 4px; }
-        ${A} .fa-kick-off label { margin: 0; cursor: pointer; }
-        ${A} .fa-fix { border-top: 1px solid ${t.border}; padding-top: 12px; }
-        ${A} .fa-fix-title { font-size: 12px; color: ${t.muted}; margin-bottom: 6px; }
-        ${A} .fa-fix-row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: flex-end; }
-        ${A} .fa-fix-row label { display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: ${t.muted}; margin: 0; }
-        ${A} .fa-fix-row input { width: 140px; padding: 6px 8px; font: inherit; font-size: 13px; color: ${t.text}; background: ${t.bg};
-               border: 1px solid ${t.border}; border-radius: 4px; }
-        ${A} .fa-btn { padding: 6px 12px; font: inherit; line-height: 18px; cursor: pointer; ${button2.soft} }
-        ${A} .fa-btn.fa-solid { ${button2.solid} }
-        ${A} .fa-btn.fa-solid:hover { background: ${g.fillHover}; }
-        ${A} .fa-msg { display: block; margin-top: 6px; font-size: 12px; min-height: 1em; }
-        ${A} .fa-next { margin-left: auto; padding: 8px 22px; line-height: 1.5; }
-        ${A} .fa-page[hidden] { display: none; }
-        ${A} .fa-switches { display: flex; flex-wrap: wrap; gap: 0 16px; }
-        ${A} .fa-switch { display: inline-flex; margin: 4px 0 8px; }
-        ${A} .fa-switch button { padding: 4px 14px; font: inherit; font-size: 12px; line-height: 18px; cursor: pointer; ${button2.soft} border-radius: 0; }
-        ${A} .fa-switch button:first-child { border-radius: 4px 0 0 4px; }
-        ${A} .fa-switch button:last-child { border-radius: 0 4px 4px 0; }
-        ${A} .fa-switch button[aria-pressed="true"] { ${button2.solid} border-radius: 0; }
-        ${A} .fa-switch button[aria-pressed="true"]:first-child { border-radius: 4px 0 0 4px; }
-        ${A} .fa-switch button[aria-pressed="true"]:last-child { border-radius: 0 4px 4px 0; }
-        ${A} .fa-status { margin: 10px 0; }
-        ${A} .fa-actions { margin-top: 14px; display: flex; gap: 8px; align-items: center; }
-        ${A} .fa-board { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; margin: 6px 0 12px; align-items: start; }
-        ${A} .fa-box { min-width: 0; overflow-x: auto; }
-        ${A} .fa-box-title { margin: 0 0 2px; padding: 0; font-size: 13px; font-weight: bold; color: ${g.title}; border: 0; background: none; }
-        ${A} .fa-same { display: inline-block; margin-left: 8px; padding: 0 8px; font-size: 11px; line-height: 17px; white-space: nowrap; cursor: help;
-               border-radius: 9px; background: ${g.fill}; color: #fff; }
-        ${A} .fa-box-sub { font-size: 11px; color: ${t.muted}; margin: 0 0 8px; }
-        ${A} .fa-box-title { margin-bottom: 6px; }
-        ${A} .fa-box-foot { font-size: 11px; color: ${t.muted}; margin: 6px 0 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; }
-        ${A} .fa-btn.fa-copy { padding: 3px 8px; font-size: 11px; line-height: 16px; }
-        ${A} .fa-box .fa-table { width: 100%; }
-        ${A} .fa-nowrap { white-space: nowrap; }
-        ${A} .fa-advanced .fa-table th, ${A} .fa-advanced .fa-table td { padding: 4px 5px; }
-        ${A} .fa-advanced .fa-num { white-space: nowrap; }
-        ${A} .fa-who:not([title='']) { cursor: help; }
-        ${A} .fa-advanced .fa-nowrap { white-space: normal; min-width: 72px; }
-        ${A} .fa-advanced { grid-template-columns: repeat(auto-fit, minmax(min(100%, 395px), 1fr)); }
-        ${A} .fa-rank { display: block; line-height: 12px; color: ${t.muted}; font-size: 10px; }
-        ${A} .fa-strengths { display: flex; flex-wrap: wrap; gap: 0 20px; align-items: flex-start; }
-        ${A} .fa-details { margin: 4px 0 0; }
-        ${A} .fa-details summary { cursor: pointer; color: ${g.title}; font-weight: bold; font-size: 12px; }
-        ${A} .fa-details .fa-table { margin-bottom: 10px; }
-        ${A} .fa-table { border-collapse: collapse; margin: 4px 0 0; font-size: 13px; background: ${t.bg}; }
-        ${A} .fa-table th, ${A} .fa-table td { border: 1px solid ${t.border}; padding: 4px 10px; text-align: left; }
-        ${A} .fa-table th { background: ${t.headBg}; font-weight: bold; }
-        ${A} .fa-table .fa-num { text-align: right; font-variant-numeric: tabular-nums; }
-    `
-    );
-  }
-
   // src/astro/zodiac.js
   var SIGNS2 = [
     "Aries",
@@ -4360,69 +4284,6 @@ ${sourceOf(x)}` };
     const sign = Math.floor(norm360(lon) / 30);
     for (let n2 = 1; n2 <= 12; n2++) if (Math.floor(norm360(cusps[n2]) / 30) === sign) return n2;
     return null;
-  }
-
-  // src/astro/ephemeris.js
-  var SWE_VERSION = "1.6.0";
-  var SWE_BASE = `https://cdn.jsdelivr.net/npm/@swisseph/browser@${SWE_VERSION}/dist/`;
-  var BODIES = ["Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn"];
-  var loading = null;
-  function loadEphemeris(importer = (url) => import(
-    /* webpackIgnore: true */
-    url
-  )) {
-    if (!loading) {
-      loading = (async () => {
-        const mod = await importer(SWE_BASE + "swisseph-browser.js");
-        const Swe = mod.SwissEphemeris || mod.default && mod.default.SwissEphemeris;
-        if (!Swe) throw new Error("SwissEphemeris not found in the module");
-        const swe = new Swe();
-        await swe.init(SWE_BASE + "swisseph.wasm");
-        let files = true;
-        try {
-          await swe.loadStandardEphemeris();
-        } catch (e) {
-          files = false;
-          console.warn("[FBref Tools] Swiss Ephemeris files not loaded, using Moshier:", e);
-        }
-        window.addEventListener("pagehide", () => {
-          try {
-            swe.close();
-          } catch (e) {
-          }
-        });
-        return { swe, mod, files };
-      })();
-      loading.catch(() => {
-        loading = null;
-      });
-    }
-    return loading;
-  }
-  async function wholeSignChart({ utc, lat, lon }, importer) {
-    const { swe, mod, files } = await loadEphemeris(importer);
-    const F = mod.CalculationFlag;
-    const flags = files ? F.SwissEphemeris | F.Speed : F.MoshierEphemeris | F.Speed;
-    const jd = swe.dateToJulianDay(new Date(utc));
-    const h = swe.calculateHouses(jd, lat, lon, mod.HouseSystem.WholeSign);
-    const planetsFlags = [];
-    const planets = BODIES.map((name) => {
-      const p = swe.calculatePosition(jd, mod.Planet[name], flags);
-      planetsFlags.push(p.flags);
-      return {
-        name,
-        lon: p.longitude,
-        lat: p.latitude,
-        dist: p.distance,
-        speed: p.longitudeSpeed,
-        retro: p.longitudeSpeed < 0,
-        sign: signOf(p.longitude),
-        house: houseFromCusps(p.longitude, h.cusps)
-      };
-    });
-    const used = planets.length ? planetsFlags[0] : 0;
-    const ephemeris = used & F.SwissEphemeris ? "Swiss Ephemeris files (JPL-based)" : used & F.JPLEphemeris ? "JPL" : "Moshier";
-    return { jd, utc, place: { lat, lon }, asc: h.ascendant, mc: h.mc, cusps: h.cusps, ephemeris, planets };
   }
 
   // src/astro/significators.js
@@ -4512,6 +4373,152 @@ ${sourceOf(x)}` };
     }
     table2.sort((p, q) => SIG_SORT.indexOf(p.sig) - SIG_SORT.indexOf(q.sig) || ascending(p.text, q.text));
     return { labels: charts.map((c) => c.label), rows: table2 };
+  }
+
+  // src/astro/panel/styles.js
+  var ROWS = HOUSE_ORDER.map((_, i) => i + 1);
+  var sameHouse = (panel, look2) => ROWS.map((n2) => {
+    const row4 = `tbody tr:nth-child(${n2})`;
+    return `${panel} .fa-board:has(${row4} td:first-child:hover) ${row4} td { ${look2} }`;
+  }).join(" ");
+  function injectAstroStyles(t) {
+    const A = "#fd-astro";
+    const g = panelGreens(t.dark);
+    const button2 = buttonLook(g);
+    addStyles(
+      "fa-style",
+      `${paperPanel(A, t)}
+        ${A} { position: relative; }
+        ${A} .fa-close { position: absolute; top: 8px; right: 10px; border: 0; background: none; color: ${t.muted}; font-size: 15px; cursor: pointer; }
+        ${A} .fa-swap { margin-left: 16px; padding: 0; border: 0; background: none; color: ${g.title}; font: inherit; font-size: 14px;
+               font-weight: normal; text-decoration: underline; cursor: pointer; }
+        ${A} .fa-grid { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 6px 16px; margin: 0 0 14px; }
+        ${A} .fa-grid dt { color: ${t.muted}; font-weight: normal; margin: 0; }
+        ${A} .fa-grid dd { margin: 0; }
+        ${A} .fa-grid a { color: ${g.title}; }
+        ${A} .fa-note, ${A} .fa-muted { color: ${t.muted}; font-size: 12px; }
+        ${A} .fa-level { display: inline-block; padding: 0 6px; border-radius: 3px; font-size: 11px; font-weight: bold; }
+        ${A} .fa-high { background: ${g.soft}; color: ${g.softText}; }
+        ${A} .fa-medium, ${A} .fa-low { background: ${t.drawBg}; color: ${g.warn}; }
+        ${A} .fa-none { background: ${t.lossBg}; color: ${t.loss}; }
+        ${A} .fa-warn, ${A} .fa-err { color: ${t.loss}; font-size: 12px; }
+        ${A} .fa-ok { color: ${g.title}; }
+        ${A} .fa-kick-off { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0 0 14px; padding: 8px 10px; border: 1px solid ${t.border}; border-radius: 4px; }
+        ${A} .fa-kick-off label { margin: 0; cursor: pointer; }
+        ${A} .fa-fix { border-top: 1px solid ${t.border}; padding-top: 12px; }
+        ${A} .fa-fix-title { font-size: 12px; color: ${t.muted}; margin-bottom: 6px; }
+        ${A} .fa-fix-row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: flex-end; }
+        ${A} .fa-fix-row label { display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: ${t.muted}; margin: 0; }
+        ${A} .fa-fix-row input { width: 140px; padding: 6px 8px; font: inherit; font-size: 13px; color: ${t.text}; background: ${t.bg};
+               border: 1px solid ${t.border}; border-radius: 4px; }
+        ${A} .fa-btn { padding: 6px 12px; font: inherit; line-height: 18px; cursor: pointer; ${button2.soft} }
+        ${A} .fa-btn.fa-solid { ${button2.solid} }
+        ${A} .fa-btn.fa-solid:hover { background: ${g.fillHover}; }
+        ${A} .fa-msg { display: block; margin-top: 6px; font-size: 12px; min-height: 1em; }
+        ${A} .fa-next { margin-left: auto; padding: 8px 22px; line-height: 1.5; }
+        ${A} .fa-page[hidden] { display: none; }
+        ${A} .fa-top { display: flex; flex-wrap: wrap; gap: 0 16px; align-items: center; margin: 4px 0 8px; }
+        ${A} .fa-graph-btn { padding: 4px 14px; font-size: 12px; }
+        ${A} .fa-switch { display: inline-flex; }
+        ${A} .fa-switch button { padding: 4px 14px; font: inherit; font-size: 12px; line-height: 18px; cursor: pointer; ${button2.soft} border-radius: 0; }
+        ${A} .fa-switch button:first-child { border-radius: 4px 0 0 4px; }
+        ${A} .fa-switch button:last-child { border-radius: 0 4px 4px 0; }
+        ${A} .fa-switch button[aria-pressed="true"] { ${button2.solid} border-radius: 0; }
+        ${A} .fa-switch button[aria-pressed="true"]:first-child { border-radius: 4px 0 0 4px; }
+        ${A} .fa-switch button[aria-pressed="true"]:last-child { border-radius: 0 4px 4px 0; }
+        ${A} .fa-status { margin: 10px 0; }
+        ${A} .fa-actions { margin-top: 14px; display: flex; gap: 8px; align-items: center; }
+        ${A} .fa-board { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; margin: 6px 0 12px; align-items: start; }
+        ${A} .fa-box { min-width: 0; overflow-x: auto; }
+        ${A} .fa-box-title { margin: 0 0 2px; padding: 0; font-size: 13px; font-weight: bold; color: ${g.title}; border: 0; background: none; }
+        ${A} .fa-same { display: inline-block; margin-left: 8px; padding: 0 8px; font-size: 11px; line-height: 17px; white-space: nowrap; cursor: help;
+               border-radius: 9px; background: ${g.fill}; color: #fff; }
+        ${A} .fa-box-sub { font-size: 11px; color: ${t.muted}; margin: 0 0 8px; }
+        ${A} .fa-box-title { margin-bottom: 6px; }
+        ${A} .fa-box-foot { font-size: 11px; color: ${t.muted}; margin: 6px 0 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; }
+        ${A} .fa-btn.fa-copy { padding: 3px 8px; font-size: 11px; line-height: 16px; }
+        ${A} .fa-box .fa-table { width: 100%; }
+        ${A} .fa-nowrap { white-space: nowrap; }
+        ${A} .fa-advanced .fa-table th, ${A} .fa-advanced .fa-table td { padding: 4px 5px; }
+        ${A} .fa-advanced .fa-num { white-space: nowrap; }
+        ${A} .fa-who:not([title='']) { cursor: help; }
+        ${A} .fa-advanced .fa-nowrap { white-space: normal; min-width: 72px; }
+        ${A} .fa-advanced { grid-template-columns: repeat(auto-fit, minmax(min(100%, 395px), 1fr)); }
+        ${A} .fa-rank { display: block; line-height: 12px; color: ${t.muted}; font-size: 10px; }
+        ${A} .fa-strengths { display: flex; flex-wrap: wrap; gap: 0 20px; align-items: flex-start; }
+        ${A} .fa-details { margin: 4px 0 0; }
+        ${A} .fa-details summary { cursor: pointer; color: ${g.title}; font-weight: bold; font-size: 12px; }
+        ${A} .fa-details .fa-table { margin-bottom: 10px; }
+        ${A} .fa-table { border-collapse: collapse; margin: 4px 0 0; font-size: 13px; background: ${t.bg}; }
+        ${A} .fa-table th, ${A} .fa-table td { border: 1px solid ${t.border}; padding: 4px 10px; text-align: left; }
+        ${A} .fa-table th { background: ${t.headBg}; font-weight: bold; }
+        ${sameHouse(A, `background: ${g.soft};`)}
+        ${A} .fa-table .fa-num { text-align: right; font-variant-numeric: tabular-nums; }
+    `
+    );
+  }
+
+  // src/astro/ephemeris.js
+  var SWE_VERSION = "1.6.0";
+  var SWE_BASE = `https://cdn.jsdelivr.net/npm/@swisseph/browser@${SWE_VERSION}/dist/`;
+  var BODIES = ["Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn"];
+  var loading = null;
+  function loadEphemeris(importer = (url) => import(
+    /* webpackIgnore: true */
+    url
+  )) {
+    if (!loading) {
+      loading = (async () => {
+        const mod = await importer(SWE_BASE + "swisseph-browser.js");
+        const Swe = mod.SwissEphemeris || mod.default && mod.default.SwissEphemeris;
+        if (!Swe) throw new Error("SwissEphemeris not found in the module");
+        const swe = new Swe();
+        await swe.init(SWE_BASE + "swisseph.wasm");
+        let files = true;
+        try {
+          await swe.loadStandardEphemeris();
+        } catch (e) {
+          files = false;
+          console.warn("[FBref Tools] Swiss Ephemeris files not loaded, using Moshier:", e);
+        }
+        window.addEventListener("pagehide", () => {
+          try {
+            swe.close();
+          } catch (e) {
+          }
+        });
+        return { swe, mod, files };
+      })();
+      loading.catch(() => {
+        loading = null;
+      });
+    }
+    return loading;
+  }
+  async function wholeSignChart({ utc, lat, lon }, importer) {
+    const { swe, mod, files } = await loadEphemeris(importer);
+    const F = mod.CalculationFlag;
+    const flags = files ? F.SwissEphemeris | F.Speed : F.MoshierEphemeris | F.Speed;
+    const jd = swe.dateToJulianDay(new Date(utc));
+    const h = swe.calculateHouses(jd, lat, lon, mod.HouseSystem.WholeSign);
+    const planetsFlags = [];
+    const planets = BODIES.map((name) => {
+      const p = swe.calculatePosition(jd, mod.Planet[name], flags);
+      planetsFlags.push(p.flags);
+      return {
+        name,
+        lon: p.longitude,
+        lat: p.latitude,
+        dist: p.distance,
+        speed: p.longitudeSpeed,
+        retro: p.longitudeSpeed < 0,
+        sign: signOf(p.longitude),
+        house: houseFromCusps(p.longitude, h.cusps)
+      };
+    });
+    const used = planets.length ? planetsFlags[0] : 0;
+    const ephemeris = used & F.SwissEphemeris ? "Swiss Ephemeris files (JPL-based)" : used & F.JPLEphemeris ? "JPL" : "Moshier";
+    return { jd, utc, place: { lat, lon }, asc: h.ascendant, mc: h.mc, cusps: h.cusps, ephemeris, planets };
   }
 
   // src/astro/sripati.js
@@ -5453,8 +5460,9 @@ ${sourceOf(x)}` };
   };
   var inZodiac = ({ zodiac }) => zodiac === "tropical" ? "" : `, ${zodiac}`;
   var actions = (...buttons) => el("div", { class: "fa-actions" }, ...buttons);
+  var topRow = (...buttons) => el("div", { class: "fa-top" }, ...buttons);
   var backButton = (back) => button("← Back", back, { class: "fa-btn" });
-  var graphButton = (what) => button("Aspect graph", () => openAspectGraph(what), { class: "fa-btn", title: "Which planets help or hinder each team" });
+  var graphButton = (what) => button("Aspect graph", () => openAspectGraph(what), { class: "fa-btn fa-graph-btn", title: "Which planets help or hinder each team" });
   function positionsBox(charts) {
     const angle = (name, lon, chart) => [
       name,
@@ -5537,7 +5545,7 @@ ${sourceOf(x)}` };
       const redraw2 = () => drawAgain(drawn, () => draw(both));
       about.textContent = ` · ${zodiacText(view.zodiac, charts[0].chart.jd)} · ${charts[0].chart.ephemeris}`;
       drawn.replaceChildren(
-        zodiacSwitch(view, redraw2),
+        topRow(zodiacSwitch(view, redraw2), graphButton({ charts, names, system: `Whole sign${inZodiac(view)}` })),
         el(
           "div",
           { class: "fa-board" },
@@ -5555,7 +5563,6 @@ ${sourceOf(x)}` };
         positionsBox(charts),
         actions(
           backButton(back),
-          graphButton({ charts, names, system: `Whole sign${inZodiac(view)}` }),
           button("Sripati →", () => sripati(both, redraw2), { class: "fa-btn fa-solid fa-next" })
         )
       );
@@ -5588,7 +5595,7 @@ ${sourceOf(x)}` };
         `${momentsText(charts[0].utc, according)} · Sripati houses, rebuilt from the Ascendant and MC · a planet under 5% strength is at the sandhi (house junction) and gives no effect · ${zodiacText(view.zodiac, charts[0].chart.jd)}`
       ),
       note,
-      el("div", { class: "fa-switches" }, zodiacSwitch(view, redraw2), detailSwitch(redraw2)),
+      topRow(zodiacSwitch(view, redraw2), detailSwitch(redraw2), graphButton({ charts: sr, names, system: `Sripati${inZodiac(view)}` })),
       el(
         "div",
         { class: advanced ? "fa-board fa-advanced" : "fa-board" },
@@ -5619,7 +5626,7 @@ ${sourceOf(x)}` };
           )
         )
       ),
-      actions(backButton(back), graphButton({ charts: sr, names, system: `Sripati${inZodiac(view)}` }))
+      actions(backButton(back))
     );
   }
 

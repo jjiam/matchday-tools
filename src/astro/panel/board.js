@@ -108,9 +108,11 @@ const momentsText = (utc, according) => {
 
 const inZodiac = ({ zodiac }) => (zodiac === 'tropical' ? '' : `, ${zodiac}`);
 const actions = (...buttons) => el('div', { class: 'fa-actions' }, ...buttons);
+// Above the tables: what they show, and the graph.
+const topRow = (...buttons) => el('div', { class: 'fa-top' }, ...buttons);
 const backButton = back => button('← Back', back, { class: 'fa-btn' });
 const graphButton = what =>
-    button('Aspect graph', () => openAspectGraph(what), { class: 'fa-btn', title: 'Which planets help or hinder each team' });
+    button('Aspect graph', () => openAspectGraph(what), { class: 'fa-btn fa-graph-btn', title: 'Which planets help or hinder each team' });
 
 // ── Page 2: whole signs ──
 
@@ -208,7 +210,7 @@ export function showWholeSignBoard(page, { game, utc, according, note = '', lat,
         const redraw = () => drawAgain(drawn, () => draw(both));
         about.textContent = ` · ${zodiacText(view.zodiac, charts[0].chart.jd)} · ${charts[0].chart.ephemeris}`;
         drawn.replaceChildren(
-            zodiacSwitch(view, redraw),
+            topRow(zodiacSwitch(view, redraw), graphButton({ charts, names, system: `Whole sign${inZodiac(view)}` })),
             el(
                 'div',
                 { class: 'fa-board' },
@@ -226,7 +228,6 @@ export function showWholeSignBoard(page, { game, utc, according, note = '', lat,
             positionsBox(charts),
             actions(
                 backButton(back),
-                graphButton({ charts, names, system: `Whole sign${inZodiac(view)}` }),
                 button('Sripati →', () => sripati(both, redraw), { class: 'fa-btn fa-solid fa-next' }),
             ),
         );
@@ -266,7 +267,7 @@ export function showSripatiBoard(page, { game, both, according, note = '', back,
                 `a planet under 5% strength is at the sandhi (house junction) and gives no effect · ${zodiacText(view.zodiac, charts[0].chart.jd)}`,
         ),
         note,
-        el('div', { class: 'fa-switches' }, zodiacSwitch(view, redraw), detailSwitch(redraw)),
+        topRow(zodiacSwitch(view, redraw), detailSwitch(redraw), graphButton({ charts: sr, names, system: `Sripati${inZodiac(view)}` })),
         el(
             'div',
             { class: advanced ? 'fa-board fa-advanced' : 'fa-board' },
@@ -297,6 +298,6 @@ export function showSripatiBoard(page, { game, both, according, note = '', back,
                 ),
             ),
         ),
-        actions(backButton(back), graphButton({ charts: sr, names, system: `Sripati${inZodiac(view)}` })),
+        actions(backButton(back)),
     );
 }
