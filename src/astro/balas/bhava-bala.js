@@ -30,9 +30,9 @@ function rulersStrength({ start, end }, planets) {
     return strength;
 }
 
-// { frame, lons, planets } of grahaBalas() → [{ house, parts: { rulers, dig, drik }, total, rank: 1 = the strongest of the twelve }]
+// { frame, lons, planets } of grahaBalas() → [{ house, parts: { rulers, dig, drik }, total }]
 export function bhavaBalas({ frame, lons, planets }) {
-    const houses = frame.map(house => {
+    return frame.map(house => {
         const weakest = frame[WEAK_IN[kindOf(house.mid)] - 1].mid;
         const parts = {
             rulers: rulersStrength(house, planets),
@@ -42,5 +42,4 @@ export function bhavaBalas({ frame, lons, planets }) {
         };
         return { house: house.house, parts, total: parts.rulers + parts.dig + parts.drik };
     });
-    return houses.map(house => ({ ...house, rank: 1 + houses.filter(({ total }) => total > house.total).length }));
 }

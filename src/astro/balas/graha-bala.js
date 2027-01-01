@@ -66,7 +66,7 @@ const warOf = (planet, lons) =>
     AT_WAR.includes(planet) ? AT_WAR.filter(other => other !== planet && apart(lons[other], lons[planet]) < 1) : [];
 
 // chart: of wholeSignChart() or sidereal(); clock: of dayClock(), to be given only by a test.
-// → { frame, lons, lords, planets: { Sun: { parts: { sthana, dig, kala, cheshta, naisargika, drik }, total, least, share, war }, … } }
+// → { frame, lons, lords, planets: { Sun: { parts: { sthana, dig, kala, cheshta, naisargika, drik }, total, least, war }, … } }
 // lords null: no sunrise or sunset there that day, so the lords of the hour, day, month and year are not counted for any planet.
 export function grahaBalas(chart, clock) {
     const { asc, mc, jd, utc, place, ayanamsa = 0 } = chart;
@@ -87,7 +87,7 @@ export function grahaBalas(chart, clock) {
             drik: aspectsOn(lon, lons, () => 0.25),
         };
         const total = sum(parts);
-        return { parts, total, least, share: total / least, war: warOf(planet, lons) };
+        return { parts, total, least, war: warOf(planet, lons) };
     };
     return { frame, lons, lords, planets: Object.fromEntries(Object.keys(lons).map(planet => [planet, strengthOf(planet)])) };
 }

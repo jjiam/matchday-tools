@@ -260,7 +260,7 @@ test('Sripati →: the same charts with houses rebuilt from ASC and MC; Back ret
     );
     assert.match(srRows[0][3], /^\w+[ᴿˢ]?, \d+(st|nd|rd|th) \(\d+%\)$/);
     assert.match(srRows[0][4], /^\d+%$/);
-    assert.match(srRows[0][5], /^(≈ )?\d+$/);
+    assert.match(srRows[0][5], /^(≈ )?\d+%$/);
     // Positions (folded): the twelve house frames; midpoints of houses 1 and 10 are the Ascendant and the MC.
     assert.equal(await sr.locator('details.fa-details summary').last().textContent(), 'Positions');
     const frame = await cellsOf(sr.locator('details.fa-details').last().locator('table').first().locator('tbody tr'));
@@ -756,7 +756,7 @@ test('Strengths, folded on the Sripati board: what the two columns are made of',
     for (const [house, , , ruler, graha, bhava] of table) {
         const planet = planets.find(([name]) => ruler.startsWith(name.split(' ')[0]));
         assert.equal(graha, planet.at(-1), `ruler of ${house}`);
-        assert.equal(bhava.replace('≈ ', ''), houses[house - 1].at(-2), `house ${house}`);
+        assert.equal(bhava.replace('≈ ', ''), houses[house - 1].at(-1), `house ${house}`);
     }
     // The parts make up the whole, within rounding.
     for (const row of planets)

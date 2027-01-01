@@ -223,9 +223,11 @@ scanner's past charts are tropical.
 
 **Graha** and **Bhava**, the last two columns of the Sripati tables (pointing at a number explains it):
 
-- *Graha* (Graha Bala): how strong the ruler is, as a share of what that planet needs to be strong. 100% or more is strong.
-- *Bhava* (Bhava Bala): how strong the house is, in shashtiamsas (60 = 1 rupa); pointing at it gives its rank among the twelve. Most of it is the Graha Bala
-  of the house's rulers, so the two are not independent.
+- *Graha* (Graha Bala): how strong the ruler is. *Bhava* (Bhava Bala): how strong the house is. Most of it is the strength of the house's rulers, so the
+  two are not independent.
+- Both are on the same scale as the strength in the house, 0–100% with 50% as the ordinary: 80% = stronger than on 80% of past charts. Each planet and each
+  house is compared with itself, so Graha and Bhava are fair between planets and between houses. The past charts are T, T60 and T90 of 113,152 matches
+  (`src/astro/balas/usual.js`), for each zodiac; the percentage is right to 1 point. The book's own numbers are in *Strengths*.
 - **≈** beside houses 1 and 7: which of them is stronger is another one 5 minutes earlier or later.
 - An asterisk: the sun doesn't rise or set there that day, so the lords of the hour, day, month and year are not counted.
 - **Strengths** (folded) lists the parts: for a planet position, direction, time, motion, nature and aspects; for a house its rulers, direction and
@@ -234,7 +236,7 @@ scanner's past charts are tropical.
 Both follow the English *Sripati Paddhati* (V. Subrahmanya Sastri, 1937); its worked horoscope and the one in B. V. Raman's *Graha and Bhava
 Balas* are the tests. Where the two differ, Sripati is followed: aspects fade instead of jumping, a house counts all rulers of the signs it lies in, the
 Sun needs 390 and not 300. The motion part uses modern mean longitudes. It shows a strength, not a tip: on 105,518 matches (2002–2025) home teams with the
-stronger house beat their odds by 0.6 points more than the others in the tropical zodiac and by 0.2 less in the sidereal one, both within luck (±0.6).
+stronger house beat their odds by 0.3 points more than the others in the tropical zodiac and by as much in the sidereal one: luck alone is ±0.6.
 
 What comes from the package: the Julian day (`dateToJulianDay`, UTC), planet positions and speeds (`calculatePosition`),
 Ascendant, MC and the twelve cusps (`calculateHouses`, whole signs). The package has no aspects, house placement,
@@ -421,7 +423,7 @@ src/
     sripati.js            Sripati houses
     sidereal.js           a chart in the sidereal zodiac
     balas/                graha-bala.js, bhava-bala.js: the strengths of planets and houses; their parts: dignity.js, drishti.js (aspects),
-                          cheshta.js (motion), day-clock.js (lords of the hour, day, month and year)
+                          cheshta.js (motion), day-clock.js (lords of the hour, day, month and year); usual-share.js: in percent of past charts
     zodiac.js             signs, degrees, houses
     geo.js                where a match was played: look-up order
     place-store.js        your fixes and the places found

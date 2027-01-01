@@ -8,6 +8,8 @@ import { dayClock } from '../src/astro/balas/day-clock.js';
 import { cheshtaBala } from '../src/astro/balas/cheshta.js';
 import { aspectStrength } from '../src/astro/balas/drishti.js';
 import { dignity, divisionLords } from '../src/astro/balas/dignity.js';
+import { percentOf } from '../src/astro/balas/usual-share.js';
+import { USUAL } from '../src/astro/balas/usual.js';
 import { ayanamsa, sidereal } from '../src/astro/sidereal.js';
 
 const PLANETS = ['Sun', 'Moon', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn'];
@@ -67,10 +69,6 @@ test('1853: the strengths of the houses as in the Sripati Paddhati', () => {
     // Its second ruler counts too: 1°36½′ of the first house are Jupiter's sign, the other 28°23½′ are Mars'.
     const { planets } = grahaBalas(born1853, clock1853);
     near(houses[0].parts.rulers, (1.6083 * planets.Jupiter.total + 28.3917 * planets.Mars.total) / 30, 0.1, 'rulers of the 1st');
-    assert.deepEqual(
-        houses.map(({ rank }) => rank).sort((a, b) => a - b),
-        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-    );
 });
 
 // 16 October 1918, 14:06:16 local time, 13° N, 77°35′ E.
@@ -153,4 +151,18 @@ test('the sidereal zodiac: Lahiri, everything moved back by as much, whole signs
     assert.equal(moved.planets[0].house, 1);
     assert.equal(moved.planets[0].sign.name, 'Pisces');
     assert.equal(chart.asc, 10);
+});
+
+test('a strength in percent: 50% is ordinary for that planet or house, never under 0% or over 100%', () => {
+    const sun = USUAL.tropical.Sun;
+    assert.equal(percentOf('tropical', 'Sun', sun[7]), 50);
+    assert.equal(percentOf('tropical', 'Sun', (sun[7] + sun[8]) / 2), 55);
+    assert.equal(percentOf('tropical', 'Sun', 0), 0);
+    assert.equal(percentOf('tropical', 'Sun', sun.at(-1)), 100);
+    assert.equal(percentOf('sidereal', 12, 5000), 100);
+    // For every planet and house, more strength is more percent.
+    for (const zodiac of ['tropical', 'sidereal']) {
+        assert.equal(Object.keys(USUAL[zodiac]).length, 19);
+        for (const values of Object.values(USUAL[zodiac])) values.slice(1).forEach((value, i) => assert.ok(value > values[i]));
+    }
 });

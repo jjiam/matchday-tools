@@ -2,40 +2,51 @@
 import { el } from '../../infrastructure/dom/index.js';
 import { grahaBalas } from '../balas/graha-bala.js';
 import { bhavaBalas } from '../balas/bhava-bala.js';
-import { ordinal } from '../significators.js';
+import { percentOf } from '../balas/usual-share.js';
 import { folded, number, table } from './table.js';
 
 const whole = x => String(Math.round(x));
-const percent = share => `${Math.round(share * 100)}%`;
+const percent = x => `${Math.round(x)}%`;
 
-// The strengths of a chart; near: the charts a few minutes earlier and later. unsure: which of the houses 1 and 7 is stronger is another
-// one in those.
-export function strengthsOf(chart, near) {
+// The strengths of a chart in its zodiac, each with its percent: how many of the past charts had that planet or house weaker.
+function measured(chart) {
+    const zodiac = chart.ayanamsa ? 'sidereal' : 'tropical';
     const graha = grahaBalas(chart);
-    const houses = bhavaBalas(graha);
-    const firstLeads = all => all[0].total > all[6].total;
-    const unsure = near.some(other => firstLeads(bhavaBalas(grahaBalas(other))) !== firstLeads(houses));
-    return { ...graha, houses, unsure };
+    const planets = Object.entries(graha.planets).map(([name, of]) => [name, { ...of, percent: percentOf(zodiac, name, of.total) }]);
+    const houses = bhavaBalas(graha).map(of => ({ ...of, percent: percentOf(zodiac, of.house, of.total) }));
+    return { lords: graha.lords, planets: Object.fromEntries(planets), houses };
+}
+// near: the charts a few minutes earlier and later. unsure: which of the houses 1 and 7 is stronger is another one in those.
+export function strengthsOf(chart, near) {
+    const firstLeads = ({ houses }) => houses[0].percent > houses[6].percent;
+    const strengths = measured(chart);
+    return { ...strengths, unsure: near.some(other => firstLeads(measured(other)) !== firstLeads(strengths)) };
 }
 
 const NOT_KNOWN = 'The sun doesn’t rise or set there that day: the lords of the hour, day, month and year are not counted';
+const SCALE = '50% is ordinary, 90% is stronger than on 9 of 10 past charts';
 export const STRENGTH_HEADS = [
-    { text: 'Graha', title: 'Graha Bala: the ruler’s strength, as a share of what that planet needs to be strong. 100% or more is strong' },
-    { text: 'Bhava', title: 'Bhava Bala: the strength of the house: its rulers, its direction and the aspects on it. 60 = 1 rupa' },
+    { text: 'Graha', title: `Graha Bala: how strong the ruler is, for that planet. ${SCALE}` },
+    {
+        text: 'Bhava',
+        title: `Bhava Bala: how strong the house is, for that house: its rulers, its direction and the aspects on it. ${SCALE}`,
+    },
 ];
 const UNSURE = 'Which of the 1st and 7th is stronger changes within 5 minutes of the kick-off';
 
 // The two cells of a row of the table.
 export function strengthCells({ house, ruler }, { planets, houses, lords, unsure }) {
-    const { total, least, share } = planets[ruler.name];
-    const { total: strength, rank } = houses[house - 1];
+    const planet = planets[ruler.name];
+    const own = houses[house - 1];
     const doubtful = unsure && (house === 1 || house === 7);
     const missing = lords ? '' : ` · ${NOT_KNOWN}`;
+    const text = of => `${percent(of.percent)}${lords ? '' : '*'}`;
+    const than = of => `stronger than on ${percent(of.percent)} of past charts`;
     return [
-        number(`${percent(share)}${lords ? '' : '*'}`, `${ruler.name}: ${whole(total)} of the ${least} it needs${missing}`),
+        number(text(planet), `${ruler.name}: ${than(planet)} · ${whole(planet.total)}, strong from ${planet.least}${missing}`),
         number(
-            `${doubtful ? '≈ ' : ''}${whole(strength)}${lords ? '' : '*'}`,
-            `${rank === 1 ? 'The strongest' : `${ordinal(rank)} strongest`} of the 12 houses${doubtful ? ` · ${UNSURE}` : ''}${missing}`,
+            `${doubtful ? '≈ ' : ''}${text(own)}`,
+            `House ${house}: ${than(own)} · ${whole(own.total)}${doubtful ? ` · ${UNSURE}` : ''}${missing}`,
         ),
     ];
 }
@@ -63,7 +74,7 @@ const nameCell = (name, war) =>
     war.length ? { text: `${name} ⚔ ${war.join(', ')}`, title: 'Within a degree: at war. Not counted, as the books disagree' } : name;
 
 function partsOf({ planets, houses, lords }) {
-    const byShare = Object.entries(planets).sort(([, a], [, b]) => b.share - a.share);
+    const strongestFirst = Object.entries(planets).sort(([, a], [, b]) => b.percent - a.percent);
     const lordsText = lords
         ? `Lords: hour ${lords.hour} · day ${lords.day} · month ${lords.month} · year ${lords.year} · third of the day or night ${lords.third}`
         : `* ${NOT_KNOWN}.`;
@@ -72,24 +83,24 @@ function partsOf({ planets, houses, lords }) {
             'div',
             {},
             table(
-                ['Planet', ...heads(PLANET_PARTS), 'Graha Bala', 'Needs', 'Share'],
-                byShare.map(([name, { parts, total, least, share, war }]) => [
+                ['Planet', ...heads(PLANET_PARTS), 'Graha Bala', 'Strong from', 'Graha'],
+                strongestFirst.map(([name, { parts, total, least, war, ...of }]) => [
                     nameCell(name, war),
                     ...cells(PLANET_PARTS, parts),
                     number(whole(total)),
                     number(whole(least)),
-                    number(percent(share)),
+                    number(percent(of.percent)),
                 ]),
             ),
             el('div', { class: 'fa-box-sub' }, lordsText),
         ),
         table(
-            ['House', ...heads(HOUSE_PARTS), 'Bhava Bala', 'Rank'],
-            houses.map(({ house, parts, total, rank }) => [
+            ['House', ...heads(HOUSE_PARTS), 'Bhava Bala', 'Bhava'],
+            houses.map(({ house, parts, total, ...of }) => [
                 number(whole(house)),
                 ...cells(HOUSE_PARTS, parts),
                 number(whole(total)),
-                number(whole(rank)),
+                number(percent(of.percent)),
             ]),
         ),
     ];
@@ -103,8 +114,8 @@ export const strengthsPart = charts =>
         el(
             'p',
             { class: 'fa-muted' },
-            'After the Sripati Paddhati, in shashtiamsas (60 = 1 rupa). Some planets are strong more often than others, so a stronger ruler alone says little. ' +
-                'On 105,518 past matches the stronger house did not win reliably more often than the odds said.',
+            'After the Sripati Paddhati, in shashtiamsas (60 = 1 rupa). The last column of each table, in percent, says how many of 339,456 past charts had that planet ' +
+                'or house weaker: 50% is ordinary. Teams with the stronger house did not win reliably more often than their odds said.',
         ),
         ...charts.map(({ label, desc, strengths }) =>
             el(
