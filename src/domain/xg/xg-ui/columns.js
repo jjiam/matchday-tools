@@ -29,8 +29,8 @@ function diffContent(x, info) {
     return { v: fmtDiff(d), sign, title: `${sum} · ${who}\n${sourceOf(x)}` };
 }
 
-// infoOf(tr) → the row's info (or null).
-export function createXgColumns({ infoOf, pageDate }) {
+// infoOf(tr) → the row's info (or null). onShown(): drawn again, as xGaura's lists come in parts.
+export function createXgColumns({ infoOf, pageDate, onShown }) {
     let games = null; // null until a list has been read
     let short = false; // part of a list could not be read
     let more = false; // parts of the lists are still on their way
@@ -75,6 +75,10 @@ export function createXgColumns({ infoOf, pageDate }) {
     }
 
     function render() {
+        draw();
+        onShown();
+    }
+    function draw() {
         const cols = shown();
         if (!cols.length || !games || !games.length) {
             document.querySelectorAll('.fd-xg-col').forEach(c => c.remove());
@@ -120,5 +124,11 @@ export function createXgColumns({ infoOf, pageDate }) {
         return null;
     }
 
-    return { render, load, apply };
+    // HxG − AxG of a game, or null when it isn't known (or xG is Off).
+    function diffOf(info) {
+        const x = shown().length && games ? pairing(info) : null;
+        return x ? xgDiff(x) : null;
+    }
+
+    return { render, load, apply, diffOf, coming: () => more };
 }

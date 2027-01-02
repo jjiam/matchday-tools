@@ -23,6 +23,7 @@ import { createStars, onLateTables } from './daily-stars.js';
 import { createOddsBuying } from './daily-odds.js';
 import { HISTORY_CSS, createHistory } from './daily-history.js';
 import { look } from './match-look.js';
+import { DAY_FILTER_CSS, createDayFilter } from './day-filter.js';
 
 const LOG = '[FBref Watchlist]';
 
@@ -38,7 +39,15 @@ export function runDaily({ version }) {
     usePageFont();
     addStyles(
         'fd-daily-css',
-        WATCHLIST_CSS + DIALOG_CSS + ODDS_CSS + HISTORY_CSS + AHEAD_CSS + XG_COLUMNS_CSS + HIDDEN_NAMES_CSS + MATCH_BROWSER_CSS,
+        WATCHLIST_CSS +
+            DIALOG_CSS +
+            ODDS_CSS +
+            HISTORY_CSS +
+            AHEAD_CSS +
+            XG_COLUMNS_CSS +
+            HIDDEN_NAMES_CSS +
+            MATCH_BROWSER_CSS +
+            DAY_FILTER_CSS,
     );
     document.body.classList.toggle('fd-day-ahead', !isPastDate(pageDate));
 
@@ -54,7 +63,9 @@ export function runDaily({ version }) {
     const buying = createOddsBuying({ pageDate, onBusy: showBuying, onChange: applyOdds });
     const oddsColumns = createOddsColumns({ infoOf, onPick: (info, label) => pick(info.id, label) });
     // HxG · AxG · xGdiff from xGaura (⚙️ xG), always after the odds columns.
-    const xgColumns = createXgColumns({ infoOf, pageDate });
+    const xgColumns = createXgColumns({ infoOf, pageDate, onShown: () => filter?.apply() });
+    // Only games with this xGdiff and odds: today and later.
+    const filter = isPastDate(pageDate) ? null : createDayFilter({ infoOf, diffOf: xgColumns.diffOf, xgComing: xgColumns.coming });
     // ⚙️ Hide team names: codes in the tables, and the eye beside each match.
     const hiddenRows = createHiddenRows({ infoOf, onToggle: showNames });
     // Older meetings from worldfootball: the warm-up, and the History column.
