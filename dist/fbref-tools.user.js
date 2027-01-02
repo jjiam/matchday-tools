@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         FBref Tools — Daily Watchlist + Day Numbers
 // @namespace    http://tampermonkey.net/
-// @version      3.36.0
+// @version      3.37.0
 // @description  FBref daily pages: match watchlist with odds, xG and power dates. FBref head-to-head pages: Day Numbers (with older meetings from worldfootball.net) and the Astro board.
 // @author       AI Collaborator
 // @homepageURL  https://github.com/jjiam/matchday-tools
@@ -114,6 +114,8 @@
     worldfootballSettings: settings({ include: [true, flag] }),
     placeSettings: settings({ osm: [true, flag] }),
     astroView: settings({ detail: ["simple", oneOf("simple", "advanced")] }),
+    // The filter above the day's matches: xGdiff at least, odds under; null = any
+    dayFilter: settings({ diff: [null, optional(number)], odd: [null, optional(number)] }),
     matchBrowser: settings({ on: [false, flag] }),
     // Team names hidden; the secret makes this browser's codes its own
     hiddenNames: settings({ on: [false, flag], secret: ["", text] }),
@@ -1102,9 +1104,10 @@
     const table2 = row4.closest("table");
     return { key, row: row4, home, away, utc: kickOffOf(row4), compId: table2 ? compIdOf(table2) : null };
   }
+  var competitionOf = (table2) => document.getElementById(`all_${table2.id}`) || table2.closest(".table_wrapper") || table2;
   function firstCompetition() {
     const [table2] = scheduleTables();
-    return table2 ? document.getElementById(`all_${table2.id}`) || table2.closest(".table_wrapper") || table2 : null;
+    return table2 ? competitionOf(table2) : null;
   }
   function headingOf(table2) {
     const wrap = document.getElementById(`all_${table2.id}`) || table2.closest(".table_wrapper");
@@ -3892,7 +3895,7 @@ ${XG_ORIGIN}${x.game.path}`;
     return { v: fmtDiff(d), sign, title: `${sum2} · ${who}
 ${sourceOf(x)}` };
   }
-  function createXgColumns({ infoOf: infoOf2, pageDate }) {
+  function createXgColumns({ infoOf: infoOf2, pageDate, onShown }) {
     let games = null;
     let short = false;
     let more = false;
@@ -3929,6 +3932,10 @@ ${sourceOf(x)}` };
       else c.removeAttribute("data-sign");
     }
     function render() {
+      draw();
+      onShown();
+    }
+    function draw() {
       const cols = shown2();
       if (!cols.length || !games || !games.length) {
         document.querySelectorAll(".fd-xg-col").forEach((c) => c.remove());
@@ -3969,7 +3976,11 @@ ${sourceOf(x)}` };
       render();
       return null;
     }
-    return { render, load, apply: apply2 };
+    function diffOf(info) {
+      const x = shown2().length && games ? pairing(info) : null;
+      return x ? xgDiff(x) : null;
+    }
+    return { render, load, apply: apply2, diffOf, coming: () => more };
   }
 
   // src/domain/xg/xg-ui/h2h-card.js
@@ -7942,6 +7953,99 @@ ${worldfootballStyles(D, t, g)}
   }
   var look = (info) => ({ power: powerFor(info), odds: oddsForInfo(info) });
 
+  // src/pages/day-filter.js
+  var HIDDEN = "fd-filtered";
+  var DAY_FILTER_CSS = `
+.${HIDDEN} { display: none !important; }
+.fd-day-filter { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; margin: 10px 0; padding: 8px 12px; font-size: 13px;
+    color: ${COLOR.text}; background: ${COLOR.boxGrey}; border: 1px solid ${COLOR.line}; border-radius: 4px; }
+.fd-day-filter.fd-on { background: ${COLOR.panelGreenSoft}; border-color: ${COLOR.panelGreen}; }
+.fd-day-filter label { display: inline-flex; gap: 6px; align-items: center; margin: 0; }
+.fd-day-filter input { width: 64px; padding: 3px 6px; font: inherit; color: ${COLOR.text}; background: #fff; border: 1px solid ${COLOR.line}; border-radius: 4px; }
+.fd-day-filter button { padding: 2px 10px; cursor: pointer; ${buttonLook().soft} }
+`;
+  function fitsFilter({ diff, odds }, wanted) {
+    const needsDiff = wanted.diff !== null;
+    const needsOdd = wanted.odd !== null;
+    if (needsDiff && diff === null || needsOdd && !(odds && odds.home && odds.away)) return null;
+    if (needsDiff && Math.round(Math.abs(diff) * 100) < Math.round(wanted.diff * 100)) return false;
+    if (!needsOdd) return true;
+    const favourite = Math.min(odds.home, odds.away);
+    return (needsDiff && diff ? odds[diff > 0 ? "home" : "away"] : favourite) < wanted.odd;
+  }
+  var typed = (field) => field.valueAsNumber > 0 ? field.valueAsNumber : null;
+  function createDayFilter({ infoOf: infoOf2, diffOf, xgComing }) {
+    const wanted = { ...read("dayFilter") };
+    const field = (name, step) => {
+      const input = (
+        /** @type {HTMLInputElement} */
+        el("input", {
+          type: "number",
+          min: 0,
+          step,
+          value: wanted[name] ?? "",
+          placeholder: "any",
+          on: { input: () => change({ [name]: typed(input) }) }
+        })
+      );
+      return input;
+    };
+    const fields = { diff: field("diff", 0.1), odd: field("odd", 0.05) };
+    const says = el("span", { role: "status" });
+    const clear = button("Clear", () => {
+      Object.values(fields).forEach((input) => input.value = "");
+      change({ diff: null, odd: null });
+    });
+    const bar2 = el(
+      "div",
+      { class: "fd-day-filter" },
+      el("strong", {}, "Filter"),
+      el(
+        "label",
+        { title: "The difference between both teams’ xG, whichever is better: HxG − AxG without its sign" },
+        "xGdiff from",
+        fields.diff
+      ),
+      el("label", { title: "The favourite’s odds; with an xGdiff, those of the team with the better xG" }, "Odd under", fields.odd),
+      clear,
+      says
+    );
+    function change(patch) {
+      Object.assign(wanted, patch);
+      write("dayFilter", { ...wanted });
+      apply2();
+    }
+    function apply2() {
+      const first = firstCompetition();
+      if (first && !bar2.isConnected) first.before(bar2);
+      const on = wanted.diff !== null || wanted.odd !== null;
+      const count4 = { all: 0, shown: 0, unknown: 0 };
+      scheduleTables().forEach((table2) => {
+        let left2 = 0;
+        table2.querySelectorAll("tbody tr").forEach((row4) => {
+          const info = infoOf2(row4);
+          if (!info) return;
+          const fits = !on || fitsFilter({ diff: diffOf(info), odds: oddsForInfo(info)?.h2h || null }, wanted);
+          row4.classList.toggle(HIDDEN, !fits);
+          count4.all += 1;
+          if (fits) left2 += 1;
+          if (fits === null) count4.unknown += 1;
+        });
+        count4.shown += left2;
+        competitionOf(table2).classList.toggle(HIDDEN, on && !left2);
+      });
+      bar2.classList.toggle("fd-on", on);
+      clear.hidden = !on;
+      says.textContent = on ? summary(count4) : "";
+    }
+    function summary({ all, shown: shown3, unknown }) {
+      const needs = [wanted.diff !== null && "xG", wanted.odd !== null && "odds"].filter(Boolean).join(" or ");
+      const without = unknown ? ` · ${unknown} hidden without ${needs}` : "";
+      return `${shown3} of ${all} games${without}${wanted.diff !== null && xgComing() ? " · xG is still coming…" : ""}`;
+    }
+    return { apply: apply2 };
+  }
+
   // src/pages/daily.js
   var LOG2 = "[FBref Watchlist]";
   var AHEAD_CSS = `${SPARE_COLUMNS.map((column3) => `body.fd-day-ahead table ${column3}`).join(", ")} { display: none !important; }`;
@@ -7951,7 +8055,7 @@ ${worldfootballStyles(D, t, g)}
     usePageFont();
     addStyles(
       "fd-daily-css",
-      WATCHLIST_CSS + DIALOG_CSS + ODDS_CSS + HISTORY_CSS + AHEAD_CSS + XG_COLUMNS_CSS + HIDDEN_NAMES_CSS + MATCH_BROWSER_CSS
+      WATCHLIST_CSS + DIALOG_CSS + ODDS_CSS + HISTORY_CSS + AHEAD_CSS + XG_COLUMNS_CSS + HIDDEN_NAMES_CSS + MATCH_BROWSER_CSS + DAY_FILTER_CSS
     );
     document.body.classList.toggle("fd-day-ahead", !isPastDate(pageDate));
     const stars = createStars({ pageDate, onToggle: toggle, onNote: openNote });
@@ -7960,7 +8064,8 @@ ${worldfootballStyles(D, t, g)}
     const matchBrowser2 = isViewer() ? null : createMatchBrowser();
     const buying = createOddsBuying({ pageDate, onBusy: showBuying, onChange: applyOdds });
     const oddsColumns = createOddsColumns({ infoOf: infoOf2, onPick: (info, label2) => pick(info.id, label2) });
-    const xgColumns = createXgColumns({ infoOf: infoOf2, pageDate });
+    const xgColumns = createXgColumns({ infoOf: infoOf2, pageDate, onShown: () => filter?.apply() });
+    const filter = isPastDate(pageDate) ? null : createDayFilter({ infoOf: infoOf2, diffOf: xgColumns.diffOf, xgComing: xgColumns.coming });
     const hiddenRows = createHiddenRows({ infoOf: infoOf2, onToggle: showNames });
     const history2 = createHistory({ infoOf: infoOf2, pageDate, onRead: () => updateSaved(stars.infos()) });
     const panel = createWatchlistPanel({
@@ -8542,7 +8647,7 @@ ${worldfootballStyles(D, t, g)}
   }
 
   // src/pages/matchup-names.js
-  var HIDDEN = "fd-names-hidden";
+  var HIDDEN2 = "fd-names-hidden";
   var SILENT = ".fd-fm, .fd-xg-n";
   var MUTE = ".fa-place .fa-note";
   function matchOf2(game, table2) {
@@ -8587,9 +8692,9 @@ ${worldfootballStyles(D, t, g)}
       document.title = title;
     }
     function update() {
-      addStyles("fd-hidden-names-css", `${HIDDEN_NAMES_CSS} .${HIDDEN} ${TEAM_PICTURES} { visibility: hidden !important; }`);
+      addStyles("fd-hidden-names-css", `${HIDDEN_NAMES_CSS} .${HIDDEN2} ${TEAM_PICTURES} { visibility: hidden !important; }`);
       const hidden = isHidden(match.id);
-      document.documentElement.classList.toggle(HIDDEN, hidden);
+      document.documentElement.classList.toggle(HIDDEN2, hidden);
       show();
       if (hidden) hide();
       if (eye) eye.remove();
@@ -8938,7 +9043,7 @@ ${worldfootballStyles(D, t, g)}
   }
 
   // src/main.js
-  var VERSION = "3.36.0";
+  var VERSION = "3.37.0";
   var WORLDFOOTBALL_PAGES = { test: (p) => WORLDFOOTBALL_DAY_PAGES.test(p) || WORLDFOOTBALL_H2H_PAGES.test(p) };
   var MODULES = [
     { name: "Daily Match Watchlist", host: "fbref.com", pages: DAILY_PAGES, run: () => runDaily({ version: VERSION }) },

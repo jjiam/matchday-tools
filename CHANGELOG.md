@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.37.0 — 2027-01-02
+
+- Day's matches: a **filter** above the games, *xGdiff from* and *Odd under*, for you to type. Games that don't fit, and games without the xG or odds
+  it needs, are hidden; a line says how many. Remembered until you clear it.
+- Tests: 452 → 455.
+
 ## 3.36.0 — 2027-01-01
 
 - Astro tables: the teams in **three letters** (MID, PRE, WSW), so that the tables need less space. Pointing at one gives the full name; the title still has

@@ -72,6 +72,17 @@ altogether unless "Show every match" is asked for. Each part is asked for only w
 one at the end because it takes xGaura 10 seconds and more; what is known is shown meanwhile. Lists are kept
 for 30 minutes, or a day once the day is over. Hover a value for xGaura's game.
 
+## Filter (day's matches page)
+
+Above the matches of today and the days to come: **xGdiff from** and **Odd under**. Type a number in one or both; only the games that fit stay, and
+competitions without one disappear.
+
+- *xGdiff from 1*: one team's xG is at least 1.00 higher, home or away.
+- *Odd under 1.50*: the favourite's odds are lower than 1.50. With an xGdiff too, they are the odds of the team with the better xG.
+- A game whose xG or odds aren't known can't be judged: it is hidden, and the line beside the filter says how many. So fetch the odds first, and leave
+  ⚙️ xG on.
+- **Clear** shows all games again. What you typed is remembered, also for the next day; a filter that is on is green.
+
 ## Match browser (day's matches page)
 
 **⇆** in the 📋 panel opens a second tab in the background and sends every plain click on a **Head-to-Head** link
@@ -585,6 +596,7 @@ the new file).
 | `fbt_teamNames` | team names learned from your picks ("Braga" = "S.C. Braga") | always | yes | `shared/team-names.js` |
 | `fbt_oddsSettings` | odds options, API keys, exceptions | always | yes | `domain/odds/odds-settings.js` |
 | `fbt_xgSettings` | which xG columns are shown (all three, HxG · AxG, xGdiff, or off) | always | yes | `domain/xg/xg-store.js` |
+| `fbt_dayFilter` | the filter above the day's matches | until you clear it | no | `pages/day-filter.js` |
 | `fbt_astroView` | Astro: simple or advanced Sripati tables | always | yes | `astro/view-store.js` |
 | `fbt_pageFont` | the font chosen in ⚙️ | always | yes | `pages/page-font.js` |
 | `fbt_hiddenNames` | team names hidden or not, and the secret number behind the codes | always | no | `domain/hidden-names/hidden-names-store.js` |

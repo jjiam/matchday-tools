@@ -15,6 +15,7 @@ export {
     SPARE_COLUMNS,
     compIdOf,
     compNameOf,
+    competitionOf,
     extraCells,
     firstCompetition,
     gameOfMatchupLink,

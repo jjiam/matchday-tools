@@ -108,6 +108,8 @@ export const ITEMS = {
     worldfootballSettings: settings({ include: [true, flag] }),
     placeSettings: settings({ osm: [true, flag] }),
     astroView: settings({ detail: ['simple', oneOf('simple', 'advanced')] }),
+    // The filter above the day's matches: xGdiff at least, odds under; null = any
+    dayFilter: settings({ diff: [null, optional(number)], odd: [null, optional(number)] }),
     matchBrowser: settings({ on: [false, flag] }),
     // Team names hidden; the secret makes this browser's codes its own
     hiddenNames: settings({ on: [false, flag], secret: ['', text] }),

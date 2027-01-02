@@ -126,10 +126,12 @@ export function gameOfMatchupLink(link) {
     return { key, row, home, away, utc: kickOffOf(row), compId: table ? compIdOf(table) : null };
 }
 
+// All that belongs to a competition on the page: its heading and its table.
+export const competitionOf = table => document.getElementById(`all_${table.id}`) || table.closest('.table_wrapper') || table;
 // Where something above all competitions goes: before this element. null without tables.
 export function firstCompetition() {
     const [table] = scheduleTables();
-    return table ? document.getElementById(`all_${table.id}`) || table.closest('.table_wrapper') || table : null;
+    return table ? competitionOf(table) : null;
 }
 
 // FBref's own heading above a competition's table, or null.

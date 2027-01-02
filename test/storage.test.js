@@ -18,6 +18,7 @@ const SAVED = {
     hiddenNames: { on: true, secret: 'secret' }, // new in 3.6.0
     pageFont: { font: 'inter' }, // new in 3.29.0
     astroView: { detail: 'advanced' }, // new in 3.36.0
+    dayFilter: { diff: 1, odd: 1.5 }, // new in 3.37.0
     matchNotes: {
         '2026-12-26|Premier League|Crystal Palace|Manchester Utd': {
             text: 'Scalp',
